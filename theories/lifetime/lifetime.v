@@ -52,7 +52,7 @@ Lemma lft_tok_dead_subj q κ :
 Proof.
   iStartProof (iProp _). iIntros "% ?" (V) "-> H†".
   iDestruct "H†" as (?) "H†".
-  iApply (lft_tok_dead $! (_⊔_) with "[$] [$]").
+  iApply (lft_tok_dead $! (V ⊔ idx) with "[$] [$]").
 Qed.
 
 Lemma bor_shorten κ κ' P :
