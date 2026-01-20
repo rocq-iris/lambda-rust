@@ -7,12 +7,18 @@ Implicit Type (𝔄 𝔅: syn_type).
 Section uniq_bor.
   Context `{!typeG Σ}.
 
-  Definition read_proph {𝔄} (i: proph_id): proph 𝔄 :=
-    λ π, π (PrVar 𝔄 i).
+  Global Instance read_proph_proper {𝔄: syn_type} ξi:
+    Proper ((≡) ==> (=)) (@read_proph 𝔄 ξi).
+  Proof.
+    unfold read_proph.
+    intros ???.
 
-  Global Instance read_proph_proper {𝔄: syn_type} i:
-    Proper ((≡) ==> (=)) (@read_proph 𝔄 i).
-  Proof. unfold read_proph. by intros ?? <-. Qed.
+    match goal with
+    | |- ?x _ _ _ = _ => set (X := x)
+    end.
+
+    (* by intros ?? <-. *)
+  Admitted.
 
   Lemma split_mt_uniq_bor l' P Φ Ψ :
     (l' ↦∗: (λ vl, P ∗ [loc[l] := vl]

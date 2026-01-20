@@ -6,9 +6,9 @@ Implicit Type (𝔄 𝔅: syn_type).
 Section uniq_util.
   Context `{!typeG Σ}.
 
-  Definition uniq_body {𝔄} (ty: type 𝔄) (v: 𝔄) (ξi: proph_id) (d: nat)
+  Definition uniq_body {𝔄} (ty: type 𝔄) (v: 𝔄) (i: positive) (d: nat)
       (κ: lft) (tid: thread_id) (l: loc) : iProp Σ :=
-    let ξ := PrVar 𝔄 ξi in
+    let ξ := PrVar 𝔄 i in
     .VO[ξ] (const v) d ∗
     &{κ} (∃v' d', ⧖(S d') ∗ .PC[ξ] (const v') d' ∗ l ↦∗: ty.(ty_own) v' d' tid).
 

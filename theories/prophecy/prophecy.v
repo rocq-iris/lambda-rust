@@ -4,21 +4,59 @@ From iris.algebra Require Import auth cmra functions gmap csum frac agree.
 From iris.bi Require Import fractional.
 From iris.proofmode Require Import proofmode.
 From iris.base_logic Require Import invariants.
-From lrust.util Require Import basic vector discrete_fun.
+From lrust.util Require Import basic fancy_lists vector discrete_fun.
 From lrust.prophecy Require Export syn_type.
 
 Implicit Type (𝔄: syn_type).
 
 (** * Basic Notions *)
 
-Record proph_var := PrVar { pv_ty: syn_type; pv_id: proph_id }.
-Add Printing Constructor proph_var.
+Fixpoint pv_ty (ξ: proph_var): syn_type :=
+  match ξ with
+  | Ident 𝔄 _ => 𝔄
+  | Proj ξi n =>
+      match pv_ty ξi with
+      | listₛ 𝔄₀ => 𝔄₀
+      | vecₛ 𝔄₀ n' => if decide (n < n') then 𝔄₀ else unitₛ
+      | prodₛ 𝔄₀ 𝔄₁ =>
+          match n with
+          | 0%nat => 𝔄₀
+          | 1%nat => 𝔄₁
+          | _ => unitₛ
+          end
+      | xprodₛ 𝔄l =>
+          match decide (n < length 𝔄l) with
+          | left H => list_to_vec 𝔄l !!! (Fin.of_nat_lt H)
+          | right _ => unitₛ
+          end
+      | _ => unitₛ
+      end
+  end.
 
-Global Instance proph_var_eq_dec: EqDecision proph_var.
-Proof. solve_decision. Qed.
-
-Definition proph_asn := ∀ξ: proph_var, ξ.(pv_ty).
+Definition proph_asn := ∀ (𝔄: syn_type) (i: positive), 𝔄.
 Notation proph A := (proph_asn → A).
+
+Definition read_proph (ξ: proph_var): proph (pv_ty ξ).
+  intros π. revert ξ. fix rec 1.
+
+  refine (λ ξ, match ξ with Ident 𝔄 i => _ | Proj ξi n => _ end).
+  { refine (π 𝔄 i). }
+
+  refine (_ (rec ξi)); simpl.
+  refine (match pv_ty ξi with boolₛ => _ | _ => _ end); intros rec'; try (exact ()).
+
+  - apply (nth n rec' inhabitant).
+  - destruct decide.
+    apply (VectorDef.nth_order rec' l).
+    exact ().
+  - destruct rec'.
+    destruct n as [|[|]]; done.
+
+  - refine (match decide (n < length l) as S return of_syn_type match S with left H => _ | _ => _ end with left _ => _ | _ => _ end).
+    + apply plookup.
+      exact rec'.
+    + done.
+Defined.
 
 Implicit Type (ξ ζ: proph_var) (ξl ζl: list proph_var) (π: proph_asn).
 
@@ -188,7 +226,7 @@ Proof. exists (inhabitant ! L). by apply proph_ok_modify_sat. Qed.
 
 Local Definition proph_itemR 𝔄 :=
   csumR fracR (agreeR (leibnizO (proph 𝔄))).
-Local Definition proph_gmapUR 𝔄 := gmapUR proph_id (proph_itemR 𝔄).
+Local Definition proph_gmapUR 𝔄 := gmapUR positive (proph_itemR 𝔄).
 Local Definition proph_smryUR := discrete_funUR proph_gmapUR.
 Definition prophUR: ucmra := authUR proph_smryUR.
 
@@ -311,7 +349,7 @@ Qed.
 
 (** Taking 𝔄 Fresh Prophecy Variable *)
 
-Lemma proph_intro 𝔄 (I: gset proph_id) E :
+Lemma proph_intro 𝔄 (I: gset positive) E :
   ↑prophN ⊆ E → proph_ctx ={E}=∗ ∃i, ⌜i ∉ I⌝ ∗ 1:[PrVar 𝔄 i].
 Proof.
   iIntros (?) "?". iInv prophN as (S) ">[(%L &%& %Sim) ●S]".

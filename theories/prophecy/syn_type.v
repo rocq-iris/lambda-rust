@@ -3,37 +3,9 @@ From iris.prelude Require Import prelude.
 From lrust.util Require Import basic vector fancy_lists.
 Set Default Proof Using "Type".
 
-(** * Prophecy identifier *)
-Inductive proph_id :=
-  | Ident (id: positive).
-
-Global Instance proph_id_eq_dec : EqDecision proph_id.
-Proof. solve_decision. Qed.
-
-Global Instance proph_id_inhabited : Inhabited proph_id.
-Proof. apply populate. refine (Ident _). apply inhabitant. Qed.
-
-Global Instance proph_id_countable : Countable proph_id.
-Proof.
-  refine (inj_countable
-    (λ ξi, match ξi with Ident i => i end)
-    (λ i, Some (Ident i)) _); by intros [].
-Qed.
-
-Global Instance proph_id_infinite : Infinite proph_id.
-Proof.
-  apply (@infinite.search_infinite _ (fun n => Ident (Pos.of_nat (S n)))).
-  2: { apply _. }
-  intros ? ? HeqI.
-  inversion HeqI as [HeqP].
-  apply Nat2Pos.inj in HeqP; [| lia.. ].
-  by inversion HeqP.
-Qed.
-
-
 (** * Syntax for Coq type *)
 
-Inductive syn_type := proph_idₛ | Zₛ | boolₛ | unitₛ | Propₛ
+Inductive syn_type := proph_varₛ | Zₛ | boolₛ | unitₛ | Propₛ
 | optionₛ (_: syn_type) | listₛ (_: syn_type) | vecₛ (_: syn_type) (_: nat)
 | prodₛ (_ _: syn_type) | sumₛ (_ _: syn_type) | funₛ (_ _: syn_type)
 | xprodₛ (_: list syn_type) | xsumₛ (_: syn_type) (_: list syn_type).
@@ -57,29 +29,11 @@ Infix "→" := funₛ : syn_type_scope.
 Notation "Π!" := xprodₛ : syn_type_scope.
 Notation "Σ!" := xsumₛ : syn_type_scope.
 
-Fixpoint of_syn_type 𝔄 : Type :=
-  match 𝔄 with
-  | proph_idₛ => proph_id
-  | Zₛ => Z
-  | boolₛ => bool
-  | unitₛ => ()
-  | Propₛ => Prop
-  | optionₛ 𝔄₀ => option (of_syn_type 𝔄₀)
-  | listₛ 𝔄₀ => list (of_syn_type 𝔄₀)
-  | vecₛ 𝔄₀ n => vec (of_syn_type 𝔄₀) n
-  | prodₛ 𝔄₀ 𝔄₁ => of_syn_type 𝔄₀ * of_syn_type 𝔄₁
-  | sumₛ 𝔄₀ 𝔄₁ => of_syn_type 𝔄₀ + of_syn_type 𝔄₁
-  | funₛ 𝔄₀ 𝔄₁ => of_syn_type 𝔄₀ → of_syn_type 𝔄₁
-  | xprodₛ 𝔄l => plist of_syn_type 𝔄l
-  | xsumₛ 𝔄 𝔄l => psum of_syn_type (𝔄 :: 𝔄l)
-  end.
-Coercion of_syn_type: syn_type >-> Sortclass.
-
 (** Decidable Equality *)
 
 Fixpoint syn_type_beq 𝔄 𝔅 : bool :=
   match 𝔄, 𝔅 with
-  | proph_idₛ, proph_idₛ
+  | proph_varₛ, proph_varₛ
   | Zₛ, Zₛ
   | boolₛ, boolₛ
   | (), ()
@@ -118,7 +72,37 @@ Proof.
   by rewrite -syn_type_eq_correct.
 Qed.
 
-Global Instance syn_type_inhabited 𝔄 : Inhabited 𝔄.
+(** * Prophecy identifier *)
+Inductive proph_var :=
+  | Ident (syn_ty: syn_type) (id: positive)
+  | Proj (ξ: proph_var) (n: nat).
+
+Global Instance proph_var_eq_dec : EqDecision proph_var.
+Proof. solve_decision. Qed.
+
+Global Instance proph_var_inhabited : Inhabited proph_var.
+Proof. apply populate. refine (Ident _ _). apply boolₛ. apply inhabitant. Qed.
+
+
+Fixpoint of_syn_type 𝔄 : Type :=
+  match 𝔄 with
+  | proph_varₛ => proph_var
+  | Zₛ => Z
+  | boolₛ => bool
+  | unitₛ => ()
+  | Propₛ => Prop
+  | optionₛ 𝔄₀ => option (of_syn_type 𝔄₀)
+  | listₛ 𝔄₀ => list (of_syn_type 𝔄₀)
+  | vecₛ 𝔄₀ n => vec (of_syn_type 𝔄₀) n
+  | prodₛ 𝔄₀ 𝔄₁ => of_syn_type 𝔄₀ * of_syn_type 𝔄₁
+  | sumₛ 𝔄₀ 𝔄₁ => of_syn_type 𝔄₀ + of_syn_type 𝔄₁
+  | funₛ 𝔄₀ 𝔄₁ => of_syn_type 𝔄₀ → of_syn_type 𝔄₁
+  | xprodₛ 𝔄l => plist of_syn_type 𝔄l
+  | xsumₛ 𝔄 𝔄l => psum of_syn_type (𝔄 :: 𝔄l)
+  end.
+Coercion of_syn_type: syn_type >-> Sortclass.
+
+Global Instance of_syn_type_inhabited 𝔄 : Inhabited 𝔄.
 Proof.
   generalize dependent 𝔄; fix FIX 1.
   induction 𝔄; simpl.
@@ -130,3 +114,33 @@ Proof.
   + exact inhabitant.
   + apply IHl.
 Qed.
+Global Instance proph_var_countable : Countable proph_var.
+Proof.
+  (* set (enc := fix go (ξ: proph_var) := *)
+  (*   match ξ with *)
+  (*   | Ident syn id => GenNode 0 [GenLeaf ; GenLeaf id] *)
+  (*   | Proj id n => GenNode n [go id] *)
+  (*   end *)
+  (* ). *)
+  (* set (dec := fix go t := *)
+  (*   match t with *)
+  (*   | GenLeaf id => Ident id *)
+  (*   | GenNode n [id] => Proj (go id) n *)
+  (*   | _ => Ident 1%positive *)
+  (*   end *)
+  (* ). *)
+
+  (* refine (inj_countable' enc dec _). *)
+  (* induction x; [ done |]. *)
+  (* simpl. f_equal. done. *)
+Admitted.
+
+Global Instance proph_var_infinite : Infinite proph_var.
+(* Proof. *)
+(*   apply (@infinite.search_infinite _ (fun n => Ident (Pos.of_nat (S n)))). *)
+(*   2: { apply _. } *)
+(*   intros ? ? HeqI. *)
+(*   inversion HeqI as [HeqP]. *)
+(*   apply Nat2Pos.inj in HeqP; [| lia.. ]. *)
+(*   by inversion HeqP. *)
+Admitted.

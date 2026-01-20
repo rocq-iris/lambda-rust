@@ -179,7 +179,9 @@ Section product_split.
     tctx_incl E L +[p ◁ &uniq{κ} (ty * ty')]
       +[p +ₗ #0 ◁ &uniq{κ} ty; p +ₗ #ty.(ty_size) ◁ &uniq{κ} ty']
       (λ π post '-[((a, b), i)],
-        ∀ ia ib,
+        (* TODO [VL]: Avoir Proj i 1 plutôt ? *)
+        (* Ainsi, on aurait "Proj i n" équivalent à "∀ π, read_proph n π = Πₙ read_proph i π" *)
+        let ia := Proj i 1 in let ib := Proj i 2 in
          (read_proph ia π, read_proph ib π) = @read_proph (𝔄 * 𝔅) i π →
            post -[(a, ia); (b, ib)]).
   Proof.
