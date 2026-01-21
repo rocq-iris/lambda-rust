@@ -7,16 +7,35 @@ From iris.base_logic Require Import invariants.
 From lrust.util Require Import basic fancy_lists vector discrete_fun.
 From lrust.prophecy Require Export syn_type.
 
-Implicit Type (𝔄: syn_type).
+Implicit Type (𝔄: syn_type) (ξ ζ: proph_var) (ξl ζl: list proph_var).
 
-(** * Basic Notions *)
+(** * Prophecy assignments *)
+
+Definition proph_asn := ∀ (𝔄: syn_type) (i: positive), 𝔄.
+Notation proph A := (proph_asn → A).
+
+Implicit Type (π: proph_asn).
+
+Global Instance proph_asn_inhabited: Inhabited proph_asn.
+Proof. apply populate=>??. apply inhabitant. Qed.
+
+Global Instance proph_asn_equiv: Equiv proph_asn :=
+  fun x x0 => (∀ 𝔄 i, x 𝔄 i = x0 𝔄 i).
+
+Global Instance proph_equiv A : Equiv A → Equiv (proph A) :=
+  fun x => pointwise_relation _ (x).
+
+Global Instance proph_equiv_equivalence `{Equiv A} : Equivalence (@equiv A _) → Equivalence (@equiv (proph A) _).
+Proof. by apply Equivalence.pointwise_equivalence. Qed.
+
+(** * Prophecy variables *)
 
 Fixpoint pv_ty (ξ: proph_var): syn_type :=
   match ξ with
   | Ident 𝔄 _ => 𝔄
   | Proj ξi n =>
       match pv_ty ξi with
-      | listₛ 𝔄₀ => 𝔄₀
+      | listₛ 𝔄₀ => unitₛ
       | vecₛ 𝔄₀ n' => if decide (n < n') then 𝔄₀ else unitₛ
       | prodₛ 𝔄₀ 𝔄₁ =>
           match n with
@@ -26,56 +45,48 @@ Fixpoint pv_ty (ξ: proph_var): syn_type :=
           end
       | xprodₛ 𝔄l =>
           match decide (n < length 𝔄l) with
-          | left H => list_to_vec 𝔄l !!! (Fin.of_nat_lt H)
+          | left H => 𝔄l !!ₗ (Fin.of_nat_lt H)
           | right _ => unitₛ
           end
       | _ => unitₛ
       end
   end.
 
-Definition proph_asn := ∀ (𝔄: syn_type) (i: positive), 𝔄.
-Notation proph A := (proph_asn → A).
-
-Definition read_proph (ξ: proph_var): proph (pv_ty ξ).
-  intros π. revert ξ. fix rec 1.
-
-  refine (λ ξ, match ξ with Ident 𝔄 i => _ | Proj ξi n => _ end).
-  { refine (π 𝔄 i). }
-
-  refine (_ (rec ξi)); simpl.
-  refine (match pv_ty ξi with boolₛ => _ | _ => _ end); intros rec'; try (exact ()).
-
-  - apply (nth n rec' inhabitant).
-  - destruct decide.
-    apply (VectorDef.nth_order rec' l).
-    exact ().
-  - destruct rec'.
-    destruct n as [|[|]]; done.
-
-  - refine (match decide (n < length l) as S return of_syn_type match S with left H => _ | _ => _ end with left _ => _ | _ => _ end).
-    + apply plookup.
-      exact rec'.
-    + done.
+Fixpoint read_proph (ξ: proph_var): proph (pv_ty ξ).
+  refine (λ π, match ξ with Ident 𝔄 i => π 𝔄 i | Proj ξi n => _ (read_proph ξi π) end).
+  simpl.
+  refine (match pv_ty ξi with boolₛ => _ | _ => _ end); intros rec; try exact ().
+  - exact (match decide (n < n0) as d return if d return syn_type then s else ()%ST with
+           | left H => rec !!! Fin.of_nat_lt H
+           | _ => ()
+           end).
+  - exact (match n with 0 => rec.1 | 1 => rec.2 | _ => () end).
+  - exact (match decide (n < length l) as S return
+              match S return syn_type with left H => _ | right _ => ()%ST end
+           with
+           | left H => plookup rec _
+           | _ => ()
+           end).
 Defined.
 
-Implicit Type (ξ ζ: proph_var) (ξl ζl: list proph_var) (π: proph_asn).
+Global Instance read_proph_proper (ξ: proph_var):
+  Proper ((≡) ==> (=)) (read_proph ξ).
+Proof.
+  induction ξ=>/= x y Eqxy.
+  - apply Eqxy.
+  - f_equal. by apply IHξ.
+Qed.
 
-Global Instance proph_asn_inhabited: Inhabited proph_asn.
-Proof. apply populate. case=> ??. apply inhabitant. Qed.
+Inductive proph_var_proj: proph_var → proph_var → Prop :=
+| proph_var_proj_refl ξ: proph_var_proj ξ ξ
+| proph_var_proj_Proj ξ n ζ: proph_var_proj ξ ζ → proph_var_proj (Proj ξ n) ζ.
 
-Global Instance proph_asn_equiv: Equiv proph_asn :=
-  fun x x0 => (∀ ξ, x ξ = x0 ξ).
-
-Global Instance proph_equiv A : Equiv A → Equiv (proph A) :=
-  fun x => pointwise_relation _ (x).
-
-Global Instance proph_equiv_equivalence `{Equiv A} : Equivalence (@equiv A _) → Equivalence (@equiv (proph A) _).
-Proof. by apply Equivalence.pointwise_equivalence. Qed.
-
+Definition proph_var_conflict ξ ζ :=
+  proph_var_proj ξ ζ ∨ proph_var_proj ζ ξ.
 
 (** * Prophecy Dependency *)
 
-Local Definition proph_asn_eqv ξl π π' := ∀ξ, ξ ∈ ξl → π ξ = π' ξ.
+Local Definition proph_asn_eqv ξl π π' := ∀ξ, ξ ∈ ξl → read_proph ξ π = read_proph ξ π'.
 Local Notation "π .≡{ ξl }≡ π'" := (proph_asn_eqv ξl π π')
   (at level 70, format "π  .≡{ ξl }≡  π'").
 
@@ -85,7 +96,7 @@ Notation "vπ ./ ξl" := (proph_dep vπ ξl) (at level 70, format "vπ  ./  ξl"
 
 (** ** Lemmas *)
 
-Lemma proph_dep_one ξ : (.$ ξ) ./ [ξ].
+Lemma proph_dep_read_proph ξ : read_proph ξ ./ [ξ].
 Proof. move=> ?? Eqv. apply Eqv. constructor. Qed.
 
 Lemma proph_dep_constr {A B} (f: A → B) vπ ξl : vπ ./ ξl → f ∘ vπ ./ ξl.
@@ -94,6 +105,17 @@ Proof. move=> Dep ?? /Dep ?. by apply (f_equal f). Qed.
 Local Lemma proph_dep_mono {A} ξl ζl (vπ: proph A) :
   ξl ⊆ ζl → vπ ./ ξl → vπ ./ ζl.
 Proof. move=> In Dep ?? Eqv. apply Dep => ??. by apply Eqv, In. Qed.
+
+Local Lemma proph_dep_proj_mono {A} ξl ζl (vπ: proph A) :
+  Forall2 proph_var_proj ξl ζl → vπ ./ ξl → vπ ./ ζl.
+Proof.
+  move=> Hξζ Dep ?? Eqv. apply Dep. clear Dep. intros ξ Hξ.
+  induction Hξζ as [|ξ' ζ' ξl ζl Hξ'ζ' Hξζ IH]; [by set_solver|].
+  inversion Hξ; subst; last first.
+  - apply IH; last done. intros ??. apply Eqv. set_solver.
+  - clear Hξ. lapply (Eqv ζ'); last by set_solver. clear -Hξ'ζ'.
+    intro EQ. induction Hξ'ζ' as [|ξ ζ ? Hξζ IH]=>//=. by rewrite IH.
+Qed.
 
 Lemma proph_dep_constr2 {A B C} (f: A → B → C) vπ wπ ξl ζl :
   vπ ./ ξl → wπ ./ ζl → f ∘ vπ ⊛ wπ ./ ξl ++ ζl.
@@ -160,7 +182,7 @@ Qed.
 (** * Prophecy Log *)
 
 Record proph_log_item :=
-  ProphLogItem { pli_pv: proph_var; pli_val: proph pli_pv.(pv_ty) }.
+  ProphLogItem { pli_pv: proph_var; pli_val: proph (pv_ty pli_pv) }.
 Local Notation ".{ ξ := vπ }" := (ProphLogItem ξ vπ)
   (at level 1, format ".{ ξ  :=  vπ }").
 
@@ -168,7 +190,8 @@ Local Definition proph_log := list proph_log_item.
 
 Local Definition res (L: proph_log) := pli_pv <$> L.
 
-Local Definition proph_asn_eqv_out ξl π π' := ∀ξ, ξ ∉ ξl → π ξ = π' ξ.
+Local Definition proph_asn_eqv_out ξl π π' :=
+  ∀ζ, (∀ ξ, ξ ∈ ξl → ~proph_var_conflict ξ ζ) → read_proph ζ π = read_proph ζ π'.
 Local Notation "π .≡~{ ξl }≡ π'" := (proph_asn_eqv_out ξl π π')
   (at level 70, format "π  .≡~{ ξl }≡  π'").
 Local Definition proph_dep_out {A} (vπ: proph A) ξl :=
@@ -179,23 +202,55 @@ Local Notation "vπ ./~ ξl" := (proph_dep_out vπ ξl)
 Local Fixpoint proph_log_ok L :=
   match L with
   | [] => True
-  | .{ξ := vπ} :: L' => ξ ∉ res L' ∧ vπ ./~ res L ∧ proph_log_ok L'
+  | .{ξ := vπ} :: L' => (∀ ζ, ζ ∈ res L' → ~proph_var_conflict ξ ζ) ∧ vπ ./~ res L ∧ proph_log_ok L'
   end.
 Local Notation ".✓ L" := (proph_log_ok L) (at level 20, format ".✓  L").
 
-Local Definition proph_sat π L := Forall (λ pli, π pli.(pli_pv) = pli.(pli_val) π) L.
+Local Definition proph_sat π L := Forall (λ pli, read_proph pli.(pli_pv) π = pli.(pli_val) π) L.
 Local Notation "π ◁ L" := (proph_sat π L) (at level 70, format "π  ◁  L").
 
 (** ** Satisfiability *)
 
-Local Definition proph_upd ξ vπ π : proph_asn := λ ζ,
-  match decide (ξ = ζ) with left eq => rew eq in vπ π | right _ => π ζ end.
+Local Fixpoint proph_upd' (ξ: proph_var) π (v: pv_ty ξ) : proph_asn.
+  refine (match ξ with Ident 𝔄 i => _ | Proj ξi n => _ end v).
+  - refine (λ v 𝔄' i', match decide (𝔄 = 𝔄' ∧ i = i') with left (conj eq _) => _ | _ => π 𝔄' i' end).
+    refine (rew eq in v).
+  - intros v'. refine (proph_upd' ξi π (_ (read_proph ξi π))). revert v'. simpl.
+    refine (match pv_ty ξi with boolₛ => _ | _ => _ end); try exact (λ (_: ()) v, v).
+    + exact (match decide (n < n0) as d return (if d then s else ()%ST) → vecₛ s n0 → vecₛ s n0 with
+             | left H => vinsert (Fin.of_nat_lt H)
+             | _ => λ _ v, v
+             end).
+    + exact (match n with 0 => λ v' v0, (v', v0.2) | 1 => λ v' v0, (v0.1, v') | _ => λ _ v, v end).
+    + refine (match decide (n < length l) as S return
+                match S return syn_type with left H => _ | right _ => ()%ST end → _ → _ with
+             | left H => _
+             | _ => λ _ v, v
+             end).
+      intros v' v0=>/=. apply pbyidx=>n'.
+      refine (match decide (Fin.of_nat_lt H = n') with left eq => _ | _ => plookup v0 _ end).
+      subst. done.
+Defined.
+
+Definition proph_upd (ξ: proph_var) (vπ: proph (pv_ty ξ)) π : proph_asn :=
+  proph_upd' ξ π (vπ π).
+
 Local Notation ":<[ ξ := vπ ]>" := (proph_upd ξ vπ)
   (at level 5, format ":<[ ξ  :=  vπ ]>").
 
-Local Lemma proph_upd_lookup π ξ vπ : :<[ξ := vπ]> π ξ = vπ π.
-Proof. rewrite /proph_upd. case (decide (ξ = ξ))=> [?|?]; by [simpl_eq|]. Qed.
-Local Lemma proph_upd_lookup_ne π ξ vπ ζ : ξ ≠ ζ → :<[ξ := vπ]> π ζ = π ζ.
+Local Lemma proph_upd_read_proph π ξ vπ : read_proph ξ (:<[ξ := vπ]> π) = vπ π.
+Proof.
+  rewrite /proph_upd. generalize (vπ π) as v=>v. clear vπ. induction ξ as [s i|ξi IH n].
+  - rewrite /= decide_True_pi; first done. intros [??].
+    by rewrite (proof_irrel e (eq_refl s)).
+  - simpl. rewrite IH. clear IH. generalize (read_proph ξi π). simpl in v.
+    destruct (pv_ty ξi); try by destruct v.
+    + intros ?. destruct decide; last by destruct v. apply vlookup_insert.
+    + intros [??]. destruct n as [|[]]; last (by destruct v); done.
+    + intros ?. destruct decide; last by destruct v. rewrite pbyidx_plookup.
+      by rewrite /= decide_True_pi.
+Qed.
+Local Lemma proph_upd_read_proph_ne π ξ vπ ζ : ξ ≠ ζ → :<[ξ := vπ]> π ζ = π ζ.
 Proof. rewrite /proph_upd. by case (decide (ξ = ζ))=> [?|?]. Qed.
 
 Local Fixpoint proph_modify π L :=
