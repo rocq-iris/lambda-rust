@@ -250,7 +250,8 @@ Proof.
     + intros ?. destruct decide; last by destruct v. rewrite pbyidx_plookup.
       by rewrite /= decide_True_pi.
 Qed.
-Local Lemma proph_upd_read_proph_ne π ξ vπ ζ : ξ ≠ ζ → :<[ξ := vπ]> π ζ = π ζ.
+Local Lemma proph_upd_read_proph_ne π ξ vπ ζ :
+  ~proph_var_conflict ξ ζ → read_proph ζ (:<[ξ := vπ]> π) = read_proph ζ π.
 Proof. rewrite /proph_upd. by case (decide (ξ = ζ))=> [?|?]. Qed.
 
 Local Fixpoint proph_modify π L :=
