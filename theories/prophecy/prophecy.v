@@ -77,12 +77,17 @@ Proof.
   - f_equal. by apply IHξ.
 Qed.
 
-Inductive proph_var_proj: proph_var → proph_var → Prop :=
-| proph_var_proj_refl ξ: proph_var_proj ξ ξ
-| proph_var_proj_Proj ξ n ζ: proph_var_proj ξ ζ → proph_var_proj (Proj ξ n) ζ.
-
-Definition proph_var_conflict ξ ζ :=
-  proph_var_proj ξ ζ ∨ proph_var_proj ζ ξ.
+Inductive proph_var_independent: proph_var → proph_var → Prop :=
+| proph_var_independent_Ident 𝔄 i 𝔄' i': (𝔄, i) <> (𝔄', i') →
+  proph_var_independent (Ident 𝔄 i) (Ident 𝔄' i')
+| proph_var_independent_Proj_ne ξ n n': n <> n' →
+  proph_var_independent (Proj ξ n) (Proj ξ n')
+| proph_var_independent_Proj_l ξ ξ' n:
+  proph_var_independent ξ ξ' →
+  proph_var_independent (Proj ξ n) ξ'
+| proph_var_independent_Proj_r ξ ξ' n:
+  proph_var_independent ξ ξ' →
+  proph_var_independent ξ (Proj ξ' n).
 
 (** * Prophecy Dependency *)
 
@@ -105,17 +110,6 @@ Proof. move=> Dep ?? /Dep ?. by apply (f_equal f). Qed.
 Local Lemma proph_dep_mono {A} ξl ζl (vπ: proph A) :
   ξl ⊆ ζl → vπ ./ ξl → vπ ./ ζl.
 Proof. move=> In Dep ?? Eqv. apply Dep => ??. by apply Eqv, In. Qed.
-
-Local Lemma proph_dep_proj_mono {A} ξl ζl (vπ: proph A) :
-  Forall2 proph_var_proj ξl ζl → vπ ./ ξl → vπ ./ ζl.
-Proof.
-  move=> Hξζ Dep ?? Eqv. apply Dep. clear Dep. intros ξ Hξ.
-  induction Hξζ as [|ξ' ζ' ξl ζl Hξ'ζ' Hξζ IH]; [by set_solver|].
-  inversion Hξ; subst; last first.
-  - apply IH; last done. intros ??. apply Eqv. set_solver.
-  - clear Hξ. lapply (Eqv ζ'); last by set_solver. clear -Hξ'ζ'.
-    intro EQ. induction Hξ'ζ' as [|ξ ζ ? Hξζ IH]=>//=. by rewrite IH.
-Qed.
 
 Lemma proph_dep_constr2 {A B C} (f: A → B → C) vπ wπ ξl ζl :
   vπ ./ ξl → wπ ./ ζl → f ∘ vπ ⊛ wπ ./ ξl ++ ζl.
@@ -190,8 +184,8 @@ Local Definition proph_log := list proph_log_item.
 
 Local Definition res (L: proph_log) := pli_pv <$> L.
 
-Local Definition proph_asn_eqv_out ξl π π' :=
-  ∀ζ, (∀ ξ, ξ ∈ ξl → ~proph_var_conflict ξ ζ) → read_proph ζ π = read_proph ζ π'.
+Local Definition proph_asn_eqv_out ζl π π' :=
+  ∀ξ, (∀ ζ, ζ ∈ ζl → proph_var_independent ξ ζ) → read_proph ξ π = read_proph ξ π'.
 Local Notation "π .≡~{ ξl }≡ π'" := (proph_asn_eqv_out ξl π π')
   (at level 70, format "π  .≡~{ ξl }≡  π'").
 Local Definition proph_dep_out {A} (vπ: proph A) ξl :=
@@ -202,7 +196,7 @@ Local Notation "vπ ./~ ξl" := (proph_dep_out vπ ξl)
 Local Fixpoint proph_log_ok L :=
   match L with
   | [] => True
-  | .{ξ := vπ} :: L' => (∀ ζ, ζ ∈ res L' → ~proph_var_conflict ξ ζ) ∧ vπ ./~ res L ∧ proph_log_ok L'
+  | .{ξ := vπ} :: L' => (∀ ζ, ζ ∈ res L' → proph_var_independent ξ ζ) ∧ vπ ./~ res L ∧ proph_log_ok L'
   end.
 Local Notation ".✓ L" := (proph_log_ok L) (at level 20, format ".✓  L").
 
@@ -238,9 +232,9 @@ Definition proph_upd (ξ: proph_var) (vπ: proph (pv_ty ξ)) π : proph_asn :=
 Local Notation ":<[ ξ := vπ ]>" := (proph_upd ξ vπ)
   (at level 5, format ":<[ ξ  :=  vπ ]>").
 
-Local Lemma proph_upd_read_proph π ξ vπ : read_proph ξ (:<[ξ := vπ]> π) = vπ π.
+Local Lemma read_proph_proph_upd' π ξ v : read_proph ξ (proph_upd' ξ π v) = v.
 Proof.
-  rewrite /proph_upd. generalize (vπ π) as v=>v. clear vπ. induction ξ as [s i|ξi IH n].
+  induction ξ as [s i|ξi IH n].
   - rewrite /= decide_True_pi; first done. intros [??].
     by rewrite (proof_irrel e (eq_refl s)).
   - simpl. rewrite IH. clear IH. generalize (read_proph ξi π). simpl in v.
@@ -250,9 +244,25 @@ Proof.
     + intros ?. destruct decide; last by destruct v. rewrite pbyidx_plookup.
       by rewrite /= decide_True_pi.
 Qed.
-Local Lemma proph_upd_read_proph_ne π ξ vπ ζ :
-  ~proph_var_conflict ξ ζ → read_proph ζ (:<[ξ := vπ]> π) = read_proph ζ π.
-Proof. rewrite /proph_upd. by case (decide (ξ = ζ))=> [?|?]. Qed.
+Local Lemma read_proph_proph_upd π ξ vπ : read_proph ξ (:<[ξ := vπ]> π) = vπ π.
+Proof. apply read_proph_proph_upd'. Qed.
+
+
+Local Lemma read_proph_proph_upd_independent ξ ζ π vπ :
+  proph_var_independent ξ ζ → read_proph ξ (:<[ζ := vπ]> π) = read_proph ξ π.
+Proof.
+  intros Hξζ. rewrite /proph_upd. generalize (vπ π). clear vπ.
+  induction Hξζ as [|ξ n n' Hnn'|ξ ξ' n Hξξ' IH|ξ ξ' n Hξξ' IH]=>/= v.
+  - destruct decide as [[]|_]; [congruence|done].
+  - rewrite read_proph_proph_upd'. generalize (read_proph ξ π). destruct (pv_ty ξ)=>//.
+    + destruct decide, decide=>// x. rewrite vlookup_insert_ne //. contradict Hnn'.
+      rewrite -(fin_to_nat_to_fin n n0) -Hnn' fin_to_nat_to_fin //.
+    + destruct n as [|[]], n' as [|[]]=>//.
+    + destruct decide, decide=>// x. rewrite pbyidx_plookup. destruct decide as [eq|]=>//.
+      contradiction Hnn'. rewrite -(fin_to_nat_to_fin n (length l)) -eq fin_to_nat_to_fin //.
+  - by rewrite IH.
+  - apply IH.
+Qed.
 
 Local Fixpoint proph_modify π L :=
   match L with
@@ -263,15 +273,16 @@ Local Notation "π ! L" := (proph_modify π L) (at level 30, format "π  !  L").
 
 Local Lemma proph_modify_eqv L : ∀π, π ! L .≡~{res L}≡ π.
 Proof.
-  elim L=>/= [|[??]? IH]; [done|]=> > /not_elem_of_cons [??].
-  rewrite IH; [|done]. by apply proph_upd_lookup_ne.
+  elim L=>/= [|[??]? IH]; [done|] => π ζ  Hζ. rewrite IH.
+  - apply read_proph_proph_upd_independent, Hζ, elem_of_cons. auto.
+  - intros ξ Hξ. apply Hζ, elem_of_cons. auto.
 Qed.
 
 Local Lemma proph_ok_modify_sat L : .✓ L → ∀π, π ! L ◁ L.
 Proof.
   rewrite /proph_sat. elim: L=>/= [|[ξ vπ] L' IH]; [done|]. move=> [?[? /IH ?]]?.
   apply Forall_cons=>/=. split; [|done]. rewrite proph_modify_eqv; [|done].
-  rewrite proph_upd_lookup. set L := .{ξ := vπ} :: L'.
+  rewrite read_proph_proph_upd. set L := .{ξ := vπ} :: L'.
   have Dep': vπ ./~ res L by done. symmetry. apply Dep', (proph_modify_eqv L).
 Qed.
 
