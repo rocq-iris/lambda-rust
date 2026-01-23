@@ -95,7 +95,7 @@ Inductive proph_var_independent: proph_var → proph_var → Prop :=
   proph_var_independent ξ ξ' →
   proph_var_independent ξ (Proj ξ' n).
 
-Lemma pv_id_indendent ξ ζ:
+Lemma pv_id_independent ξ ζ:
   pv_id ξ ≠ pv_id ζ → proph_var_independent ξ ζ.
 Proof.
   intros Hξζ. induction ξ as [? i|ξ IHξ ?]; [induction ζ as [? j|ζ IHζ ?]|].
@@ -103,6 +103,15 @@ Proof.
   - constructor. by apply IHζ.
   - constructor. by apply IHξ.
 Qed.
+
+Lemma pv_proj_neq_self ξ:
+  ∀ n, ξ ≠ Proj ξ n.
+Proof.
+  induction ξ as [| ?? IHξ ]; [ congruence |].
+  inversion 1 as [ Heq ]; subst.
+  by apply IHξ0 in Heq.
+Qed.
+
 
 (** * Prophecy Dependency *)
 
@@ -451,9 +460,9 @@ Proof.
     destruct (decide (ξ = ξ')) as [<-|], (decide (ξ = ζ')) as [<-|].
     + done.
     + rewrite /S' /add_line (discrete_fun_lookup_insert_ne _ ξ ζ') // => _ _ /Hi Hζ'.
-      apply pv_id_indendent => /=. lia.
+      apply pv_id_independent => /=. lia.
     + rewrite /S' /add_line (discrete_fun_lookup_insert_ne _ ξ ξ') // => _ /Hi Hζ' _.
-      apply pv_id_indendent => /=. lia.
+      apply pv_id_independent => /=. lia.
     + rewrite /S' /add_line !discrete_fun_lookup_insert_ne //. apply Hind.
   - exists (Pos.succ i)=>ζ. unfold S', add_line.
     destruct (decide (ξ = ζ)) as [<-|?]; [simpl; lia|].
@@ -546,6 +555,85 @@ Proof.
     { rewrite /S' /add_line /discrete_fun_insert. by case (decide (ξ = ζ)). }
     rewrite Eqv Sim. split; [by right|]. case; [|done]=> Eq. by dependent destruction Eq.
 Qed.
+
+Lemma proph_split0 E ξ : ↑prophN ⊆ E →
+  proph_ctx -∗ 1:[ξ] ={E}=∗ 1:[Proj ξ 0].
+Proof.
+  iIntros (?) "? ξ".
+  iInv prophN as (S) ">((%L & % & %Sim) & %Hind & %Hm & ●S)".
+
+  iAssert (⌜S ξ = fitem 1⌝)%I as %HSξ. {
+    iDestruct (own_valid_2 with "●S ξ") as %[Inc _]%auth_both_valid_discrete.
+    apply (discrete_fun_included_spec_1 _ _ ξ) in Inc.
+    rewrite /line in Inc. rewrite discrete_fun_lookup_singleton in Inc.
+    destruct (S ξ); [| destruct Inc as [[] Inc]; inversion Inc ].
+    admit.
+  }.
+
+  destruct (S (Proj ξ 0)) eqn:Heq.
+  { assert (proph_var_independent ξ (Proj ξ 0)).
+    { apply Hind.
+      - apply pv_proj_neq_self.
+      - by rewrite HSξ.
+      - by rewrite Heq. }
+
+    (* Induction + ξ ≠ Proj ξ 0 *)
+    admit.
+  }
+
+  iMod (own_update_2 with "●S ξ") as "[●S _]".
+  { apply auth_update, discrete_fun_singleton_local_update_any.
+    apply delete_option_local_update, _. }
+
+  iMod (own_update _ _ (● _ ⋅ ◯ _) with "●S") as "[$ $]".
+  { apply auth_update_alloc, discrete_fun_insert_local_update.
+    rewrite discrete_fun_lookup_insert_ne.
+    - rewrite Heq.
+      by apply alloc_option_local_update.
+    - apply pv_proj_neq_self. }
+
+  iPureIntro. split; [| done ].
+  split; [|split].
+
+  - exists L. split; [ done |].
+    intros ξ' vπ.
+    destruct (decide (Proj ξ 0 = ξ')) as [<- |].
+    { rewrite discrete_fun_lookup_insert -Sim Heq.
+      split; inversion 1 as [ ? ? Hinv |]; inversion Hinv. }
+    rewrite discrete_fun_lookup_insert_ne; [| done ].
+    destruct (decide (ξ = ξ')) as [<- |].
+    { rewrite discrete_fun_lookup_insert -Sim HSξ.
+      split; inversion 1 as [ ? ? Hinv |]; inversion Hinv. }
+    rewrite discrete_fun_lookup_insert_ne; [| done ].
+    apply Sim.
+
+  - intros ξ' ζ'.
+    destruct (decide (Proj ξ 0 = ξ')) as [<- |], (decide (Proj ξ 0 = ζ')) as [<- |].
+    + done.
+    + intros ? _.
+      rewrite discrete_fun_lookup_insert_ne; [| done ].
+      destruct (decide (ξ = ζ')) as [<-|].
+      { by rewrite discrete_fun_lookup_insert. }
+      rewrite discrete_fun_lookup_insert_ne; [| done ].
+      constructor; apply Hind; try done.
+      by rewrite HSξ.
+    + intros ?.
+      rewrite discrete_fun_lookup_insert_ne; [| done ].
+      destruct (decide (ξ = ξ')) as [<-|].
+      { by rewrite discrete_fun_lookup_insert. }
+      rewrite discrete_fun_lookup_insert_ne; [| done ].
+      constructor; apply Hind; try done.
+      by rewrite HSξ.
+    + rewrite !(discrete_fun_lookup_insert_ne _ (Proj ξ 0)); [| done.. ].
+      destruct (decide (ξ = ξ')) as [<- |].
+      { by rewrite discrete_fun_lookup_insert. }
+      destruct (decide (ξ = ζ')) as [<- |].
+      { by rewrite discrete_fun_lookup_insert. }
+      rewrite !discrete_fun_lookup_insert_ne; [| done.. ].
+      by apply Hind.
+
+  - admit.
+Admitted.
 
 (** Manipulating Prophecy Observations *)
 
