@@ -1,6 +1,6 @@
 Import EqNotations.
 From stdpp Require Import strings.
-From iris.algebra Require Import auth cmra functions gmap csum frac agree.
+From iris.algebra Require Import auth cmra functions csum frac agree.
 From iris.bi Require Import fractional.
 From iris.proofmode Require Import proofmode.
 From iris.base_logic Require Import invariants.
@@ -574,23 +574,24 @@ Proof. rewrite /CombineSepAs. iIntros "#[??]". by iApply proph_obs_and. Qed.
 Lemma proph_obs_sat E φπ :
   ↑prophN ⊆ E → proph_ctx -∗ .⟨φπ⟩ ={E}=∗ ⌜∃π₀, φπ π₀⌝.
 Proof.
-  iIntros "% ? (%L' & %Toφπ & #L')". iInv prophN as (S) ">[(%L & %Ok & %Sim) ●S]".
+  iIntros "% ? (%L' & %Toφπ & #L')". iInv prophN as (S) ">[(%L & %Ok & %Sim) (%Hind & %Hbound & ●S)]".
   move: (Ok)=> /proph_ok_sat [π /Forall_forall Sat]. iModIntro.
   iAssert ⌜π ◁ L'⌝%I as %?; last first.
   { iSplitL; last first. { iPureIntro. exists π. by apply Toφπ. }
-    iModIntro. iExists S. iFrame "●S". iPureIntro. by exists L. }
-  rewrite /proph_sat Forall_forall. iIntros ([[𝔄 i] vπ] In)=>/=.
-  set ξ := PrVar 𝔄 i. iAssert (proph_atom .{ξ := vπ}) with "[L']" as "ξvπ".
+    iModIntro. iExists S. iFrame "% ●S". iPureIntro. by exists L. }
+  rewrite /proph_sat Forall_forall. iIntros ([ξ vπ] In)=>/=.
+  iAssert (proph_atom .{ξ := vπ}) with "[L']" as "ξvπ".
   { iApply big_sepL_elem_of; by [apply In|]. }
   iDestruct (own_valid_2 with "●S ξvπ") as %ValBoth. iPureIntro.
   move: ValBoth=> /auth_both_valid_discrete [Inc Val]. apply (Sat .{ξ := vπ}), Sim.
-  move/(discrete_fun_included_spec_1 _ _ 𝔄) in Inc.
-  rewrite /line discrete_fun_lookup_singleton in Inc.
-  move: Inc=> /singleton_included_l [it [Eqv /Some_included [->|Inc]]]; [done|].
-  rewrite Eqv. constructor. apply (lookup_valid_Some _ i it) in Val; [|done]. move: Val.
-  move: Inc=> /csum_included [->|[[?[?[?]]]|[?[?[Eq[-> Inc]]]]]]; [done|done|].
-  move=> Val. move: Inc. move: Val=> /Cinr_valid/to_agree_uninj [?<-].
-  inversion Eq. by move/to_agree_included <-.
+  move/(discrete_fun_included_spec_1 _ _ ξ) in Inc.
+  rewrite /line in Inc. rewrite discrete_fun_lookup_singleton in Inc.
+  specialize (Val ξ).
+  destruct (S ξ); [| destruct Inc as [[] Inc]; inversion Inc ].
+  apply Some_csum_included in Inc as [->|[(? & ? & [=] & ?)|(? & ? & [= <-] & -> & Hvπ)]] => //.
+  rewrite Some_included_total in Hvπ.
+  apply (agree_valid_included _ _ Val) in Hvπ.
+  by rewrite -Hvπ.
 Qed.
 
 Lemma proph_obs_false E φπ :
@@ -616,7 +617,7 @@ Context `{!invGS Σ, !prophG Σ}.
 
 (** ** Constructing Prophecy Equalizers *)
 
-Lemma proph_eqz_token ξ vπ : proph_ctx -∗ 1:[ξ] -∗ (.$ ξ) :== vπ.
+Lemma proph_eqz_token ξ vπ : proph_ctx -∗ 1:[ξ] -∗ read_proph ξ :== vπ.
 Proof.
   iIntros "PROPH ξ" (???[??]) "ξl". by iMod (proph_resolve with "PROPH ξ ξl").
 Qed.
