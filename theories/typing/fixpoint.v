@@ -248,7 +248,7 @@ Section fix_ty.
     (∀`(!Copy ty), Copy (T ty)) → Copy (fix_ty T).
   Proof.
     move=> ?. have ?: ∀n, Copy (Tn T n) by elim; apply _.
-    split; rewrite /fix_ty /=.
+    split; rewrite /fix_ty; cbn.
     - move=> >. eapply @limit_preserving; [|apply _].
       apply limit_preserving_Persistent=> ??? Eq. apply Eq.
     - move=> > ?. eapply @limit_preserving.
