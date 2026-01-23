@@ -335,7 +335,10 @@ Context `{!invGS Σ, !prophG Σ}.
 
 (** Prophecy Context *)
 Local Definition proph_inv: iProp Σ :=
-  ∃S, ⌜∃L, .✓ L ∧ S :~ L⌝ ∗ ⌜∃ m, ∀ ξ x, S ξ = Some x → (pv_id ξ < m)%positive⌝ ∗ own proph_name (● S).
+  ∃S, ⌜∃L, .✓ L ∧ S :~ L⌝ ∗
+      ⌜∀ ξ ζ, ξ ≠ ζ → S ξ ≠ None → S ζ ≠ None → proph_var_independent ξ ζ⌝ ∗
+      ⌜∃ m, ∀ ξ, S ξ ≠ None → (pv_id ξ < m)%positive⌝ ∗
+      own proph_name (● S).
 Definition proph_ctx: iProp Σ := inv prophN proph_inv.
 
 (** Prophecy Token *)
@@ -422,28 +425,37 @@ Proof.
   move=> ?. iMod (own_alloc (● ε)) as (γ) "●ε"; [by apply auth_auth_valid|].
   set IProphG := ProphG Σ _ γ. iExists IProphG.
   iMod (inv_alloc _ _ proph_inv with "[●ε]") as "?"; [|done]. iModIntro.
-  iExists ε. iFrame "●ε". iPureIntro. split.
+  iExists ε. iFrame "●ε". iPureIntro. split; [| split].
   - exists []. split; [done|]=> ??. rewrite elem_of_nil. split=> Hyp; inversion Hyp.
-  - exists xH. intros ??[=].
+  - move => ???[] //.
+  - exists xH. move => ?[] //.
 Qed.
 
 (** Taking 𝔄 Fresh Prophecy Variable *)
 
 Lemma proph_intro 𝔄 E : ↑prophN ⊆ E → proph_ctx ={E}=∗ ∃i, 1:[Ident 𝔄 i].
 Proof.
-  iIntros (?) "?". iInv prophN as (S) ">((%L &%& %Sim) & (%i & %Hi) & ●S)".
+  iIntros (?) "?". iInv prophN as (S) ">((%L &%& %Sim) & %Hind & (%i & %Hi) & ●S)".
   set ξ := Ident 𝔄 i. set S' := add_line ξ (fitem 1) S.
   assert (S ξ = None) as HS.
-  { specialize (Hi ξ). destruct (S ξ); [|done]. specialize (Hi _ eq_refl). simpl in Hi. lia. }
+  { specialize (Hi ξ). destruct (S ξ); [|done]. naive_solver lia. }
   iMod (own_update _ _ (● S' ⋅ ◯ line ξ (fitem 1)) with "●S") as "[●S' ?]".
   { apply auth_update_alloc, discrete_fun_insert_local_update. rewrite HS.
     by apply alloc_option_local_update. }
   iModIntro. iSplitL "●S'"; last first. { by iModIntro; iExists i; iFrame. }
-  iModIntro. iExists S'. iFrame "●S'". iPureIntro. split.
+  iModIntro. iExists S'. iFrame "●S'". iPureIntro. split;[|split].
   - exists L. split; [done|]. move=>ζ ?. rewrite /S' /add_line /discrete_fun_insert -Sim /=.
     case (decide (ξ = ζ))=> [?|?]; [|done]. subst=>/=. rewrite HS. split=>EQv; [|inversion EQv].
     inversion EQv as [?? EQv'|]. inversion EQv'.
-  - exists (Pos.succ i)=>ζ ?. unfold S', add_line.
+  - intros ξ' ζ'.
+    destruct (decide (ξ = ξ')) as [<-|], (decide (ξ = ζ')) as [<-|].
+    + done.
+    + rewrite /S' /add_line (discrete_fun_lookup_insert_ne _ ξ ζ') // => _ _ /Hi Hζ'.
+      apply pv_id_indendent => /=. lia.
+    + rewrite /S' /add_line (discrete_fun_lookup_insert_ne _ ξ ξ') // => _ /Hi Hζ' _.
+      apply pv_id_indendent => /=. lia.
+    + rewrite /S' /add_line !discrete_fun_lookup_insert_ne //. apply Hind.
+  - exists (Pos.succ i)=>ζ. unfold S', add_line.
     destruct (decide (ξ = ζ)) as [<-|?]; [simpl; lia|].
     rewrite discrete_fun_lookup_insert_ne // => /Hi. lia.
 Qed.
@@ -473,19 +485,37 @@ Qed.
 Lemma proph_resolve E ξ vπ ζl q : ↑prophN ⊆ E → vπ ./ ζl →
   proph_ctx -∗ 1:[ξ] -∗ q:+[ζl] ={E}=∗ ⟨π, read_proph ξ π = vπ π⟩ ∗ q:+[ζl].
 Proof.
-  iIntros (? Dep) "? ξ ζl". iInv prophN as (S) ">((%L & % & %Sim) & %Hm & ●S)".
+  iIntros (? Dep) "? ξ ζl". iInv prophN as (S) ">((%L & % & %Sim) & %Hind & %Hm & ●S)".
   iDestruct (proph_tok_out with "●S ξ") as %Outξ; [done|].
-  set L' := .{ξ := vπ} :: L. iAssert ⌜∀ζ, ζ ∈ ζl → ζ ∉ res L'⌝%I as %Outζl.
-  { iIntros (? In). iDestruct (big_sepL_elem_of with "ζl") as "ζ"; [apply In|].
-    iDestruct (proph_tok_ne with "ξ ζ") as %?.
-    iDestruct (proph_tok_out with "●S ζ") as %?; [done|].
-    by rewrite not_elem_of_cons. }
-  set S' := add_line ξ (aitem vπ) S.
+  set L' := .{ξ := vπ} :: L.
   destruct (S ξ) eqn:EqSξ; last first.
   { iDestruct (own_valid_2 with "●S ξ") as %[Inc _]%auth_both_valid_discrete.
     apply (discrete_fun_included_spec_1 _ _ ξ) in Inc.
     rewrite /line discrete_fun_lookup_singleton EqSξ in Inc.
     destruct Inc as [[] Inc]; inversion Inc. }
+  iAssert ⌜∀ ξ ζ, ξ ∈ res L' → ζ ∈ ζl → proph_var_independent ζ ξ⌝%I as %Outζl.
+  { iIntros (? ζ In Inζ). iDestruct (big_sepL_elem_of with "ζl") as "ζ"; [apply Inζ|].
+    iDestruct (proph_tok_ne with "ξ ζ") as %?.
+    iDestruct (proph_tok_out with "●S ζ") as %?; [done|].
+    iDestruct (own_valid_2 with "●S ζ") as %[Inc _]%auth_both_valid_discrete.
+    apply (discrete_fun_included_spec_1 _ _ ζ) in Inc.
+    rewrite /line discrete_fun_lookup_singleton in Inc.
+    iPureIntro. apply Hind.
+    - rewrite elem_of_cons in In; destruct In as [->|].
+      + simpl. congruence.
+      + naive_solver.
+    - destruct (S ζ); [ done |].
+      destruct Inc as [[] Inc]; inversion Inc.
+    - rewrite /L' /res /= elem_of_cons in In. destruct In as [->|In].
+      + simpl. congruence.
+      + apply elem_of_list_fmap_2 in In.
+        destruct In as ([] & -> & Eq%Sim).
+        simpl. inversion Eq. congruence. }
+  set S' := add_line ξ (aitem vπ) S.
+  iAssert (⌜∀ ξ, S ξ ≠ None ↔ S' ξ ≠ None⌝)%I as "%HSNone".
+  { iIntros (ξ'). destruct (decide (ξ = ξ')) as [<-|].
+    - rewrite /S' /add_line discrete_fun_lookup_insert //. iPureIntro. naive_solver congruence.
+    - rewrite /S' /add_line discrete_fun_lookup_insert_ne //. }
   iMod (own_update_2 _ _ _ (● S' ⋅ ◯ line ξ (aitem vπ)) with "●S ξ") as "[●S' #?]".
   { apply auth_update, discrete_fun_singleton_local_update_any. etrans.
     - apply delete_option_local_update, _.
@@ -493,25 +523,28 @@ Proof.
   iModIntro. iSplitL "●S'"; last first.
   { iModIntro. iFrame "ζl". iExists [.{ξ := vπ}]. rewrite big_sepL_singleton.
     iSplitR; [|done]. iPureIntro=> ? Sat. by inversion Sat. }
-  iModIntro. iExists S'. iFrame "●S'". iPureIntro.
-  split; last first.
-  { destruct Hm as [m Hm]. exists m. intros ξ' ?. destruct (decide (ξ = ξ')) as [<-|].
-    - rewrite /S' /add_line discrete_fun_lookup_insert =>?. by eapply Hm.
-    - rewrite /S' /add_line discrete_fun_lookup_insert_ne // =>?. by eapply Hm. }
-  exists L'. split.
-  { split; [|split; [|done]]. admit. move => ?? Eqv. apply Dep => ? /Outζl ?. apply Eqv. simpl.  }
-  have InLNe ζ wπ : .{ζ := wπ} ∈ L → ξ ≠ ζ.
-  { move=> /(elem_of_list_fmap_1 pli_pv) ??. by subst. }
-  move=> [𝔅i j] ?. rewrite elem_of_cons. case (decide (ξ = PrVar 𝔅i j))=> [Eq|Ne].
-  { dependent destruction Eq.
-    rewrite /S' /add_line discrete_fun_lookup_insert lookup_insert. split.
-    - move=> /(inj (Some ∘ aitem)) ->. by left.
-    - move=> [Eq'|/InLNe ?]; [|done]. by dependent destruction Eq'. }
-  have Eqv : S' 𝔅i !! j ≡ S 𝔅i !! j.
-  { rewrite /S' /add_line /discrete_fun_insert.
-    case (decide (pv_ty ξ = 𝔅i))=> [?|?]; [|done]. simpl_eq.
-    case (decide (i = j))=> [?|?]; [|by rewrite lookup_insert_ne]. by subst. }
-  rewrite Eqv Sim. split; [by right|]. case; [|done]=> Eq. by dependent destruction Eq.
+  iModIntro. iExists S'.
+  iFrame "●S'". iPureIntro.
+  split;[|split]; last first.
+  - setoid_rewrite <- HSNone. apply Hm.
+  - setoid_rewrite <- HSNone. apply Hind.
+  - exists L'. split.
+    { split; [|split; [|done]].
+      - intros ζ Hζ. apply Hind; [ naive_solver | congruence |].
+        apply elem_of_list_fmap_2 in Hζ.
+        destruct Hζ as ([] & -> & Eq%Sim).
+        simpl; by inversion Eq.
+      - move => ?? Eqv. apply Dep => ? /Outζl HindL'. apply Eqv. simpl.
+        intros ζ Hζ. by apply HindL' in Hζ. }
+    have InLNe ζ wπ : .{ζ := wπ} ∈ L → ξ ≠ ζ.
+    { move=> /(elem_of_list_fmap_1 pli_pv) ??. by subst. }
+    move=> ζ ?. rewrite elem_of_cons. case (decide (ξ = ζ))=> [Eq|Ne].
+    { subst ζ. rewrite /S' /add_line discrete_fun_lookup_insert. split.
+      - move=> /(inj aitem) ->. by left.
+      - move=> [Eq'|/InLNe ?]; [|done]. by dependent destruction Eq'. }
+    have Eqv : S' ζ ≡ S ζ.
+    { rewrite /S' /add_line /discrete_fun_insert. by case (decide (ξ = ζ)). }
+    rewrite Eqv Sim. split; [by right|]. case; [|done]=> Eq. by dependent destruction Eq.
 Qed.
 
 (** Manipulating Prophecy Observations *)
