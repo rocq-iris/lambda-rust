@@ -72,6 +72,53 @@ Proof.
   by rewrite -syn_type_eq_correct.
 Qed.
 
+Global Instance syn_type_countable : Countable syn_type.
+Proof.
+  set (enc := fix go (𝔄: syn_type) :=
+    match 𝔄 with
+    | proph_varₛ => GenLeaf (inl 0)
+    | Zₛ => GenLeaf (inl 1)
+    | boolₛ => GenLeaf (inl 2)
+    | unitₛ => GenLeaf (inl 3)
+    | Propₛ => GenLeaf (inl 4)
+    | optionₛ 𝔄₀ => GenNode 0 [go 𝔄₀]
+    | listₛ 𝔄₀ => GenNode 1 [go 𝔄₀]
+    | vecₛ 𝔄₀ n => GenNode 2 [GenLeaf (inr n); go 𝔄₀]
+    | prodₛ 𝔄₀ 𝔄₁ => GenNode 3 [go 𝔄₀; go 𝔄₁]
+    | sumₛ 𝔄₀ 𝔄₁ => GenNode 4 [go 𝔄₀; go 𝔄₁]
+    | funₛ 𝔄₀ 𝔄₁ => GenNode 5 [go 𝔄₀; go 𝔄₁]
+    | xprodₛ 𝔄l => GenNode 6 (map go 𝔄l)
+    | xsumₛ 𝔄 𝔄l => GenNode 7 (go 𝔄 :: map go 𝔄l)
+    end
+  ).
+  set (dec := fix go t :=
+    match t with
+    | GenLeaf (inl 0) => proph_varₛ
+    | GenLeaf (inl 1) => Zₛ
+    | GenLeaf (inl 2) => boolₛ
+    | GenLeaf (inl 3) => unitₛ
+    | GenLeaf (inl 4) => Propₛ
+    | GenNode 0 [x] => optionₛ (go x)
+    | GenNode 1 [x] => listₛ (go x)
+    | GenNode 2 [GenLeaf (inr n); x] => vecₛ (go x) n
+    | GenNode 3 [x; y] => prodₛ (go x) (go y)
+    | GenNode 4 [x; y] => sumₛ (go x) (go y)
+    | GenNode 5 [x; y] => funₛ (go x) (go y)
+    | GenNode 6 l => xprodₛ (map go l)
+    | GenNode 7 (x :: l) => xsumₛ (go x) (map go l)
+    | _ => unitₛ
+    end).
+
+  refine (inj_countable' enc dec _).
+
+  fix IH 1.
+  destruct x; simpl; f_equal; try done.
+  - induction l as [| ?? IHl ]; [ done |].
+    simpl; f_equal; [ apply IH | apply IHl ].
+  - induction l as [| ?? IHl ]; [ done |].
+    simpl; f_equal; [ apply IH | apply IHl ].
+Qed.
+
 (** * Prophecy identifier *)
 Inductive proph_var :=
   | Ident (syn_ty: syn_type) (id: positive)
@@ -114,33 +161,34 @@ Proof.
   + exact inhabitant.
   + apply IHl.
 Qed.
+
 Global Instance proph_var_countable : Countable proph_var.
 Proof.
-  (* set (enc := fix go (ξ: proph_var) := *)
-  (*   match ξ with *)
-  (*   | Ident syn id => GenNode 0 [GenLeaf ; GenLeaf id] *)
-  (*   | Proj id n => GenNode n [go id] *)
-  (*   end *)
-  (* ). *)
-  (* set (dec := fix go t := *)
-  (*   match t with *)
-  (*   | GenLeaf id => Ident id *)
-  (*   | GenNode n [id] => Proj (go id) n *)
-  (*   | _ => Ident 1%positive *)
-  (*   end *)
-  (* ). *)
+  set (enc := fix go (ξ: proph_var) :=
+    match ξ with
+    | Ident syn id => GenNode 0 [GenLeaf (inl syn); GenLeaf (inr id)]
+    | Proj id n => GenNode (S n) [go id]
+    end
+  ).
+  set (dec := fix go t :=
+    match t with
+    | GenNode 0 [GenLeaf (inl syn); GenLeaf (inr id)] => Ident syn id
+    | GenNode (S n) [id] => Proj (go id) n
+    | _ => Ident unitₛ 1%positive
+    end
+  ).
 
-  (* refine (inj_countable' enc dec _). *)
-  (* induction x; [ done |]. *)
-  (* simpl. f_equal. done. *)
-Admitted.
+  refine (inj_countable' enc dec _).
+  induction x; [ done |].
+  simpl. by f_equal.
+Qed.
 
 Global Instance proph_var_infinite : Infinite proph_var.
-(* Proof. *)
-(*   apply (@infinite.search_infinite _ (fun n => Ident (Pos.of_nat (S n)))). *)
-(*   2: { apply _. } *)
-(*   intros ? ? HeqI. *)
-(*   inversion HeqI as [HeqP]. *)
-(*   apply Nat2Pos.inj in HeqP; [| lia.. ]. *)
-(*   by inversion HeqP. *)
-Admitted.
+Proof.
+  apply (@infinite.search_infinite _ (fun n => Ident unitₛ (Pos.of_nat (S n)))).
+  2: { apply _. }
+  intros ? ? HeqI.
+  inversion HeqI as [HeqP].
+  apply Nat2Pos.inj in HeqP; [| lia.. ].
+  by inversion HeqP.
+Qed.
