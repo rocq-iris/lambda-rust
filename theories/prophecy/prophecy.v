@@ -104,8 +104,7 @@ Proof.
   - constructor. by apply IHξ.
 Qed.
 
-Lemma pv_proj_neq_self ξ:
-  ∀ n, ξ ≠ Proj ξ n.
+Lemma pv_proj_neq_self ξ n: ξ ≠ Proj ξ n.
 Proof.
   induction ξ as [| ?? IHξ ]; [ congruence |].
   inversion 1 as [ Heq ]; subst.
@@ -632,7 +631,15 @@ Proof.
       rewrite !discrete_fun_lookup_insert_ne; [| done.. ].
       by apply Hind.
 
-  - admit.
+  - destruct Hm as (m & Hm').
+    exists m. intros ξ' Hξ'.
+    destruct (decide (Proj ξ 0 = ξ')) as [<- |].
+    { simpl. apply Hm'. by rewrite HSξ. }
+    rewrite discrete_fun_lookup_insert_ne in Hξ'; [| done ].
+    destruct (decide (ξ = ξ')) as [<- |].
+    { apply Hm'. by rewrite HSξ. }
+    rewrite discrete_fun_lookup_insert_ne in Hξ'; [| done ].
+    by apply Hm'.
 Admitted.
 
 (** Manipulating Prophecy Observations *)
