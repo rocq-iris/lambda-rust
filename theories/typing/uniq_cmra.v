@@ -9,69 +9,53 @@ Implicit Type (𝔄: syn_type).
 
 (** * Camera for Unique Borrowing *)
 
-Local Definition uniq_itemR 𝔄 := dfrac_agreeR (leibnizO (proph 𝔄 * nat)).
-Local Definition uniq_gmapUR 𝔄 := gmapUR positive (uniq_itemR 𝔄).
-Local Definition uniq_smryUR := discrete_funUR uniq_gmapUR.
-Definition uniqUR: ucmra := authUR uniq_smryUR.
+Definition uniqR: cmra := dfrac_agreeR (leibnizO ({ξ & proph (pv_ty ξ)} * nat)).
 
-Local Definition item {𝔄} q vπ d : uniq_itemR 𝔄 :=
-  @to_frac_agree (leibnizO _) q (vπ, d).
-Local Definition line ξ q vπ d : uniq_smryUR :=
-  .{[ξ.(pv_ty) := {[ξ.(pv_id) := item q vπ d]}]}.
-Local Definition add_line ξ q vπ d (S: uniq_smryUR) : uniq_smryUR :=
-  .<[ξ.(pv_ty) := <[ξ.(pv_id) := item q vπ d]> (S ξ.(pv_ty))]> S.
+Local Definition tok ξ q vπ d : uniqR :=
+  @to_frac_agree (leibnizO _) q (existT ξ vπ, d).
 
-Definition uniqΣ: gFunctors := #[GFunctor uniqUR].
-Class uniqPreG Σ := UniqPreG { uniq_preG_inG :: inG Σ uniqUR }.
-Class uniqG Σ := UniqG { uniq_inG :: uniqPreG Σ; uniq_name: gname }.
-Global Instance subG_uniqPreG Σ : subG uniqΣ Σ → uniqPreG Σ.
+Definition uniqΣ: gFunctors := #[GFunctor uniqR].
+Class uniqG Σ := UniqG { uniq_inG :: inG Σ uniqR }.
+Global Instance subG_uniqG Σ : subG uniqΣ Σ → uniqG Σ.
 Proof. solve_inG. Qed.
-
-Definition uniqN: namespace := lft_userN .@ "uniq".
 
 (** * Iris Propositions *)
 
 Section defs.
 Context `{!invGS Σ, !prophG Σ, !uniqG Σ}.
 
-(** Unique Reference Context *)
-Definition uniq_inv: iProp Σ := ∃S, own uniq_name (● S).
-Definition uniq_ctx: iProp Σ := inv uniqN uniq_inv.
-
-Local Definition own_line ξ q vπ d := own uniq_name (◯ line ξ q vπ d).
+Local Definition own_uniq γ ξ q vπ d := own γ (tok ξ q vπ d).
 
 (** Value Observer *)
-Definition val_obs (ξ: proph_var) (vπ: proph ξ.(pv_ty)) (d: nat) : iProp Σ :=
-  own_line ξ (1/2) vπ d.
+Definition val_obs γ (ξ: proph_var) (vπ: proph (pv_ty ξ)) (d: nat) : iProp Σ :=
+  own_uniq γ ξ (1/2) vπ d.
 
 (** Prophecy Controller *)
-Local Definition val_obs2 ξ vπ d : iProp Σ := own_line ξ 1 vπ d.
-Definition proph_ctrl (ξ: proph_var) (vπ: proph ξ.(pv_ty)) (d: nat) : iProp Σ :=
-  (val_obs ξ vπ d ∗ 1:[ξ]) ∨ ((∃vπ' d', val_obs2 ξ vπ' d') ∗ (.$ ξ) :== vπ).
+Local Definition val_obs2 γ ξ vπ d : iProp Σ := own_uniq γ ξ 1 vπ d.
+Definition proph_ctrl γ (ξ: proph_var) (vπ: proph (pv_ty ξ)) (d: nat) : iProp Σ :=
+  (val_obs γ ξ vπ d ∗ 1:[ξ]) ∨ ((∃vπ' d', val_obs2 γ ξ vπ' d') ∗ read_proph ξ :== vπ).
 End defs.
 
-Notation ".VO[ ξ ]" := (val_obs ξ) (at level 5, format ".VO[ ξ ]") : bi_scope.
-Local Notation ".VO2[ ξ ]" := (val_obs2 ξ)
-  (at level 5, format ".VO2[ ξ ]") : bi_scope.
-Notation ".PC[ ξ ]" := (proph_ctrl ξ)
-  (at level 5, format ".PC[ ξ ]") : bi_scope.
+Notation ".VO[ γ , ξ ]" := (val_obs γ ξ) (at level 5, format ".VO[ γ , ξ ]") : bi_scope.
+Local Notation ".VO2[ γ , ξ ]" := (val_obs2 γ ξ)
+  (at level 5, format ".VO2[ γ , ξ ]") : bi_scope.
+Notation ".PC[ γ , ξ ]" := (proph_ctrl γ ξ)
+  (at level 5, format ".PC[ γ , ξ ]") : bi_scope.
 
 (** * Lemmas *)
 
 Section lemmas.
 Context `{!invGS Σ, !prophG Σ, !uniqG Σ}.
 
-Global Instance uniq_ctx_persistent : Persistent uniq_ctx := _.
-Global Instance val_obs_timeless ξ vπ d : Timeless (.VO[ξ] vπ d) := _.
+Global Instance val_obs_timeless γ ξ vπ d : Timeless (.VO[γ,ξ] vπ d) := _.
 
-Local Lemma own_line_agree ξ q q' vπ d vπ' d' :
-  own_line ξ q vπ d -∗ own_line ξ q' vπ' d' -∗ ⌜(q + q' ≤ 1)%Qp ∧ vπ = vπ' ∧ d = d'⌝.
+Local Lemma own_uniq_agree γ ξ q q' vπ d vπ' d' :
+  own_uniq γ ξ q vπ d -∗ own_uniq γ ξ q' vπ' d' -∗ ⌜(q + q' ≤ 1)%Qp ∧ vπ = vπ' ∧ d = d'⌝.
 Proof.
   iIntros "line line'". iDestruct (own_valid_2 with "line line'") as %Val.
   iPureIntro. move: Val.
-  rewrite -auth_frag_op auth_frag_valid discrete_fun_singleton_op
-    discrete_fun_singleton_valid singleton_op singleton_valid.
-  by move/frac_agree_op_valid=> [?[=]].
+  move/frac_agree_op_valid=> [?[= Eqvπ]?].
+  rewrite <- (eq_sigT_snd Eqvπ). rewrite ->(proof_irrel _ (eq_refl ξ)). simpl. auto.
 Qed.
 
 Local Lemma vo_vo2 ξ vπ d : .VO[ξ] vπ d ∗ .VO[ξ] vπ d ⊣⊢ .VO2[ξ] vπ d.
@@ -84,8 +68,8 @@ Local Lemma vo_pc ξ vπ d vπ' d' :
   .VO[ξ] vπ d -∗ .PC[ξ] vπ' d' -∗ ⌜vπ = vπ'⌝ ∗ ⌜d = d'⌝ ∗ .VO2[ξ] vπ d ∗ 1:[ξ].
 Proof.
   iIntros "Vo [[Vo' ?]|[(%&%& Vo2) _]]";
-  [|by iDestruct (own_line_agree with "Vo Vo2") as %[? _]].
-  iDestruct (own_line_agree with "Vo Vo'") as %[_[->->]].
+  [|by iDestruct (own_uniq_agree with "Vo Vo2") as %[? _]].
+  iDestruct (own_uniq_agree with "Vo Vo'") as %[_[->->]].
   do 2 (iSplit; [done|]). rewrite -vo_vo2. iFrame.
 Qed.
 
@@ -120,8 +104,8 @@ Lemma uniq_strip_later ξ vπ d vπ' d' :
     ◇ (⌜vπ = vπ'⌝ ∗ ⌜d = d'⌝ ∗ .VO[ξ] vπ d ∗ .PC[ξ] vπ' d').
 Proof.
   iIntros ">Vo [>[Vo' ?]|[>(%&%& Vo2) _]]";
-  [|by iDestruct (own_line_agree with "Vo Vo2") as %[? _]].
-  iDestruct (own_line_agree with "Vo Vo'") as %[_[->->]]. iModIntro.
+  [|by iDestruct (own_uniq_agree with "Vo Vo2") as %[? _]].
+  iDestruct (own_uniq_agree with "Vo Vo'") as %[_[->->]]. iModIntro.
   do 2 (iSplit; [done|]). iSplitL "Vo"; [done|]. iLeft. by iSplitL "Vo'".
 Qed.
 

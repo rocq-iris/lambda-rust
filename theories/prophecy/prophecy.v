@@ -105,12 +105,33 @@ Proof.
 Qed.
 
 Lemma pv_proj_neq_self ξ n: ξ ≠ Proj ξ n.
+Proof. induction ξ; congruence. Qed.
+
+Inductive proph_var_proj (ξ: proph_var): proph_var → Prop :=
+| proph_var_proj_refl: proph_var_proj ξ ξ
+| proph_var_proj_Proj_r n ζ: proph_var_proj ξ ζ → proph_var_proj ξ (Proj ζ n).
+
+Lemma proph_var_proj_Proj_l ξ ζ n: proph_var_proj (Proj ξ n) ζ → proph_var_proj ξ ζ.
+Proof. induction 1; auto using proph_var_proj_refl, proph_var_proj_Proj_r. Qed.
+
+Lemma proph_var_proj_Proj_not ξ n: ¬proph_var_proj (Proj ξ n) ξ.
 Proof.
-  induction ξ as [| ?? IHξ ]; [ congruence |].
-  inversion 1 as [ Heq ]; subst.
-  by apply IHξ0 in Heq.
+  revert n. induction ξ as [|ξ IH n']; inversion 1; subst.
+  - by eapply pv_proj_neq_self.
+  - by eapply IH, proph_var_proj_Proj_l.
 Qed.
 
+Lemma proph_var_independent_proj_not ξ ζ:
+  proph_var_independent ξ ζ → proph_var_proj ξ ζ ∨ proph_var_proj ζ ξ → False.
+Proof.
+  induction 1 as [| |???? IH|???? IH].
+  - destruct 1 as [Hp|Hp]; inversion Hp; congruence.
+  - destruct 1 as [Hp|Hp]; inversion Hp=>//; subst; by eapply proph_var_proj_Proj_not.
+  - contradict IH. destruct IH as [IH|IH]; [|inversion IH];
+    eauto using proph_var_proj_Proj_l, proph_var_proj_Proj_r, proph_var_proj_refl.
+  - contradict IH. destruct IH as [IH|IH]; [inversion IH|];
+    eauto using proph_var_proj_Proj_l, proph_var_proj_Proj_r, proph_var_proj_refl.
+Qed.
 
 (** * Prophecy Dependency *)
 
@@ -561,24 +582,23 @@ Proof.
   iIntros (?) "? ξ".
   iInv prophN as (S) ">((%L & % & %Sim) & %Hind & %Hm & ●S)".
 
-  iAssert (⌜S ξ = fitem 1⌝)%I as %HSξ. {
-    iDestruct (own_valid_2 with "●S ξ") as %[Inc _]%auth_both_valid_discrete.
+  iAssert (⌜S ξ = fitem 1⌝)%I as %HSξ.
+  { iDestruct (own_valid_2 with "●S ξ") as %[Inc HS]%auth_both_valid_discrete.
     apply (discrete_fun_included_spec_1 _ _ ξ) in Inc.
     rewrite /line in Inc. rewrite discrete_fun_lookup_singleton in Inc.
-    destruct (S ξ); [| destruct Inc as [[] Inc]; inversion Inc ].
-    admit.
-  }.
+    specialize (HS ξ). destruct (S ξ); [| destruct Inc as [[] Inc]; by inversion Inc ].
+    apply Some_csum_included in Inc.
+    destruct Inc as [->|[(?&?&[=<-]&->&Inc)|(?&?&[=]&?)]]=>//.
+    apply Some_included_exclusive in Inc; [|apply _|done]. setoid_subst. done. }
 
   destruct (S (Proj ξ 0)) eqn:Heq.
-  { assert (proph_var_independent ξ (Proj ξ 0)).
+  { assert (proph_var_independent ξ (Proj ξ 0)) as HProj.
     { apply Hind.
       - apply pv_proj_neq_self.
       - by rewrite HSξ.
       - by rewrite Heq. }
-
-    (* Induction + ξ ≠ Proj ξ 0 *)
-    admit.
-  }
+    apply proph_var_independent_proj_not in HProj; [done|].
+    left; do 2 constructor. }
 
   iMod (own_update_2 with "●S ξ") as "[●S _]".
   { apply auth_update, discrete_fun_singleton_local_update_any.
@@ -594,8 +614,7 @@ Proof.
   iPureIntro. split; [| done ].
   split; [|split].
 
-  - exists L. split; [ done |].
-    intros ξ' vπ.
+  - exists L. split; [ done |]. intros ξ' vπ.
     destruct (decide (Proj ξ 0 = ξ')) as [<- |].
     { rewrite discrete_fun_lookup_insert -Sim Heq.
       split; inversion 1 as [ ? ? Hinv |]; inversion Hinv. }
@@ -631,16 +650,15 @@ Proof.
       rewrite !discrete_fun_lookup_insert_ne; [| done.. ].
       by apply Hind.
 
-  - destruct Hm as (m & Hm').
-    exists m. intros ξ' Hξ'.
+  - destruct Hm as (m & Hm'). exists m. intros ξ'.
     destruct (decide (Proj ξ 0 = ξ')) as [<- |].
-    { simpl. apply Hm'. by rewrite HSξ. }
-    rewrite discrete_fun_lookup_insert_ne in Hξ'; [| done ].
+    { intros _. simpl. apply Hm'. by rewrite HSξ. }
+    rewrite discrete_fun_lookup_insert_ne //.
     destruct (decide (ξ = ξ')) as [<- |].
-    { apply Hm'. by rewrite HSξ. }
-    rewrite discrete_fun_lookup_insert_ne in Hξ'; [| done ].
+    { intros _. apply Hm'. by rewrite HSξ. }
+    rewrite discrete_fun_lookup_insert_ne //.
     by apply Hm'.
-Admitted.
+Qed.
 
 (** Manipulating Prophecy Observations *)
 
