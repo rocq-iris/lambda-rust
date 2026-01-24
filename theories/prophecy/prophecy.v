@@ -575,7 +575,7 @@ Proof.
     rewrite Eqv Sim. split; [by right|]. case; [|done]=> [=] //.
 Qed.
 
-Lemma proph_split E ξ n: ↑prophN ⊆ E →
+Lemma proph_tok_split E ξ n: ↑prophN ⊆ E →
   proph_ctx -∗ 1:[ξ] ={E}=∗ [∗ list] i↦_ ∈ repeat () n, 1:[Proj ξ i].
 Proof.
   iIntros (?) "? ξ". destruct (decide (n = 0)) as [->|Hn]; [by auto|].
@@ -604,7 +604,7 @@ Proof.
   { apply auth_update, discrete_fun_singleton_local_update_any.
     apply delete_option_local_update, _. }
 
-  rewrite -big_opL_own; [|by destruct n]. rewrite -big_opL_auth_frag.
+  rewrite -big_opL_own; [|by destruct n]. clear Hn. rewrite -big_opL_auth_frag.
 
   set (S' := (λ ζ, if decide (ξ = ζ) then ε
                   else match ζ with
@@ -618,38 +618,30 @@ Proof.
                   end) : proph_smryUR).
 
   iMod (own_update _ _ (● S' ⋅ ◯ (_ ⋅ R)) with "●S") as "[$ [$ _]]".
-  { apply auth_update_alloc. Search local_update op.
+  { apply auth_update_alloc.
     eassert (S' ≡ _ ⋅ _) as HS'op; last first.
     { rewrite HS'op -(right_id _ op (_ ⋅ R)). apply op_local_update_discrete.
       rewrite -HS'op /S'=>_ ζ. destruct decide=>//. destruct ζ; [done|]. by destruct decide. }
-    intros ζ. rewrite !discrete_fun_lookup_op /R /S'.
-    assert (MonoidHomomorphism _ _ (≡) (λ F: proph_smryUR, F ζ)) as Hhom.
-    { split; [|done]. split; try apply _; [|done]. solve_proper. }
-    rewrite (big_opL_commute _ (MonoidHomomorphism0:=Hhom)). clear Hhom.
-    destruct (decide (ξ = ζ)) as [<-|];
+
+    rewrite (_:([^op list] k↦_ ∈ repeat () n, line (Proj ξ k) (fitem 1)) ≡
+                 λ ζ, match ζ with Proj ξ' i => if decide (ξ' = ξ ∧ i < n) then fitem 1 else ε | _ => ε end); last first.
+    { induction n as [|n IH].
+      - move=> [|ζ n]//. simpl. destruct decide=>//. intuition lia.
+      - replace (Datatypes.S n) with (n+1) by lia. rewrite repeat_app big_opL_app IH /line=>ζ /=.
+        rewrite !discrete_fun_lookup_op. destruct ζ as [|ζ n']; [by rewrite discrete_fun_lookup_singleton_ne|].
+        rewrite repeat_length !right_id. destruct decide as [[-> ?]|]; [|destruct decide as [[-> ?]|]].
+        + rewrite discrete_fun_lookup_singleton_ne ?right_id ?decide_True_pi //. intuition lia. inversion 1; lia.
+        + assert (n = n') as -> by intuition lia. by rewrite discrete_fun_lookup_singleton.
+        + rewrite discrete_fun_lookup_singleton_ne //. inversion 1. subst. intuition lia. }
+
+      intros ζ; rewrite !discrete_fun_lookup_op /R /S'. destruct (decide (ξ = ζ)) as [<-|];
       [|rewrite discrete_fun_lookup_insert_ne //;
         destruct ζ as [??|ζ i]; [|destruct (decide (ζ = ξ)) as [->|Hξζ]]].
-      - rewrite discrete_fun_lookup_insert right_id. etrans; [symmetry; apply (left_id ε op)|]. f_equiv.
-        * clear Hn R. induction n as [|n IH]=>//. replace (Datatypes.S n) with (n+1) by lia.
-          rewrite repeat_app big_opL_app -IH /= /line discrete_fun_lookup_singleton_ne //.
-          symmetry. apply pv_proj_neq_self.
-        * destruct ξ; [done|]. destruct decide as [[[]%pv_proj_neq_self _]|]; done.
-      - rewrite right_id. etrans; [symmetry; apply (left_id _ op)|]. f_equiv.
-        clear. induction n as [|n IH]=>//. replace (Datatypes.S n) with (n+1) by lia.
-        rewrite repeat_app big_opL_app -IH left_id /= right_id /line discrete_fun_lookup_singleton_ne //.
-      - rewrite HSProjξ. rewrite right_id. clear. induction n as [|n IH].
-        { rewrite decide_True_pi; [|done]. intuition lia. }
-        replace (Datatypes.S n) with (n+1) by lia. rewrite repeat_app big_opL_app /= right_id.
-        etrans; [apply IH|]. rewrite -assoc /line repeat_length right_id. f_equiv.
-        destruct (decide (n = i)) as [->|], decide, decide; try by intuition lia.
-        * rewrite discrete_fun_lookup_singleton //.
-        * rewrite discrete_fun_lookup_singleton_ne //. congruence.
-        * rewrite discrete_fun_lookup_singleton_ne //. congruence.
-      - rewrite decide_False; [|by intuition]. rewrite right_id.
-        etrans; [by symmetry; apply (left_id _ op)|]. f_equiv. clear -Hξζ. induction n as [|n IH]=>//.
-        replace (Datatypes.S n) with (n+1) by lia.
-        rewrite repeat_app big_opL_app -IH left_id /= right_id /line discrete_fun_lookup_singleton_ne //.
-        congruence. }
+      - rewrite discrete_fun_lookup_insert right_id. destruct ξ; [done|].
+        do 2 destruct decide as [[[]%pv_proj_neq_self _]|]; done.
+      - by rewrite !left_id.
+      - rewrite HSProjξ. do 2 destruct decide as [[]|]=>//; intuition lia.
+      - rewrite !decide_False ?left_id //; by intuition. }
 
   iPureIntro. split; [| done ]. split; [|split].
 
