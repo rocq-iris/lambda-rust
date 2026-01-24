@@ -114,6 +114,8 @@ Inductive proph_var_proj (ξ: proph_var): proph_var → Prop :=
 Lemma proph_var_proj_Proj_l ξ ζ n: proph_var_proj (Proj ξ n) ζ → proph_var_proj ξ ζ.
 Proof. induction 1; auto using proph_var_proj_refl, proph_var_proj_Proj_r. Qed.
 
+Hint Resolve proph_var_proj_refl proph_var_proj_Proj_r : core.
+
 Lemma proph_var_proj_Proj_not ξ n: ¬proph_var_proj (Proj ξ n) ξ.
 Proof.
   revert n. induction ξ as [|ξ IH n']; inversion 1; subst.
@@ -127,10 +129,8 @@ Proof.
   induction 1 as [| |???? IH|???? IH].
   - destruct 1 as [Hp|Hp]; inversion Hp; congruence.
   - destruct 1 as [Hp|Hp]; inversion Hp=>//; subst; by eapply proph_var_proj_Proj_not.
-  - contradict IH. destruct IH as [IH|IH]; [|inversion IH];
-    eauto using proph_var_proj_Proj_l, proph_var_proj_Proj_r, proph_var_proj_refl.
-  - contradict IH. destruct IH as [IH|IH]; [inversion IH|];
-    eauto using proph_var_proj_Proj_l, proph_var_proj_Proj_r, proph_var_proj_refl.
+  - contradict IH. destruct IH as [IH|IH]; [|inversion IH]; eauto using proph_var_proj_Proj_l.
+  - contradict IH. destruct IH as [IH|IH]; [inversion IH|]; eauto using proph_var_proj_Proj_l.
 Qed.
 
 (** * Prophecy Dependency *)
@@ -536,10 +536,9 @@ Proof.
     - destruct (S ζ); [ done |].
       destruct Inc as [[] Inc]; inversion Inc.
     - rewrite /L' /res /= elem_of_cons in In. destruct In as [->|In].
-      + simpl. congruence.
+      + congruence.
       + apply elem_of_list_fmap_2 in In.
-        destruct In as ([] & -> & Eq%Sim).
-        simpl. inversion Eq. congruence. }
+        destruct In as ([] & -> & Eq%Sim). simpl. inversion Eq. congruence. }
   set S' := add_line ξ (aitem vπ) S.
   iAssert (⌜∀ ξ, S ξ ≠ None ↔ S' ξ ≠ None⌝)%I as "%HSNone".
   { iIntros (ξ'). destruct (decide (ξ = ξ')) as [<-|].
@@ -561,8 +560,7 @@ Proof.
     { split; [|split; [|done]].
       - intros ζ Hζ. apply Hind; [ naive_solver | congruence |].
         apply elem_of_list_fmap_2 in Hζ.
-        destruct Hζ as ([] & -> & Eq%Sim).
-        simpl; by inversion Eq.
+        destruct Hζ as ([] & -> & Eq%Sim). simpl. inversion Eq. congruence.
       - move => ?? Eqv. apply Dep => ? /Outζl HindL'. apply Eqv. simpl.
         intros ζ Hζ. by apply HindL' in Hζ. }
     have InLNe ζ wπ : .{ζ := wπ} ∈ L → ξ ≠ ζ.
@@ -570,17 +568,20 @@ Proof.
     move=> ζ ?. rewrite elem_of_cons. case (decide (ξ = ζ))=> [Eq|Ne].
     { subst ζ. rewrite /S' /add_line discrete_fun_lookup_insert. split.
       - move=> /(inj aitem) ->. by left.
-      - move=> [Eq'|/InLNe ?]; [|done]. by dependent destruction Eq'. }
-    have Eqv : S' ζ ≡ S ζ.
+      - move=> [Eq'|/InLNe ?]; [|done]. inversion Eq' as [Eq''].
+        assert (Eq''':=eq_sigT_snd Eq''). rewrite ->(proof_irrel _ (eq_refl ξ)) in Eq'''. subst; done. }
+    have Eqv : S' ζ = S ζ.
     { rewrite /S' /add_line /discrete_fun_insert. by case (decide (ξ = ζ)). }
-    rewrite Eqv Sim. split; [by right|]. case; [|done]=> Eq. by dependent destruction Eq.
+    rewrite Eqv Sim. split; [by right|]. case; [|done]=> [=] //.
 Qed.
 
-Lemma proph_split0 E ξ : ↑prophN ⊆ E →
-  proph_ctx -∗ 1:[ξ] ={E}=∗ 1:[Proj ξ 0].
+Lemma proph_split E ξ n: ↑prophN ⊆ E →
+  proph_ctx -∗ 1:[ξ] ={E}=∗ [∗ list] i↦_ ∈ repeat () n, 1:[Proj ξ i].
 Proof.
-  iIntros (?) "? ξ".
+  iIntros (?) "? ξ". destruct (decide (n = 0)) as [->|Hn]; [by auto|].
   iInv prophN as (S) ">((%L & % & %Sim) & %Hind & %Hm & ●S)".
+
+  iDestruct (own_valid with "●S") as %HSv. rewrite auth_auth_valid in HSv.
 
   iAssert (⌜S ξ = fitem 1⌝)%I as %HSξ.
   { iDestruct (own_valid_2 with "●S ξ") as %[Inc HS]%auth_both_valid_discrete.
@@ -590,74 +591,85 @@ Proof.
     apply Some_csum_included in Inc.
     destruct Inc as [->|[(?&?&[=<-]&->&Inc)|(?&?&[=]&?)]]=>//.
     apply Some_included_exclusive in Inc; [|apply _|done]. setoid_subst. done. }
+  assert (S ξ ≠ None) by by rewrite HSξ.
 
-  destruct (S (Proj ξ 0)) eqn:Heq.
-  { assert (proph_var_independent ξ (Proj ξ 0)) as HProj.
-    { apply Hind.
-      - apply pv_proj_neq_self.
-      - by rewrite HSξ.
-      - by rewrite Heq. }
-    apply proph_var_independent_proj_not in HProj; [done|].
-    left; do 2 constructor. }
+  assert (forall i, S (Proj ξ i) ≡ ε) as HSProjξ.
+  { intros i. destruct (S (Proj ξ i)) eqn:? =>//.
+    destruct (proph_var_independent_proj_not ξ (Proj ξ i)); [|by eauto]. apply Hind.
+    - apply pv_proj_neq_self.
+    - done.
+    - congruence. }
 
   iMod (own_update_2 with "●S ξ") as "[●S _]".
   { apply auth_update, discrete_fun_singleton_local_update_any.
     apply delete_option_local_update, _. }
 
-  iMod (own_update _ _ (● _ ⋅ ◯ _) with "●S") as "[$ $]".
-  { apply auth_update_alloc, discrete_fun_insert_local_update.
-    rewrite discrete_fun_lookup_insert_ne.
-    - rewrite Heq.
-      by apply alloc_option_local_update.
-    - apply pv_proj_neq_self. }
+  rewrite -big_opL_own; [|by destruct n]. rewrite -big_opL_auth_frag.
 
-  iPureIntro. split; [| done ].
-  split; [|split].
+  set (S' := (λ ζ, if decide (ξ = ζ) then ε
+                  else match ζ with
+                  | Proj ξ' i => if decide (ξ' = ξ) then fitem 1 else S ζ
+                  | _ => S ζ
+                  end) : proph_smryUR).
 
-  - exists L. split; [ done |]. intros ξ' vπ.
-    destruct (decide (Proj ξ 0 = ξ')) as [<- |].
-    { rewrite discrete_fun_lookup_insert -Sim Heq.
-      split; inversion 1 as [ ? ? Hinv |]; inversion Hinv. }
-    rewrite discrete_fun_lookup_insert_ne; [| done ].
+  set (R := (λ ζ, match ζ with
+                  | Proj ξ' i => if decide (ξ' = ξ ∧ n <= i) then fitem 1 else ε
+                  | _ => ε
+                  end) : proph_smryUR).
+
+  iMod (own_update _ _ (● S' ⋅ ◯ (_ ⋅ R)) with "●S") as "[$ [$ _]]".
+  { apply auth_update_alloc. Search local_update op.
+    eassert (S' ≡ _ ⋅ _) as HS'op; last first.
+    { rewrite HS'op -(right_id _ op (_ ⋅ R)). apply op_local_update_discrete.
+      rewrite -HS'op /S'=>_ ζ. destruct decide=>//. destruct ζ; [done|]. by destruct decide. }
+    intros ζ. rewrite !discrete_fun_lookup_op /R /S'.
+    assert (MonoidHomomorphism _ _ (≡) (λ F: proph_smryUR, F ζ)) as Hhom.
+    { split; [|done]. split; try apply _; [|done]. solve_proper. }
+    rewrite (big_opL_commute _ (MonoidHomomorphism0:=Hhom)). clear Hhom.
+    destruct (decide (ξ = ζ)) as [<-|];
+      [|rewrite discrete_fun_lookup_insert_ne //;
+        destruct ζ as [??|ζ i]; [|destruct (decide (ζ = ξ)) as [->|Hξζ]]].
+      - rewrite discrete_fun_lookup_insert right_id. etrans; [symmetry; apply (left_id ε op)|]. f_equiv.
+        * clear Hn R. induction n as [|n IH]=>//. replace (Datatypes.S n) with (n+1) by lia.
+          rewrite repeat_app big_opL_app -IH /= /line discrete_fun_lookup_singleton_ne //.
+          symmetry. apply pv_proj_neq_self.
+        * destruct ξ; [done|]. destruct decide as [[[]%pv_proj_neq_self _]|]; done.
+      - rewrite right_id. etrans; [symmetry; apply (left_id _ op)|]. f_equiv.
+        clear. induction n as [|n IH]=>//. replace (Datatypes.S n) with (n+1) by lia.
+        rewrite repeat_app big_opL_app -IH left_id /= right_id /line discrete_fun_lookup_singleton_ne //.
+      - rewrite HSProjξ. rewrite right_id. clear. induction n as [|n IH].
+        { rewrite decide_True_pi; [|done]. intuition lia. }
+        replace (Datatypes.S n) with (n+1) by lia. rewrite repeat_app big_opL_app /= right_id.
+        etrans; [apply IH|]. rewrite -assoc /line repeat_length right_id. f_equiv.
+        destruct (decide (n = i)) as [->|], decide, decide; try by intuition lia.
+        * rewrite discrete_fun_lookup_singleton //.
+        * rewrite discrete_fun_lookup_singleton_ne //. congruence.
+        * rewrite discrete_fun_lookup_singleton_ne //. congruence.
+      - rewrite decide_False; [|by intuition]. rewrite right_id.
+        etrans; [by symmetry; apply (left_id _ op)|]. f_equiv. clear -Hξζ. induction n as [|n IH]=>//.
+        replace (Datatypes.S n) with (n+1) by lia.
+        rewrite repeat_app big_opL_app -IH left_id /= right_id /line discrete_fun_lookup_singleton_ne //.
+        congruence. }
+
+  iPureIntro. split; [| done ]. split; [|split].
+
+  - exists L. split; [ done |]. intros ξ' vπ. rewrite -Sim /S'.
     destruct (decide (ξ = ξ')) as [<- |].
-    { rewrite discrete_fun_lookup_insert -Sim HSξ.
-      split; inversion 1 as [ ? ? Hinv |]; inversion Hinv. }
-    rewrite discrete_fun_lookup_insert_ne; [| done ].
-    apply Sim.
+    { rewrite HSξ. split; inversion 1 as [?? Eq|]. inversion Eq. }
+    destruct ξ'; [done|]. destruct (decide (ξ' = ξ)) as [->|]; [|done].
+    rewrite HSProjξ. split; inversion 1 as [?? Eq|]. inversion Eq.
 
-  - intros ξ' ζ'.
-    destruct (decide (Proj ξ 0 = ξ')) as [<- |], (decide (Proj ξ 0 = ζ')) as [<- |].
-    + done.
-    + intros ? _.
-      rewrite discrete_fun_lookup_insert_ne; [| done ].
-      destruct (decide (ξ = ζ')) as [<-|].
-      { by rewrite discrete_fun_lookup_insert. }
-      rewrite discrete_fun_lookup_insert_ne; [| done ].
-      constructor; apply Hind; try done.
-      by rewrite HSξ.
-    + intros ?.
-      rewrite discrete_fun_lookup_insert_ne; [| done ].
-      destruct (decide (ξ = ξ')) as [<-|].
-      { by rewrite discrete_fun_lookup_insert. }
-      rewrite discrete_fun_lookup_insert_ne; [| done ].
-      constructor; apply Hind; try done.
-      by rewrite HSξ.
-    + rewrite !(discrete_fun_lookup_insert_ne _ (Proj ξ 0)); [| done.. ].
-      destruct (decide (ξ = ξ')) as [<- |].
-      { by rewrite discrete_fun_lookup_insert. }
-      destruct (decide (ξ = ζ')) as [<- |].
-      { by rewrite discrete_fun_lookup_insert. }
-      rewrite !discrete_fun_lookup_insert_ne; [| done.. ].
-      by apply Hind.
+  - intros ξ' ζ'. unfold S'.
+    destruct (decide (ξ = ζ')), (decide (ξ = ξ'))=>// ?.
+    destruct ξ', ζ'; repeat destruct decide; subst; intros;
+      ((by apply Hind) ||
+       (by apply proph_var_independent_Proj_l, Hind) ||
+       (by apply proph_var_independent_Proj_r, Hind) || idtac).
+    apply proph_var_independent_Proj_ne. congruence.
 
-  - destruct Hm as (m & Hm'). exists m. intros ξ'.
-    destruct (decide (Proj ξ 0 = ξ')) as [<- |].
-    { intros _. simpl. apply Hm'. by rewrite HSξ. }
-    rewrite discrete_fun_lookup_insert_ne //.
-    destruct (decide (ξ = ξ')) as [<- |].
-    { intros _. apply Hm'. by rewrite HSξ. }
-    rewrite discrete_fun_lookup_insert_ne //.
-    by apply Hm'.
+  - destruct Hm as (m & Hm'). exists m. intros ξ'. unfold S'.
+    destruct decide; [done|]. destruct ξ'; [by apply Hm'|].
+    destruct decide as [->|]; [|by apply Hm']. intros _. simpl. by apply Hm'.
 Qed.
 
 (** Manipulating Prophecy Observations *)
