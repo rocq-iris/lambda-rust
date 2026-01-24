@@ -634,7 +634,7 @@ Proof.
         + assert (n = n') as -> by intuition lia. by rewrite discrete_fun_lookup_singleton.
         + rewrite discrete_fun_lookup_singleton_ne //. inversion 1. subst. intuition lia. }
 
-      intros ζ; rewrite !discrete_fun_lookup_op /R /S'. destruct (decide (ξ = ζ)) as [<-|];
+    intros ζ; rewrite !discrete_fun_lookup_op /R /S'. destruct (decide (ξ = ζ)) as [<-|];
       [|rewrite discrete_fun_lookup_insert_ne //;
         destruct ζ as [??|ζ i]; [|destruct (decide (ζ = ξ)) as [->|Hξζ]]].
       - rewrite discrete_fun_lookup_insert right_id. destruct ξ; [done|].
