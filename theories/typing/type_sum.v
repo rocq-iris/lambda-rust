@@ -62,7 +62,7 @@ Section type_sum.
   Proof.
     Opaque plistc_to_vec length to_xsum.
     move=> ->. iIntros (?) "el". iApply typed_body_tctx_incl; [done|].
-    iIntros (?[??]?) "LFT TIME PROPH UNIQ E Na L C /=[p T] #?".
+    iIntros (?[??]?) "LFT TIME PROPH E Na L C /=[p T] #?".
     wp_apply (wp_hasty with "p"). iIntros ([[]|][|]?) "#⧖ own"=>//.
     iDestruct "own" as "[(%& >↦ & big) †]".
     iMod (bi.later_exist_except_0 with "big") as (?) "big".
@@ -70,7 +70,7 @@ Section type_sum.
     rewrite heap_mapsto_vec_cons. iDestruct "↦" as "[↦i ↦]". wp_read. wp_case.
     { split; [lia|]. by rewrite Nat2Z.id -vlookup_lookup plistc_to_vec_lookup. }
     rewrite big_sepHL_2_lookup. iApply ("el" $! _ (_ -:: _) with
-      "LFT TIME PROPH UNIQ E Na L C [-] []"); last first.
+      "LFT TIME PROPH E Na L C [-] []"); last first.
     { iApply proph_obs_impl; [|done]=>/= ?. by rewrite to_xsum_pinj. }
     iFrame "T". iExists _, _. iSplit; [done|]. iFrame "⧖ †". iNext.
     iExists (_::_). rewrite heap_mapsto_vec_cons. iFrame "↦ ↦i".
@@ -157,7 +157,7 @@ Section type_sum.
   Proof.
     Opaque length to_xsum.
     move=> ->. iIntros (? Alv) "el". iApply typed_body_tctx_incl; [done|].
-    iIntros (?[??]?) "#LFT TIME PROPH UNIQ #E Na L C [p T] #?".
+    iIntros (?[??]?) "#LFT TIME PROPH #E Na L C [p T] #?".
     wp_apply (wp_hasty with "p"). iIntros ([[]|][|]?) "#⧖ sum"=>//.
     iDestruct "sum" as (??->) "[#Bor ty]".
     iMod (Alv with "E L") as (?) "[κ ToL]"; [done|].
@@ -165,7 +165,7 @@ Section type_sum.
     wp_read. iMod ("Toκ" with "[$↦i $↦p]") as "κ". iMod ("ToL" with "κ") as "L".
     wp_case. { split; [lia|]. by rewrite Nat2Z.id -vlookup_lookup plistc_to_vec_lookup. }
     rewrite big_sepHL_2_lookup. iApply ("el" $! _ (_ -:: _) with
-      "LFT TIME PROPH UNIQ E Na L C [-] []"); last first.
+      "LFT TIME PROPH E Na L C [-] []"); last first.
     { iApply proph_obs_impl; [|done]=>/= ?. by rewrite to_xsum_pinj. }
     iFrame "T". iExists _, _. iSplit; [done|]. iFrame "⧖". iExists _, _.
     by iFrame "Bor ty".
@@ -231,7 +231,7 @@ Section type_sum.
   Proof.
     move=> Alv. split.
     { move=>/= ??????[[??]?]. do 3 f_equiv. (apply forall_proper => ?). set_solver. }
-    iIntros (??[v ?]?) "LFT #PROPH UNIQ E L /=[p T] #Obs".
+    iIntros (??[v ?]?) "LFT #PROPH E L /=[p T] #Obs".
     iDestruct "p" as ([[]|]? Ev) "(_&#?& uniq)"=>//.
     iDestruct "uniq" as (? ξi [? Eq2]) "[Vo Bor]". set ξ := PrVar _ ξi.
     iMod (Alv with "E L") as (?) "[κ ToL]"; [done|].
@@ -277,7 +277,7 @@ Section type_sum.
   Proof.
     Opaque length to_xsum.
     move=> ->. iIntros (? Alv) "el". iApply typed_body_tctx_incl; [done|].
-    iIntros (?[v ?]?) "#LFT TIME PROPH UNIQ #E Na L C /=[p T] #?".
+    iIntros (?[v ?]?) "#LFT TIME PROPH #E Na L C /=[p T] #?".
     wp_apply (wp_hasty with "p"). iIntros ([[]|]??) "_ [#In uniq]"=>//.
     iDestruct "uniq" as (? ξi [??]) "[Vo Bor]". set ξ := PrVar _ ξi.
     iMod (Alv with "E L") as (?) "[κ ToL]"; [done|].
@@ -291,7 +291,7 @@ Section type_sum.
     iMod ("ToL" with "κ") as "L". wp_case.
     { split; [lia|]. by rewrite Nat2Z.id -vlookup_lookup plistc_to_vec_lookup. }
     rewrite big_sepHL_2_lookup. iApply ("el" $! _ (v -:: _) with
-      "LFT TIME PROPH UNIQ E Na L C [-] []"); last first.
+      "LFT TIME PROPH E Na L C [-] []"); last first.
     { iApply proph_obs_impl; [|done]=>/= π. move: (equal_f Eq π)=>/=.
       case v=>/= ??->. by rewrite to_xsum_pinj. }
     iFrame "T". iExists _, _. iSplit; [done|]. iFrame "⧖ In". iExists _, _. by iFrame.
@@ -357,10 +357,10 @@ Section type_sum.
       (λ π post '-[a; b], Φ π (gt a) (post -[st a (pinj i b)])).
   Proof.
     iIntros ([Sztyb Wrt] Rslv ??(?&?&[]))
-      "#LFT #TIME PROPH UNIQ #E $ [L L₊] /=(p & q &_) Obs".
+      "#LFT #TIME PROPH #E $ [L L₊] /=(p & q &_) Obs".
     iDestruct (closed_hasty with "p") as %?. iDestruct (closed_hasty with "q") as %?.
     wp_apply (wp_hasty with "p"). iIntros (???) "⧖ ty".
-    iMod (Wrt with "LFT UNIQ E L ty") as (?->) "[(%vl & ↦ & tyb) Toty']".
+    iMod (Wrt with "LFT E L ty") as (?->) "[(%vl & ↦ & tyb) Toty']".
     iDestruct (ty_size_eq with "tyb") as "#>%Lenvl".
     move: Lenvl. rewrite Sztyb. move: vl=> [|]; [done|]=>/= ? vl [= Lenvl].
     rewrite heap_mapsto_vec_cons. iDestruct "↦" as "[>↦i ↦]". wp_write.
@@ -404,10 +404,10 @@ Section type_sum.
     typed_instr E L +[p ◁ ty] (p <-{Σ i} ()) (λ _, +[p ◁ ty'])
       (λ π post '-[a], Φ π (gt a) (post -[st a (pinj i (f ()))])).
   Proof.
-    iIntros ([Sztyb Wrt] Rslv Sub ??[?[]]) "#LFT #TIME PROPH UNIQ #E $ [L L₊] [p _] Obs".
+    iIntros ([Sztyb Wrt] Rslv Sub ??[?[]]) "#LFT #TIME PROPH #E $ [L L₊] [p _] Obs".
     iDestruct (Sub with "L") as "#In". iDestruct ("In" with "E") as "(%&_& #InOwn &_)".
     wp_apply (wp_hasty with "p"). iIntros (???) "⧖ ty".
-    iMod (Wrt with "LFT UNIQ E L ty") as (?->) "[(%vl & ↦ & tyb) Toty']".
+    iMod (Wrt with "LFT E L ty") as (?->) "[(%vl & ↦ & tyb) Toty']".
     iDestruct (ty_size_eq with "tyb") as "#>%Lenvl".
     move: Lenvl. rewrite Sztyb. move: vl=> [|]; [done|]=>/= ? vl [= Lenvl].
     rewrite heap_mapsto_vec_cons. iDestruct "↦" as "[>↦i ↦]". wp_bind (_<-_)%E.
@@ -453,10 +453,10 @@ Section type_sum.
       (λ π post '-[a; b], Φ π (gtw a) (post -[stw a (pinj i (gtr b)); str b])).
   Proof.
     set tyi := tyl +!! i. iIntros ([Sztyb Wrt] Rslv Rd ??(?&?&[]))
-      "#LFT #TIME PROPH UNIQ #E Na [L L₊] /=(p & q &_) Obs".
+      "#LFT #TIME PROPH #E Na [L L₊] /=(p & q &_) Obs".
     iDestruct (closed_hasty with "p") as %?. iDestruct (closed_hasty with "q") as %?.
     wp_apply (wp_hasty with "p"). iIntros (???) "#⧖ tyw".
-    iMod (Wrt with "LFT UNIQ E L tyw") as (?->) "[(%vl & ↦ & tyb) Totyw']".
+    iMod (Wrt with "LFT E L tyw") as (?->) "[(%vl & ↦ & tyb) Totyw']".
     iDestruct (ty_size_eq with "tyb") as "#>%Lenvl".
     move: Lenvl. rewrite Sztyb. move: vl=> [|]; [done|]=>/= ? vl [= Lenvl].
     rewrite heap_mapsto_vec_cons. iDestruct "↦" as "[>↦i ↦]". wp_write.

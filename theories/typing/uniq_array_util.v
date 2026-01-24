@@ -60,7 +60,7 @@ Section uniq_array_util.
   Qed.
 
   Lemma uniq_intro_vec' {𝔄 n} (vl: vec 𝔄 n) d E :
-    ↑prophN ∪ ↑uniqN ⊆ E → proph_ctx -∗ uniq_ctx ={E}=∗ ∃ξil,
+    ↑prophN ∪ ↑uniqN ⊆ E → proph_ctx ={E}=∗ ∃ξil,
       [∗ list] vξi ∈ vzip vl ξil,
         let ξ := PrVar 𝔄 vξi.2 in
         .VO[ξ] (const vξi.1) d ∗ .PC[ξ] (const vξi.1) d.

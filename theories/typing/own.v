@@ -171,7 +171,7 @@ Section typing.
     ty.(ty_size) = ty'.(ty_size) →
     typed_write E L (own_ptr n ty') ty' (own_ptr n ty) ty id (λ _ a, a).
   Proof.
-    move=> Sz. split; [done|]. iIntros (?[|][[]|]??) "_ _ _ $ own //".
+    move=> Sz. split; [done|]. iIntros (?[|][[]|]??) "_ _ $ own //".
     iDestruct "own" as "[(%vl & >↦ & ty) †]". iModIntro. iExists _.
     iSplit; [done|]. iSplitL "↦ ty".
     - iNext. iExists _. iFrame "↦". iApply ty_own_depth_mono; [|done]. lia.
@@ -203,7 +203,7 @@ Section typing.
     0 ≤ n → let n' := Z.to_nat n in
     typed_instr_ty E L +[] (new [ #n])%E (own_ptr n' (↯ n')) (λ _ post _, post ()).
   Proof.
-    iIntros (?????) "_ TIME _ _ _ $$ _ ?". iMod persistent_time_receipt_0 as "⧖".
+    iIntros (?????) "_ TIME _ _ $$ _ ?". iMod persistent_time_receipt_0 as "⧖".
     iApply (wp_persistent_time_receipt with "TIME ⧖"); [done|].
     iApply wp_new=>//. iIntros "!>" (l) "(† & ↦) #⧖". iExists -[()].
     iSplit; [|done]. rewrite/= right_id (tctx_hasty_val #l).
@@ -238,7 +238,7 @@ Section typing.
     typed_instr E L +[p ◁ own_ptr n' ty] (delete [ #n; p])%E (λ _, +[])
       (λ _ post _, post -[]).
   Proof.
-    iIntros (?->??[?[]]) "_ _ _ _ _ $$ [p _] #Obs". wp_bind p.
+    iIntros (?->??[?[]]) "_ _ _ _ $$ [p _] #Obs". wp_bind p.
     iApply (wp_hasty with "p"). iIntros (?[|?] _) "? own"; [done|].
     setoid_rewrite by_just_loc_ex. iDestruct "own" as (?[=->]) "[(%& >↦ & ty)?]".
     iDestruct (ty_size_eq with "ty") as "#>%Sz". iApply (wp_delete with "[-]").

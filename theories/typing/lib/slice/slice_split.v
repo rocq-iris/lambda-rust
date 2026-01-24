@@ -26,7 +26,7 @@ Section slice_split.
         (λ _ post '-[al; z], ∃i: nat, z = i ∧ i < length al ∧ post (take i al, drop i al))) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[s[bi[]]]. simpl_subst.
-    iIntros (?(v &?&[])?) "_ _ PROPH _ _ Na L C /=(s & bi & _) #Obs".
+    iIntros (?(v &?&[])?) "_ _ PROPH _ Na L C /=(s & bi & _) #Obs".
     rewrite !tctx_hasty_val. iDestruct "s" as ([|d]) "[#⧖ box]"=>//.
     case s as [[|s|]|]=>//=. iDestruct "bi" as ([|]) "[_ boxi]"=>//.
     case bi as [[|bi|]|]=>//=. rewrite split_mt_shr_slice.
@@ -67,7 +67,7 @@ Section slice_split.
           ∃i: nat, z = i ∧ i < length aal ∧ post (take i aal, drop i aal)))) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[s[bi[]]]. simpl_subst.
-    iIntros (?(v &?&[])?) "_ _ PROPH _ _ Na L C /=(s & bi & _) #Obs".
+    iIntros (?(v &?&[])?) "_ _ PROPH _ Na L C /=(s & bi & _) #Obs".
     rewrite !tctx_hasty_val.
     iDestruct "s" as ([|]) "[#⧖ box]"=>//. case s as [[|s|]|]=>//=.
     iDestruct "bi" as ([|]) "[_ boxi]"=>//=. case bi as [[|bi|]|]=>//.

@@ -12,21 +12,21 @@ Section typing.
   (* This is an iProp because it is also used by the function type. *)
   Definition typed_body {𝔄bl 𝔅} (E: elctx) (L: llctx) (C: cctx 𝔅) (T: tctx 𝔄bl)
     (e: expr) (tr: proph (predbl_trans' 𝔄bl 𝔅)) : iProp Σ := ∀tid vπl post,
-    lft_ctx -∗ time_ctx -∗ proph_ctx -∗ uniq_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗
+    lft_ctx -∗ time_ctx -∗ proph_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗
     llctx_interp L 1 -∗ cctx_interp tid post C -∗ tctx_interp tid T vπl -∗
       ⟨π, tr π (post π) vπl⟩ -∗ WP e {{ _, cont_postcondition }}.
   Global Arguments typed_body {_ _} _ _ _ _ _%_E _%_type.
 
   Global Instance typed_body_proper 𝔄bl 𝔅 E L C T e :
     Proper ((≡) ==> (≡)) (@typed_body 𝔄bl 𝔅 E L C T e).
-  Proof. intros ?? EQ. unfold typed_body. do 18 f_equiv. apply EQ. Qed.
+  Proof. intros ?? EQ. unfold typed_body. do 17 f_equiv. apply EQ. Qed.
 
   Lemma typed_body_impl {𝔄l 𝔅}
       (tr tr': proph (predbl_trans' 𝔄l 𝔅)) E L (C: cctx 𝔅) (T: tctx 𝔄l) e :
     (∀π post vl, tr π post vl → tr' π post vl) →
     typed_body E L C T e tr' ⊢ typed_body E L C T e tr.
   Proof.
-    move=> Imp. rewrite /typed_body. do 16 f_equiv=>/=. do 2 f_equiv. move=> ?.
+    move=> Imp. rewrite /typed_body. do 16 f_equiv=>/=. f_equiv. move=> ?.
     by apply Imp.
   Qed.
 
@@ -35,15 +35,15 @@ Section typing.
     tctx_incl E L T T' tr' →
     typed_body E L C T' e tr -∗ typed_body E L C T e (λ π, (tr' π) ∘ (tr π)).
   Proof.
-    iIntros ([? In]) "e". iIntros (???) "#LFT TIME #PROPH #UNIQ #E Na L C T Obs".
-    iMod (In with "LFT PROPH UNIQ E L T Obs") as (?) "(L & T' & Obs)".
-    iApply ("e" with "LFT TIME PROPH UNIQ E Na L C T' Obs").
+    iIntros ([? In]) "e". iIntros (???) "#LFT TIME #PROPH #E Na L C T Obs".
+    iMod (In with "LFT PROPH E L T Obs") as (?) "(L & T' & Obs)".
+    iApply ("e" with "LFT TIME PROPH E Na L C T' Obs").
   Qed.
 
   (** Instruction *)
   Definition typed_instr {𝔄bl 𝔅bl} (E: elctx) (L: llctx)
       (T: tctx 𝔄bl) (e: expr) (T': val → tctx 𝔅bl) (tr: proph (predbl_trans 𝔄bl 𝔅bl)) : Prop :=
-    ∀tid post vπl, lft_ctx -∗ time_ctx -∗ proph_ctx -∗ uniq_ctx -∗ elctx_interp E -∗
+    ∀tid post vπl, lft_ctx -∗ time_ctx -∗ proph_ctx -∗ elctx_interp E -∗
       na_own tid ⊤ -∗ llctx_interp L 1 -∗ tctx_interp tid T vπl -∗
       ⟨π, tr π (post π) vπl⟩ -∗ WP e {{ v, ∃vπl', na_own tid ⊤ ∗
         llctx_interp L 1 ∗ tctx_interp tid (T' v) vπl' ∗ ⟨π, (post π) vπl'⟩ }}.
@@ -54,7 +54,7 @@ Section typing.
   Definition typed_write {𝔄 𝔅 𝔄' 𝔅'} (E: elctx) (L: llctx) (ty: type 𝔄) (tyb: type 𝔅)
     (ty': type 𝔄') (tyb': type 𝔅') (gt: 𝔄 → 𝔅) (st: 𝔄 → 𝔅' → 𝔄') : Prop :=
     tyb.(ty_size) = tyb'.(ty_size) ∧ ∀v d vl tid qL,
-    lft_ctx -∗ uniq_ctx -∗ elctx_interp E -∗
+    lft_ctx -∗ elctx_interp E -∗
     llctx_interp L qL -∗ ty.(ty_own) v d tid [vl] ={⊤}=∗ ∃l: loc,
       ⌜vl = #l⌝ ∗ ▷ l ↦∗: tyb.(ty_own) (gt v) d tid ∗
       ∀w db', ▷ l ↦∗: tyb'.(ty_own) w db' tid -∗ ⧖(S db') ={⊤}=∗
@@ -92,12 +92,12 @@ Section typing.
      back to proving it in the type system. *)
   Lemma type_type {𝔄l 𝔅} (T: tctx 𝔄l) vπl tr E L (C: cctx 𝔅) e tid post :
     typed_body E L C T e tr -∗
-    lft_ctx -∗ time_ctx -∗ proph_ctx -∗ uniq_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗
+    lft_ctx -∗ time_ctx -∗ proph_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗
     llctx_interp L 1 -∗ cctx_interp tid post C -∗ tctx_interp tid T vπl -∗
     ⟨π, tr π (post π) vπl⟩ -∗ WP e {{ _, cont_postcondition }}.
   Proof.
-    iIntros "Bd LFT TIME PROPH UNIQ E Na L C T Obs".
-    iApply ("Bd" with "LFT TIME PROPH UNIQ E Na L C T Obs").
+    iIntros "Bd LFT TIME PROPH E Na L C T Obs".
+    iApply ("Bd" with "LFT TIME PROPH E Na L C T Obs").
   Qed.
 
   (* TODO: Proof a version of this that substitutes into a compatible context...
@@ -106,9 +106,9 @@ Section typing.
     typed_body (κ ⊑ₑ κ' :: κ' ⊑ₑ κ :: E) L C T e tr -∗
     typed_body E (κ ⊑ₗ [κ'] :: L) C T e tr.
   Proof.
-    iIntros "e" (???) "#LFT TIME PROPH UNIQ E Na [Eq L] C T".
+    iIntros "e" (???) "#LFT TIME PROPH E Na [Eq L] C T".
     iMod (lctx_equalize_lft with "LFT Eq") as "[In In']".
-    iApply ("e" with "LFT TIME PROPH UNIQ [$E $In $In'] Na L C T").
+    iApply ("e" with "LFT TIME PROPH [$E $In $In'] Na L C T").
   Qed.
 
   Lemma type_let' {𝔄l 𝔅l ℭl 𝔇} (T1: tctx 𝔄l) (T2: val → tctx 𝔅l) tr tr'
@@ -119,12 +119,12 @@ Section typing.
       let '(al, cl) := psep acl in tr π (λ bl, tr' π post (bl -++ cl)) al).
   Proof.
     iIntros "% %Inst e'" (? vπl2 ?). move: (papp_ex vπl2)=> [vπl[vπl'->]].
-    iIntros "#LFT #TIME #PROPH #UNIQ #E Na L C [T1 T] Obs". wp_bind e.
+    iIntros "#LFT #TIME #PROPH #E Na L C [T1 T] Obs". wp_bind e.
     iApply (wp_wand with "[Na L T1 Obs]").
-    { iApply (Inst with "LFT TIME PROPH UNIQ E Na L T1").
+    { iApply (Inst with "LFT TIME PROPH E Na L T1").
       iApply proph_obs_eq; [|done]=> ?. by rewrite /trans_upper papp_sepl. }
     iIntros "% (%& Na & L & T2 &?)". wp_let. iCombine "T2 T" as "T2T".
-    iApply ("e'" with "LFT TIME PROPH UNIQ E Na L C T2T").
+    iApply ("e'" with "LFT TIME PROPH E Na L C T2T").
     iApply proph_obs_eq; [|done]=>/= ?. by rewrite papp_sepr.
   Qed.
 
@@ -160,10 +160,10 @@ Section typing.
     Closed [] e → (∀κ, typed_body E (κ ⊑ₗ κl :: L) C T e tr) -∗
     typed_body E L C T (Newlft;; e) tr.
   Proof.
-    iIntros (?) "e %%% #LFT TIME PROPH UNIQ E Na L C T Obs".
+    iIntros (?) "e %%% #LFT TIME PROPH E Na L C T Obs".
     iMod (lft_create with "LFT") as (Λ) "[Λ #Hinh]"; [done|].
     set κ' := lft_intersect_list κl. wp_seq.
-    iApply ("e" $! κ' ⊓ Λ with "LFT TIME PROPH UNIQ E Na [Λ $L] C T Obs").
+    iApply ("e" $! κ' ⊓ Λ with "LFT TIME PROPH E Na [Λ $L] C T Obs").
     rewrite /llctx_interp. iExists Λ. iFrame "Λ". by iSplit.
   Qed.
 
@@ -175,7 +175,7 @@ Section typing.
     typed_body E (κ ⊑ₗ κl :: L) C T (Endlft;; e)
       (λ π post, tru π ((tr π post) ∘ (f π))).
   Proof.
-    iIntros (? RslvU Un) "e %%% #LFT #TIME #PROPH UNIQ #E Na L' C T Obs".
+    iIntros (? RslvU Un) "e %%% #LFT #TIME #PROPH #E Na L' C T Obs".
     wp_bind Skip. iMod (RslvU with "LFT PROPH E L' T Obs") as (??) "[⧖ ToT']".
     iApply (wp_step_fupdN_persistent_time_receipt _ _ ∅ with "TIME ⧖ [ToT']")=>//.
     { iApply step_fupdN_with_emp. by rewrite difference_empty_L. }
@@ -188,7 +188,7 @@ Section typing.
     iApply (wp_step_fupdN_persistent_time_receipt _ _ ∅ with "TIME ⧖ [ToT']")=>//.
     { iApply step_fupdN_with_emp. by rewrite difference_empty_L. }
     wp_seq. iIntros "(L & T'' & Obs') !>". wp_seq. iCombine "Obs Obs'" as "Obs".
-    iApply ("e" with "LFT TIME PROPH UNIQ E Na L C T'' [Obs]").
+    iApply ("e" with "LFT TIME PROPH E Na L C T'' [Obs]").
     by iApply proph_obs_impl; [|done]=>/= ? [? <-].
   Qed.
 
@@ -197,7 +197,7 @@ Section typing.
     resolve E L ty Φ →
     typed_instr E L +[p ◁ ty] Skip (λ _, +[]) (λ π post '-[a], Φ a π → post -[]).
   Proof.
-    iIntros (Rslv ??[?[]]) "LFT TIME PROPH _ E $ L /=[(%&%&%& ⧖ & ty) _] Obs".
+    iIntros (Rslv ??[?[]]) "LFT TIME PROPH E $ L /=[(%&%&%& ⧖ & ty) _] Obs".
     iDestruct (Rslv ⊤ with "LFT PROPH E L ty") as "Upd"; [done|].
     iApply (wp_step_fupdN_persistent_time_receipt _ _ ∅ with "TIME ⧖ [Upd]")=>//.
     { iApply step_fupdN_with_emp. by rewrite difference_empty_L. }
@@ -219,7 +219,7 @@ Section typing.
   Lemma type_path_instr {𝔄} p (ty: type 𝔄) E L :
     typed_instr_ty E L +[p ◁ ty] p ty (λ _ post '-[v], post v).
   Proof.
-    iIntros (??[v[]]) "_ _ _ _ _ $$ [T _] Obs". iApply (wp_hasty with "T").
+    iIntros (??[v[]]) "_ _ _ _ $$ [T _] Obs". iApply (wp_hasty with "T").
     iIntros (vl d _) "??". iExists -[v]. do 2 (iSplit; [|done]). iExists vl, d.
     rewrite eval_path_of_val. by iFrame.
   Qed.
@@ -241,9 +241,9 @@ Section typing.
       (λ π post '-[a; b], Φ π (gt a) (post -[st a b])).
   Proof.
     iIntros ([Eq Wrt] Rslv ?? (v & w &[]))
-      "#LFT #TIME PROPH UNIQ #E $ [L L'] (p & pb & _) Obs".
+      "#LFT #TIME PROPH #E $ [L L'] (p & pb & _) Obs".
     wp_bind p. iApply (wp_hasty with "p"). iIntros (???) "⧖ ty".
-    iMod (Wrt with "LFT UNIQ E L ty") as (? ->) "[(%vl & ↦ & tyb) Toty']".
+    iMod (Wrt with "LFT E L ty") as (? ->) "[(%vl & ↦ & tyb) Toty']".
     iDestruct (ty_size_eq with "tyb") as "#>%Sz".
     iDestruct (Rslv (⊤ ∖ (⊤ ∖ ↑lftN ∖ ↑prophN)) with "LFT PROPH E L' tyb") as "ToObs";
     [set_solver|]. iApply (wp_step_fupdN_persistent_time_receipt _ _ (⊤ ∖ ↑lftN ∖ ↑prophN)
@@ -280,7 +280,7 @@ Section typing.
     typed_instr E L +[p ◁ ty] (!p) (λ v, +[v ◁ tyb; p ◁ ty'])
       (λ _ post '-[a], post -[gt a; st a]).
   Proof.
-    move=> Sz Rd. iIntros (??[v[]]) "LFT _ _ _ E Na L [p _] ?".
+    move=> Sz Rd. iIntros (??[v[]]) "LFT _ _ E Na L [p _] ?".
     wp_bind p. iApply (wp_hasty with "p"). iIntros (???) "#? ty".
     iMod (Rd with "LFT E Na L ty") as (l vl q ->) "(↦ & tyb & Toty')".
     iDestruct (ty_size_eq with "tyb") as "#>%Len". rewrite Sz in Len.
@@ -312,9 +312,9 @@ Section typing.
       (λ π post '-[a; b], Φ π (gtw a) (post -[stw a (gtr b); str b])).
   Proof.
     iIntros ([Eq Wrt] Rslv Rd ->??(?&?&[]))
-      "/= #LFT #TIME PROPH UNIQ #E Na [[L L'] L''] (pw & pr &_) Obs".
+      "/= #LFT #TIME PROPH #E Na [[L L'] L''] (pw & pr &_) Obs".
     wp_bind pw. iApply (wp_hasty with "pw"). iIntros (???) "⧖ tyw".
-    iMod (Wrt with "LFT UNIQ E L tyw") as (?->) "[(% & >↦ & tyb) Totyw]".
+    iMod (Wrt with "LFT E L tyw") as (?->) "[(% & >↦ & tyb) Totyw]".
     wp_bind pr. iApply (wp_hasty with "pr"). iIntros (???) "#⧖' tyr".
     iMod (Rd with "LFT E Na L' tyr") as (? vlb ?->) "(↦' & tyb' & Totyr')".
     iDestruct (ty_size_eq with "tyb") as "#>%".

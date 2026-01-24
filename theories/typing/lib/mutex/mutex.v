@@ -149,7 +149,7 @@ Section mutex.
         (λ _ post '-[a], Φ a ∧ post Φ)) tt.
   Proof.
     eapply type_fn; [apply _|]=> _ ??[x[]]. simpl_subst.
-    iIntros (?[?[]]?) "_ _ #PROPH _ _ Na L C /=[x _] #Obs".
+    iIntros (?[?[]]?) "_ _ #PROPH _ Na L C /=[x _] #Obs".
     rewrite tctx_hasty_val. iDestruct "x" as ([|]) "[#⧖ box]"=>//.
     case x as [[|x|]|]=>//=. iDestruct "box" as "[(%& >↦x & ty) †x]".
     wp_apply wp_new; [done..|]. iIntros (?) "[†m ↦m]".
@@ -214,7 +214,7 @@ Section mutex.
            @read_proph (predₛ 𝔄) i π = const True → post (a, i'))) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[m[]]. simpl_subst.
-    iIntros (?[v[]]?) "LFT TIME #PROPH UNIQ E Na L C /=[m _] Obs".
+    iIntros (?[v[]]?) "LFT TIME #PROPH E Na L C /=[m _] Obs".
     rewrite tctx_hasty_val. iDestruct "m" as ([|]) "[_ box]"=>//.
     case m as [[|m|]|]=>//=. rewrite split_mt_uniq_bor.
     iDestruct "box" as "[(#In &%&%& %ξi &>[% %Eq1]& ↦ & Vo & Bor) †m]".

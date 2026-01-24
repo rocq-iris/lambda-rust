@@ -116,7 +116,7 @@ used in the paper).
 Now you have the following goal (it is modified a bit for better readability;
 the same applies hereafter).
 ```
-lft_ctx -∗ time_ctx -∗ proph_ctx -∗ uniq_ctx -∗
+lft_ctx -∗ time_ctx -∗ proph_ctx -∗
   elctx_interp E -∗ na_own tid ⊤ -∗ llctx_interp L 1 -∗
   tctx_interp tid +[p1 ◁ int; p2 ◁ int] -[zπ; zπ'] -∗
   ⟨π, postπ π -[(zπ π + zπ' π)]⟩ -∗
@@ -134,7 +134,7 @@ quantifier (notation overloaded for Iris and pure Coq).
 The predicate `WP e {{ v, P }}` is Iris's weakest precondition for the expression
 `e` and the postcondition `(λ v, P) : val → iProp Σ`.
 
-You are given some *contexts* `lft_ctx`, `time_ctx`, `proph_ctx`, `uniq_ctx`,
+You are given some *contexts* `lft_ctx`, `time_ctx`, `proph_ctx`,
 i.e., global Iris invariants, but they can be ignored now.
 You are also given `elctx_interp E` (persistent resource for `E`), `na_own tid ⊤`
 (token for the thread `tid`), and `llctx_interp L 1` (resource for `L`),
@@ -540,7 +540,7 @@ The *Iris* predicate `typed_body` (`typing/programs.v`) takes several arguments.
 The `typed_body` goal unfolds into the following:
 ```
 ⊢ ∀ tid (pπl: *[]) (postπ : proph (list 𝔄 → Prop)),
-  lft_ctx -∗ time_ctx -∗ proph_ctx -∗ uniq_ctx -∗
+  lft_ctx -∗ time_ctx -∗ proph_ctx -∗
   elctx_interp (fp_E ... ϝ) -∗ na_own tid ⊤ -∗ llctx_interp [ϝ ⊑ₗ []] 1 -∗
   cctx_interp tid postπ [k ◁cont{...} tr_ret] -∗
   tctx_interp tid +[] pπl -∗ ⟨π, postπ π []⟩ -∗
@@ -900,7 +900,7 @@ Proof.
   intros α ϝ k (w & w' &[]). simpl_subst.
   (* destruct typed_body *)
   iIntros (tid (pπ & pπ' &[]) postπ)
-    "/= #LFT TIME PROPH #UNIQ #E Na L C (ba & bb &_) #Obs".
+    "/= #LFT TIME PROPH #E Na L C (ba & bb &_) #Obs".
   rewrite/= !tctx_hasty_val.
   (* destruct box pointers *)
   iDestruct "ba" as ([|da']) "[_ box]"=>//.
@@ -931,8 +931,8 @@ Proof.
   iDestruct (ty_size_eq with "ty'") as %?.
   wp_apply (wp_swap with "[$↦ $↦']"); [lia..|]. iIntros "[↦ ↦']". wp_seq.
   (* perform update *)
-  iMod (uniq_update with "UNIQ Vo Pc") as "[Vo Pc]"; [done|].
-  iMod (uniq_update with "UNIQ Vo' Pc'") as "[Vo' Pc']"; [done|].
+  iMod (uniq_update with "Vo Pc") as "[Vo Pc]"; [done|].
+  iMod (uniq_update with "Vo' Pc'") as "[Vo' Pc']"; [done|].
   (* close borrows and L' *)
   iMod ("ToBor" with "[Pc ↦ ty']") as "[Bor α]".
   { iNext. iExists _, _. iFrame "⧖' Pc". iExists _. iFrame. }
@@ -943,7 +943,7 @@ Proof.
   set qπ := λ π, ((pπ' π).1, (pπ π).2).
   set qπ' := λ π, ((pπ π).1, (pπ' π).2).
   iApply (type_type +[#l ◁ &uniq{α} ty; #l' ◁ &uniq{α} ty] -[qπ; qπ']
-    with "[] LFT TIME PROPH UNIQ E Na L C [-] []").
+    with "[] LFT TIME PROPH E Na L C [-] []").
   - iApply type_new; [done|]. intro_subst.
     iApply type_jump; [solve_typing|solve_extract|solve_typing].
   - iSplitL "Vo Bor"; [|iSplitL; [|done]].
@@ -987,7 +987,7 @@ Now the goal is as follows:
 You can destruct `typed_body` by:
 ```
 iIntros (tid (pπ & pπ' &[]) postπ)
-  "/= #LFT TIME PROPH #UNIQ #E Na L C (ba & bb &_) #Obs".
+  "/= #LFT TIME PROPH #E Na L C (ba & bb &_) #Obs".
 ```
 Here, `pπ` and `pπ'` are the clairvoyant *pair* that represents each of
 the two mutable references.
@@ -999,7 +999,6 @@ By `rewrite/= !tctx_hasty_val`, you further update `"ba"` and `"bb"`.
 Now the goal is as follows.
 ```
 "LFT" : lft_ctx
-"UNIQ" : uniq_ctx
 "E" : elctx_interp (fp_E ... ϝ)
 "Obs" : ⟨π, let '(a, a') := pπ π in let '(b, b') := pπ' π in
               a' = b → b' = a → postπ π ()⟩
@@ -1190,8 +1189,8 @@ By `wp_seq` you execute `#☠;;`.
 Let's also update the values observed by
 `"Vo"`/`"Vo'"` and `"Pc"`/`"Pc'"`.
 For that, yoi can use the lemma `uniq_update`.
-You do `iMod (uniq_update with "UNIQ Vo Pc") as "[Vo Pc]"; [done|]`
-and `iMod (uniq_update with "UNIQ Vo' Pc'") as "[Vo' Pc']"; [done|]`.
+You do `iMod (uniq_update with "Vo Pc") as "[Vo Pc]"; [done|]`
+and `iMod (uniq_update with "Vo' Pc'") as "[Vo' Pc']"; [done|]`.
 Here, the updated values are left to be *evars*, existential
 variables in Coq.
 
@@ -1238,7 +1237,7 @@ In that case, you perform the following tactic
 to call the key lemma `type_type` (`typing/programs.v`).
 ```
 iApply (type_type +[#l ◁ &uniq{α} ty; #l' ◁ &uniq{α} ty] -[qπ; qπ']
-  with "[] LFT TIME PROPH UNIQ E Na L C [-] []").
+  with "[] LFT TIME PROPH E Na L C [-] []").
 ```
 The goal divides into three small goals.
 

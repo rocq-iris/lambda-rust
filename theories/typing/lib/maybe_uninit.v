@@ -193,7 +193,7 @@ Section typing.
         Some a => post (a -:: bl) | None => False end).
   Proof.
     split. { by move=> ??????[[?|]?]. }
-    iIntros (??[o ?]?) "_ PROPH _ _ $ /=[p T] #Obs".
+    iIntros (??[o ?]?) "_ PROPH _ $ /=[p T] #Obs".
     iMod (proph_obs_sat with "PROPH Obs") as %[??]; [done|].
     iDestruct "p" as ([[]|][|]?) "[⧖ own]"=>//.
     iDestruct "own" as "[(%& ↦ & [[>->_]|big]) †]"; [done|].
@@ -221,7 +221,7 @@ Section typing.
         Some a => post (a -:: bl) | None => False end).
   Proof.
     split. { by move=> ??????[[?|]?]. }
-    iIntros (??[o ?]?) "_ PROPH _ _ $ /=[p T] #Obs".
+    iIntros (??[o ?]?) "_ PROPH _ $ /=[p T] #Obs".
     iMod (proph_obs_sat with "PROPH Obs") as %[??]; [done|]. iModIntro.
     iDestruct "p" as ([[]|][|]?) "[⧖ mty]"=>//.
     iDestruct "mty" as "[[-> _]|(%&->&?)]"; [done|]. iExists (_-::_).
@@ -236,7 +236,7 @@ Section typing.
       (λ _ post '-[o], match o with Some a => post a | None => False end)) tt.
   Proof.
     eapply type_fn; [apply _|]=> ???[x[]]. simpl_subst.
-    iIntros (?[?[]]?) "LFT #TIME #PROPH UNIQ E Na L C /=[p _] #Obs".
+    iIntros (?[?[]]?) "LFT #TIME #PROPH E Na L C /=[p _] #Obs".
     iMod (proph_obs_sat with "PROPH Obs") as %[??]; [done|].
     rewrite tctx_hasty_val. iDestruct "p" as ([|d]) "[⧖ bmty]"=>//.
     case x as [[|l|]|]=>//=. rewrite split_mt_ptr. iDestruct "bmty" as "[↦mty †]".
@@ -259,7 +259,7 @@ Section typing.
   Proof.
     move=> Alv. split.
     { move=> ??????[[[]?]?]; set_solver. }
-    iIntros (??[v ?]?) "LFT #PROPH UNIQ E L /=[p T] #Obs".
+    iIntros (??[v ?]?) "LFT #PROPH E L /=[p T] #Obs".
     iDestruct "p" as ([[]|]??) "(_ &#?& uniq)"=>//.
     iDestruct "uniq" as (? ξi [? Eq]) "[Vo Bor]". move: Eq. set ξ := PrVar _ ξi=> Eq.
     iMod (lctx_lft_alive_tok with "E L") as (?) "(κ & L & ToL)"; [done..|].
@@ -302,7 +302,7 @@ Section typing.
           end)) tt.
   Proof.
     eapply type_fn; [apply _|]=> α ??[x[]]. simpl_subst.
-    iIntros (?[v[]]?) "LFT #TIME #PROPH UNIQ E Na L C /=[x _] #Obs".
+    iIntros (?[v[]]?) "LFT #TIME #PROPH E Na L C /=[x _] #Obs".
     rewrite tctx_hasty_val. iDestruct "x" as ([|]) "[⧖ box]"=>//.
     case x as [[|x|]|]=>//=. rewrite split_mt_uniq_bor.
     iDestruct "box" as "[[#In ↦uniq] †]". wp_seq.

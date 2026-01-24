@@ -44,7 +44,7 @@ Section snapshot.
   Lemma ty_take_snapshot {𝔄: syn_type} {𝔄bl} E L (T: tctx 𝔄bl) (f: plist tctx_elt_type 𝔄bl → 𝔄) (ty: type 𝔄):
     typed_instr E L T (new [ #0])%E (λ r, r ◁ box (snapshot ty) +:: T) (λ _ post vT, post ((f vT) -:: vT)).
   Proof.
-    iIntros (?? vπl) "_ TIME _ _ _ $ $ T Obs"; simpl.
+    iIntros (?? vπl) "_ TIME _ _ $ $ T Obs"; simpl.
     iMod persistent_time_receipt_0 as "⧖".
     iApply (wp_persistent_time_receipt with "TIME ⧖"); [done|].
     iApply wp_new; [ done.. |].
@@ -61,12 +61,12 @@ Section snapshot.
       let a := f (psepl acl) in tr π post (a -:: acl)))%type.
   Proof.
     iIntros (??) "e". iApply (typed_body_tctx_incl trx); [done|].
-    iIntros (???) "#LFT #TIME #PROPH UNIQ #E Na L C T Obs".
+    iIntros (???) "#LFT #TIME #PROPH #E Na L C T Obs".
     wp_bind (new _).
     iMod persistent_time_receipt_0 as "⧖".
     iApply (wp_persistent_time_receipt with "TIME ⧖"); [done|].
     iApply wp_new; [ done.. |]. iIntros "!>" (?) "(H† & Hown) H⧖". wp_let.
-    iApply ("e" $! #l _ (_ -:: _) _ with "LFT TIME PROPH UNIQ E Na L C [-Obs] [Obs]").
+    iApply ("e" $! #l _ (_ -:: _) _ with "LFT TIME PROPH E Na L C [-Obs] [Obs]").
     { iFrame. iExists #l. by iFrame. }
     iApply "Obs".
   Qed.

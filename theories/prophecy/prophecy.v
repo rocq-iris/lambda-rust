@@ -39,8 +39,8 @@ Fixpoint pv_id ξ: positive :=
 Fixpoint pv_ty ξ: syn_type :=
   match ξ with
   | Ident 𝔄 _ => 𝔄
-  | Proj ξi n =>
-      match pv_ty ξi with
+  | Proj ζ n =>
+      match pv_ty ζ with
       | listₛ 𝔄₀ => unitₛ
       | vecₛ 𝔄₀ n' => if decide (n < n') then 𝔄₀ else unitₛ
       | prodₛ 𝔄₀ 𝔄₁ =>
@@ -59,9 +59,9 @@ Fixpoint pv_ty ξ: syn_type :=
   end.
 
 Fixpoint read_proph ξ: proph (pv_ty ξ).
-  refine (λ π, match ξ with Ident 𝔄 i => π 𝔄 i | Proj ξi n => _ (read_proph ξi π) end).
+  refine (λ π, match ξ with Ident 𝔄 i => π 𝔄 i | Proj ζ n => _ (read_proph ζ π) end).
   simpl.
-  refine (match pv_ty ξi with boolₛ => _ | _ => _ end); intros rec; try exact ().
+  refine (match pv_ty ζ with boolₛ => _ | _ => _ end); intros rec; try exact ().
   - exact (match decide (n < n0) as d return if d return syn_type then s else ()%ST with
            | left H => rec !!! Fin.of_nat_lt H
            | _ => ()
@@ -250,11 +250,11 @@ Local Notation "π ◁ L" := (proph_sat π L) (at level 70, format "π  ◁  L")
 (** ** Satisfiability *)
 
 Local Fixpoint proph_upd' ξ π (v: pv_ty ξ) : proph_asn.
-  refine (match ξ with Ident 𝔄 i => _ | Proj ξi n => _ end v).
+  refine (match ξ with Ident 𝔄 i => _ | Proj ζ n => _ end v).
   - refine (λ v 𝔄' i', match decide (𝔄 = 𝔄' ∧ i = i') with left (conj eq _) => _ | _ => π 𝔄' i' end).
     refine (rew eq in v).
-  - intros v'. refine (proph_upd' ξi π (_ (read_proph ξi π))). revert v'. simpl.
-    refine (match pv_ty ξi with boolₛ => _ | _ => _ end); try exact (λ (_: ()) v, v).
+  - intros v'. refine (proph_upd' ζ π (_ (read_proph ζ π))). revert v'. simpl.
+    refine (match pv_ty ζ with boolₛ => _ | _ => _ end); try exact (λ (_: ()) v, v).
     + exact (match decide (n < n0) as d return (if d then s else ()%ST) → vecₛ s n0 → vecₛ s n0 with
              | left H => vinsert (Fin.of_nat_lt H)
              | _ => λ _ v, v
@@ -278,11 +278,11 @@ Local Notation ":<[ ξ := vπ ]>" := (proph_upd ξ vπ)
 
 Local Lemma read_proph_proph_upd' π ξ v : read_proph ξ (proph_upd' ξ π v) = v.
 Proof.
-  induction ξ as [s i|ξi IH n].
+  induction ξ as [s i|ξ IH n].
   - rewrite /= decide_True_pi; first done. intros [??].
     by rewrite (proof_irrel e (eq_refl s)).
-  - simpl. rewrite IH. clear IH. generalize (read_proph ξi π). simpl in v.
-    destruct (pv_ty ξi); try by destruct v.
+  - simpl. rewrite IH. clear IH. generalize (read_proph ξ π). simpl in v.
+    destruct (pv_ty ξ); try by destruct v.
     + intros ?. destruct decide; last by destruct v. apply vlookup_insert.
     + intros [??]. destruct n as [|[]]; last (by destruct v); done.
     + intros ?. destruct decide; last by destruct v. rewrite pbyidx_plookup.

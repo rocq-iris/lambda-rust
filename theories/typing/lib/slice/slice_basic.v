@@ -113,7 +113,7 @@ Section slice_basic.
         (λ _ post '-[al], post (length al))) tt.
   Proof.
     eapply type_fn; [apply _|]. move=>/= α ??[b[]]. simpl_subst.
-    iIntros (?[?[]]?) "LFT TIME PROPH UNIQ E Na L C /=[bs _] #Obs".
+    iIntros (?[?[]]?) "LFT TIME PROPH E Na L C /=[bs _] #Obs".
     rewrite tctx_hasty_val. iDestruct "bs" as ([|d]) "[#⧖ box]"=>//.
     case b as [[]|]=>//=. iDestruct "box" as "[sl †]". rewrite split_mt_shr_slice.
     case d as [|d]; first by iDestruct "sl" as ">[]". wp_op.
@@ -122,7 +122,7 @@ Section slice_basic.
     { rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton. iFrame. }
     iIntros "_". wp_seq.
     iApply (type_type +[#n ◁ int] -[(n: Zₛ)]
-      with "[] LFT TIME PROPH UNIQ E Na L C [] []").
+      with "[] LFT TIME PROPH E Na L C [] []").
     - iApply type_letalloc_1; [solve_extract|done|]. intro_subst.
       iApply type_jump; [solve_typing|solve_extract|solve_typing].
     - iSplit; [|done]. rewrite (tctx_hasty_val #n)/=. iExists _.

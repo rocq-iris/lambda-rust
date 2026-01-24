@@ -187,7 +187,7 @@ Section product_split.
   Proof.
     intros Alv. split.
     { intros ?????? [[[??]][]]. set_solver. }
-    iIntros (??[v[]]?) "#LFT #PROPH #UNIQ E L [p _] Obs".
+    iIntros (??[v[]]?) "#LFT #PROPH E L [p _] Obs".
     set a: 𝔄 := v.1.1. set b: 𝔅 := v.1.2.
     iMod (Alv with "E L") as (?) "[κ ToL]"; [done|].
     iDestruct "p" as ([[]|]? Ev) "[_ [#In uniq]]"=>//.

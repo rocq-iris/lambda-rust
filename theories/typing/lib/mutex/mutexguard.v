@@ -213,7 +213,7 @@ Section mutexguard.
         (λ π post '-[(Φ, i)], Φ ≡ Ψ ∧ ∀ i' (a: 𝔄), Φ a → @read_proph (predₛ 𝔄) i π = Φ → post (a, i'))) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= αβ ??[g[]]. case αβ=> α β. simpl_subst.
-    iIntros (?[v[]]?) "#LFT TIME #PROPH #UNIQ E Na L C /=[g _] Obs".
+    iIntros (?[v[]]?) "#LFT TIME #PROPH E Na L C /=[g _] Obs".
     rewrite tctx_hasty_val. iDestruct "g" as ([|d]) "[_ box]"=>//.
     case g as [[|g|]|]=>//=. rewrite split_mt_uniq_bor.
     iDestruct "box" as "[(#α⊑βty &%&%& %ξi &>[% %Eq]& ↦g & Vo & Bor) †g]".
@@ -320,7 +320,7 @@ Section mutexguard.
         (λ _ post '-[_], post ())) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[g[]]. simpl_subst.
-    iIntros (?[?[]]?) "#LFT _ _ _ E Na L C /=[g _] #Obs". rewrite tctx_hasty_val.
+    iIntros (?[?[]]?) "#LFT _ _ E Na L C /=[g _] #Obs". rewrite tctx_hasty_val.
     iDestruct "g" as ([|d]) "[⧖ box]"=>//. case g as [[|g|]|]=>//=.
     rewrite split_mt_mutexguard. iDestruct "box" as "((>%&%&%& ↦g & big) & †g)".
     wp_read. iDestruct "big" as "(_&_& #At & Bor)".

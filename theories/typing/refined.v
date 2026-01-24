@@ -79,7 +79,7 @@ Section typing.
       (λ _ post '(a -:: bl), Φ a ∧ post (a -:: bl)).
   Proof.
     split. { move=>/= ??????[??]. by f_equiv. }
-    iIntros (??[??]?) "_ #PROPH _ _ $ /=[(%&%&%& ⧖ & ty) T] #Obs".
+    iIntros (??[??]?) "_ #PROPH _ $ /=[(%&%&%& ⧖ & ty) T] #Obs".
     iMod (proph_obs_sat with "PROPH Obs") as (?) "[% _]"; [ done |].
     iExists (_-::_). iFrame "T". iModIntro. iSplit; last first.
     { by iApply proph_obs_impl; [|done]=>/= ?[_ ?]. }
@@ -91,7 +91,7 @@ Section typing.
       (λ _ post '(a -:: bl), Φ a → post (a -:: bl)).
   Proof.
     split. { move=>/= ??????[??]. by apply forall_proper=> ?. }
-    iIntros (??[??]?) "_ _ _ _ $ /=[(%&%&%&?& % &?) T] Obs' !>".
+    iIntros (??[??]?) "_ _ _ $ /=[(%&%&%&?& % &?) T] Obs' !>".
     iExists (_-::_). iFrame "T".
     iSplit. { iExists _, _. by iFrame. }
     iApply proph_obs_impl; [|done]=>/= ? Imp. by apply Imp.
@@ -102,7 +102,7 @@ Section typing.
       (λ _ post '(a -:: bl), Φ a ∧ post (a -:: bl)).
   Proof.
     split. { move=>/= ??????[??]. by f_equiv. }
-    iIntros (??[??]?) "_ #PROPH _ _ $ /=[p T] #Obs".
+    iIntros (??[??]?) "_ #PROPH _ $ /=[p T] #Obs".
     iMod (proph_obs_sat with "PROPH Obs") as (?) "[% _]"; [ done |].
     iDestruct "p" as ([[]|][|]?) "[⧖ own]"=>//. iDestruct "own" as "[(%& >↦ & ty) †]".
     iModIntro. iExists (_-::_). iFrame "T". iSplit; last first.
@@ -115,7 +115,7 @@ Section typing.
       (λ _ post '(a -:: bl), Φ a → post (a -:: bl)).
   Proof.
     split. { move=>/= ??????[??]. by apply forall_proper=> ?. }
-    iIntros (??[??]?) "_ _ _ _ $ /=[p T] Obs'".
+    iIntros (??[??]?) "_ _ _ $ /=[p T] Obs'".
     iDestruct "p" as ([[]|][|]?) "[⧖ own]"=>//.
     iDestruct "own" as "[(%& >↦ & >%Obs & ty) †]".
     iModIntro. iExists (_-::_). iFrame "T". iSplit; last first.
@@ -128,7 +128,7 @@ Section typing.
       (λ _ post '(a -:: bl), Φ a ∧ post (a -:: bl)).
   Proof.
     split. { move=>/= ??????[??]. by f_equiv. }
-    iIntros (??[??]?) "_ #PROPH _ _ $ /=[p T] #Obs".
+    iIntros (??[??]?) "_ #PROPH _ $ /=[p T] #Obs".
     iMod (proph_obs_sat with "PROPH Obs") as (?) "[% _]"; [ done |].
     iDestruct "p" as ([[]|][|]?) "[⧖ ty]"=>//. iModIntro. iExists (_-::_).
     iFrame "T". iSplit; last first. { by iApply proph_obs_impl; [|done]=>/= ?[_ ?]. }
@@ -140,7 +140,7 @@ Section typing.
       (λ _ post '(a -:: bl), Φ a → post (a -:: bl)).
   Proof.
     split. { move=>/= ??????[??]. by apply forall_proper=> ?. }
-    iIntros (??[??]?) "_ _ _ _ $ /=[p T] Obs'".
+    iIntros (??[??]?) "_ _ _ $ /=[p T] Obs'".
     iDestruct "p" as ([[]|][|]?) "[⧖ shr]"=>//. iDestruct "shr" as "[% ty]".
     iModIntro. iExists (_-::_). iFrame "T".
     iSplit. { iExists _, _. iSplit; [done|]. by iFrame. }

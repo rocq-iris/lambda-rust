@@ -22,7 +22,7 @@ Section array_slice.
         (λ _ post '-[al], post al)) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[ba[]]. simpl_subst.
-    iIntros (?(? &[])?) "#LFT #TIME #PROPH UNIQ E Na L C /=[ba _] #Obs".
+    iIntros (?(? &[])?) "#LFT #TIME #PROPH E Na L C /=[ba _] #Obs".
     rewrite tctx_hasty_val. iDestruct "ba" as ([|d]) "[#⧖ box]"=>//.
     case ba as [[|ba|]|]=>//=. rewrite split_mt_ptr.
     case d as [|]; [by iDestruct "box" as "[>[] _]"|]=>/=.
@@ -49,7 +49,7 @@ Section array_slice.
            length il = length al → post (zip al il))) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[ba[]]. simpl_subst.
-    iIntros (?(v &[])?) "#LFT #TIME #PROPH UNIQ E Na L C /=[ba _] Obs".
+    iIntros (?(v &[])?) "#LFT #TIME #PROPH E Na L C /=[ba _] Obs".
     rewrite tctx_hasty_val. iDestruct "ba" as ([|]) "[#⧖ box]"=>//.
     case ba as [[|ba|]|]=>//=. rewrite split_mt_uniq_bor.
     iDestruct "box" as "[(#In &%&%& %ξi &>[% %Eq2]& ↦ba & Vo & Bor) †ba]".

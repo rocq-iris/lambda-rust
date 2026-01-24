@@ -206,7 +206,7 @@ Section cell.
         (λ _ post '-[Φ], ∀a: 𝔄, Φ a → post a)) tt.
   Proof.
     eapply type_fn; [apply _|]=> _ ??[x[]]. simpl_subst.
-    iIntros (?[?[]]?) "LFT #TIME #PROPH UNIQ E Na L C /=[p _] Obs".
+    iIntros (?[?[]]?) "LFT #TIME #PROPH E Na L C /=[p _] Obs".
     rewrite tctx_hasty_val. iDestruct "p" as ([|d]) "[_ bbox]"=>//.
     case x as [[|l|]|]=>//=. rewrite split_mt_ptr. iDestruct "bbox" as "[↦box †]".
     wp_bind Skip. iApply (wp_cumulative_time_receipt with "TIME"); [done|].
@@ -215,7 +215,7 @@ Section cell.
     iMod (bi.later_exist_except_0 with "big") as (?) "(>%Obs' & >⧖ & ty)".
     iMod (cumulative_persistent_time_receipt with "TIME ⧗ ⧖") as "#⧖"; [done|].
     iApply (type_type +[#l ◁ box (box ty)] -[_] with
-      "[] LFT TIME PROPH UNIQ E Na L C [↦ † ↦' †' ty] [Obs]").
+      "[] LFT TIME PROPH E Na L C [↦ † ↦' †' ty] [Obs]").
     - iApply type_jump; [solve_typing|solve_extract|solve_typing].
     - iSplit; [|done]. rewrite (tctx_hasty_val #l). iExists _. iFrame "⧖".
       iFrame "†". iNext. rewrite split_mt_ptr. iExists _. iFrame "↦ †'". iNext.
@@ -237,7 +237,7 @@ Section cell.
         (λ _ post '-[(a, _)], Φ a ∧ ∀ i, post (Φ, i))) tt.
   Proof.
     eapply type_fn; [apply _|]=> α ??[x[]]. simpl_subst.
-    iIntros (?[v[]]?) "#LFT _ #PROPH #UNIQ E Na L C /=[x _] #Obs".
+    iIntros (?[v[]]?) "#LFT _ #PROPH E Na L C /=[x _] #Obs".
     iMod (proph_obs_sat with "PROPH Obs") as (?) "%Obs"; [ done |].
     rewrite tctx_hasty_val. iDestruct "x" as ([|]) "[#⧖ box]"=>//.
     case x as [[|x|]|]=>//=. rewrite split_mt_uniq_bor.
@@ -259,7 +259,7 @@ Section cell.
     - iNext. iFrame "⧖' Pc' ↦' ty". destruct v =>/=. iPureIntro. tauto.
     - iIntros "!> (%&%&_&_&%&?&%&%&?& ⧖'' &?)". iExists _, _.
       iFrame "⧖''". iSplitL "Vo Pc"; last first. { iExists _. by iFrame. }
-      iMod (uniq_update with "UNIQ Vo Pc") as "[_ $]"; [solve_ndisj|done].
+      iMod (uniq_update with "Vo Pc") as "[_ $]"; [solve_ndisj|done].
   Qed.
 
   Definition cell_get_uniq: val := fn: ["x"] := Skip;; return: ["x"].
@@ -272,7 +272,7 @@ Section cell.
           ∀a i', Φ a → @read_proph (predₛ _) i π = Ψ → Ψ a ∧ post (a, i'))) tt.
   Proof.
     eapply type_fn; [apply _|]=> α ??[x[]]. simpl_subst.
-    iIntros (?[v[]]?) "LFT #TIME #PROPH #UNIQ E Na L C /=[x _] Obs".
+    iIntros (?[v[]]?) "LFT #TIME #PROPH E Na L C /=[x _] Obs".
     rewrite tctx_hasty_val. iDestruct "x" as ([|]) "[_ box]"=>//.
     case x as [[|x|]|]=>//=. rewrite split_mt_uniq_bor.
     iDestruct "box" as "[[#In ↦uniq] †]". wp_bind Skip.
@@ -329,7 +329,7 @@ Section cell.
         (λ π post '-[(Φ', i); Φ], (∀a: 𝔄, Φ' a → Φ a) ∧ (@read_proph (predₛ _) i π = Φ → post ()))) tt.
   Proof.
     eapply type_fn; [apply _|]=> α ??[x[]]. simpl_subst.
-    iIntros (?[]?[v[Φ[]]]?) "LFT _ #PROPH UNIQ E Na L C /=[x _] #Obs".
+    iIntros (?[]?[v[Φ[]]]?) "LFT _ #PROPH E Na L C /=[x _] #Obs".
     iMod (proph_obs_sat with "PROPH Obs") as (?) "%Imp"; [ done |].
     rewrite tctx_hasty_val. iDestruct "x" as ([|]) "[_ box]"=>//.
     case x as [[|x|]|]=>//. iDestruct "box" as "[(%& ↦x & [_ uniq]) †x]". simpl_subst.
@@ -340,7 +340,7 @@ Section cell.
     wp_apply (wp_delete with "[$↦x $†x]"); [done|]. iIntros "_". do 3 wp_seq.
     iDestruct "big" as (??) "(_& Pc &%& ↦ &%&%& % & #⧖ & ty)".
     iDestruct (uniq_agree with "Vo Pc") as %[Eq' <-]. rewrite const_inj in Eq'. subst.
-    iMod (uniq_update ξ (const Φ) 1 with "UNIQ Vo Pc") as "[Vo Pc]"; [done|].
+    iMod (uniq_update ξ (const Φ) 1 with "Vo Pc") as "[Vo Pc]"; [done|].
     iMod (uniq_resolve with "PROPH Vo Pc") as "(Obs' & Pc)"; [done..|].
     iCombine "Obs Obs'" as "#Obs'".
     iMod ("Toα" with "[↦ ty Pc]") as "[_ α]".
@@ -392,7 +392,7 @@ Section cell.
         (λ _ post '-[Φ; a], Φ a ∧ post ())) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[c[x[]]]. simpl_subst.
-    iIntros (?(?&?&[])?) "#LFT TIME PROPH UNIQ #E Na L C /=(c & x &_) #Obs".
+    iIntros (?(?&?&[])?) "#LFT TIME PROPH #E Na L C /=(c & x &_) #Obs".
     iMod (proph_obs_sat with "PROPH Obs") as (?) "[%%]"; [ done |].
     rewrite !tctx_hasty_val. iDestruct "c" as ([|d]) "[_ bcell]"=>//=.
     case c as [[|c|]|]=>//=. rewrite split_mt_ptr.
@@ -434,7 +434,7 @@ Section cell.
         (λ _ post '-[Φ; a], Φ a ∧ ∀a': 𝔄, Φ a' → post a')) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[c[x[]]]. simpl_subst.
-    iIntros (?(?&v&[])?) "#LFT TIME PROPH UNIQ #E Na L C /=(c & x &_) #Obs".
+    iIntros (?(?&v&[])?) "#LFT TIME PROPH #E Na L C /=(c & x &_) #Obs".
     iMod (proph_obs_sat with "PROPH Obs") as (?) "[%%]"; [ done |].
     rewrite !tctx_hasty_val. iDestruct "c" as ([|d]) "[_ bcell]"=>//=.
     case c as [[|c|]|]=>//=. rewrite split_mt_ptr.

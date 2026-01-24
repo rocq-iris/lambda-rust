@@ -21,7 +21,7 @@ Section panic.
   Lemma panic_type {𝔄} : typed_val panic ((fn(∅) → (@never_ty _ _ 𝔄)) (λ _ _ _, False)) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= *.
-    iIntros (???) "_ _ PROPH _ _ _ _ _ _ Obs".
+    iIntros (???) "_ _ PROPH _ _ _ _ _ Obs".
     iMod (proph_obs_false with "PROPH Obs") as "[]"; [done|move=> ?[]].
   Qed.
 
@@ -29,7 +29,7 @@ Section panic.
     typed_instr E L +[p ◁ bool_ty] (assert: p) (const +[])
       (λ _ post '-[b], if b then post -[] else False).
   Proof.
-    iIntros (??[b[]]) "_ _ PROPH _ _ $$ [T _] Obs".
+    iIntros (??[b[]]) "_ _ PROPH _ $$ [T _] Obs".
     wp_bind p. iApply (wp_hasty with "T"). iIntros (???) "⧖ T".
     iDestruct "T" as "%Eq". move: Eq. case b => [=->]; wp_case.
     - iExists -[]. iFrame.

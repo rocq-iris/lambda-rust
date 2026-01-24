@@ -38,7 +38,7 @@ Section iter.
           @read_proph (listₛ 𝔄) i π = tail al → post (hd_error al))) tt.
   Proof.
     eapply type_fn; [apply _|]. move=>/= [α β]??[b[]]. simpl_subst.
-    iIntros (?[v[]]?) "#LFT TIME #PROPH #UNIQ #E Na L C /=[b _] #Obs".
+    iIntros (?[v[]]?) "#LFT TIME #PROPH #E Na L C /=[b _] #Obs".
     rewrite tctx_hasty_val. iDestruct "b" as ([|]) "[#⧖' box]"=>//.
     case b as [[|b|]|]=>//=. rewrite split_mt_uniq_bor.
     iDestruct "box" as "[(#In' & %it &%& %ξi &>[% %Eq2]& >↦b & Vo & Bor) †b]".
@@ -56,7 +56,7 @@ Section iter.
         iExists _, _, _. by iFrame. }
       iMod ("ToL" with "β L") as "L".
       iApply (type_type +[#it ◁ &uniq{β} (iter_shr α ty)] -[v]
-        with "[] LFT TIME PROPH UNIQ E Na L C [-] []").
+        with "[] LFT TIME PROPH E Na L C [-] []").
       - iApply type_new; [done|]. intro_subst.
         iApply (type_sum_unit +[(); &shr{_} _]%T 0%fin);
           [done|solve_extract|solve_typing..|].
@@ -72,14 +72,14 @@ Section iter.
     { rewrite const_inj in Eq1. simpl in Eq1. rewrite -Eq1.
       subst. by destruct v. }
     iDestruct "tys" as "[ty tys]". rewrite shift_loc_0.
-    iMod (uniq_update with "UNIQ Vo Pc") as "[Vo Pc]"; [done|].
+    iMod (uniq_update with "Vo Pc") as "[Vo Pc]"; [done|].
     iMod ("ToBor" with "[Pc ↦ ↦' tys]") as "[Bor β]".
     { iNext. iExists _, _. rewrite split_mt_shr_slice. iFrame "⧖ Pc".
       iExists _, _, _. iFrame "↦ ↦'". iSplit; [done|].
       setoid_rewrite <-shift_loc_assoc_nat. by iFrame. }
     iMod ("ToL" with "β L") as "L".
     iApply (type_type +[#it ◁ &uniq{β} (iter_shr α ty); #l ◁ &shr{α} ty] -[(_, ξi); a]
-      with "[] LFT TIME PROPH UNIQ E Na L C [-] []").
+      with "[] LFT TIME PROPH E Na L C [-] []").
     - iApply type_new; [done|]. intro_subst.
       iApply (type_sum_assign +[(); &shr{_} _]%T 1%fin);
         [done|solve_extract|solve_typing..|].
@@ -99,7 +99,7 @@ Section iter.
            @read_proph (listₛ (𝔄 * proph_idₛ)) i π = tail aal → post (hd_error aal))) tt.
   Proof.
     eapply type_fn; [apply _|]. move=>/= [α β]??[b[]]. simpl_subst.
-    iIntros (?[v[]]?) "#LFT TIME #PROPH #UNIQ #E Na L C /=[b _] #Obs".
+    iIntros (?[v[]]?) "#LFT TIME #PROPH #E Na L C /=[b _] #Obs".
     rewrite tctx_hasty_val. iDestruct "b" as ([|]) "[#⧖' box]"=>//.
     case b as [[|b|]|]=>//=. rewrite split_mt_uniq_bor.
     iDestruct "box" as "[(#In' & %it &%& %ξi &>[% %Eq2]& >↦b & Vo & Bor) †b]".
@@ -118,7 +118,7 @@ Section iter.
         iExists _, _, _, _. by iFrame. }
       iMod ("ToL" with "β L") as "L".
       iApply (type_type +[#it ◁ &uniq{β} (iter_uniq α ty)] -[v]
-        with "[] LFT TIME PROPH UNIQ E Na L C [-] []").
+        with "[] LFT TIME PROPH E Na L C [-] []").
       - iApply type_new; [done|]. intro_subst.
         iApply (type_sum_unit +[(); &uniq{_} _]%T 0%fin);
           [done|solve_extract|solve_typing..|].
@@ -134,13 +134,13 @@ Section iter.
     have ->: v = (vec_to_list ((a, ζi) ::: aζil), ξi).
     { destruct v. simpl in *. by subst. }
     iDestruct "uniqs" as "[uniq uniqs]". rewrite shift_loc_0.
-    iMod (uniq_update with "UNIQ Vo Pc") as "[Vo Pc]"; [done|].
+    iMod (uniq_update with "Vo Pc") as "[Vo Pc]"; [done|].
     iMod ("ToBor" with "[Pc ↦ ↦' uniqs]") as "[Bor β]".
     { iNext. iExists _, _. rewrite split_mt_uniq_slice. iFrame "⧖ Pc In".
       iExists _, _, _, aζil. setoid_rewrite <-shift_loc_assoc_nat. by iFrame. }
     iMod ("ToL" with "β L") as "L". rewrite /uniq_body. set ζ := PrVar _ ζi.
     iApply (type_type +[#it ◁ &uniq{β} (iter_uniq α ty); #l ◁ &uniq{α} ty]
-      -[(_, ξi); (a, ζi)] with "[] LFT TIME PROPH UNIQ E Na L C [-] []").
+      -[(_, ξi); (a, ζi)] with "[] LFT TIME PROPH E Na L C [-] []").
     - iApply type_new; [done|]. intro_subst.
       iApply (type_sum_assign +[(); &uniq{_} _]%T 1%fin);
         [done|solve_extract|solve_typing..|].
@@ -169,7 +169,7 @@ Section iter.
         (λ π post '-[(al, i)], @read_proph (listₛ _) i π = removelast al → post (last_error al))) tt.
   Proof.
     eapply type_fn; [apply _|]. move=>/= [α β]??[b[]]. simpl_subst.
-    iIntros (?[v[]]?) "#LFT TIME #PROPH #UNIQ #E Na L C /=[b _] #Obs".
+    iIntros (?[v[]]?) "#LFT TIME #PROPH #E Na L C /=[b _] #Obs".
     rewrite tctx_hasty_val. iDestruct "b" as ([|]) "[#⧖' box]"=>//.
     case b as [[|b|]|]=>//=. rewrite split_mt_uniq_bor.
     iDestruct "box" as "[(#In' & %it &%& %ξi &>[% %Eq2]& >↦b & Vo & Bor) †b]".
@@ -188,7 +188,7 @@ Section iter.
         iExists _, _, _. by iFrame. }
       iMod ("ToL" with "β L") as "L".
       iApply (type_type +[#it ◁ &uniq{β} (iter_shr α ty)] -[v]
-        with "[] LFT TIME PROPH UNIQ E Na L C [-] []").
+        with "[] LFT TIME PROPH E Na L C [-] []").
       - iApply type_new; [done|]. intro_subst.
         iApply (type_sum_unit +[(); &shr{_} _]%T 0%fin);
           [done|solve_extract|solve_typing..|].
@@ -201,13 +201,13 @@ Section iter.
     set al' := vinit _. set a := vlast _.
     wp_op. wp_let. wp_op. wp_write. wp_read. do 2 wp_op. wp_let.
     have ->: S len - 1 = len by lia. rewrite -Nat2Z.inj_mul.
-    iMod (uniq_update with "UNIQ Vo Pc") as "[Vo Pc]"; [done|].
+    iMod (uniq_update with "Vo Pc") as "[Vo Pc]"; [done|].
     iMod ("ToBor" with "[Pc ↦ ↦' tys]") as "[Bor β]".
     { iNext. iExists _, _. rewrite split_mt_shr_slice. iFrame "⧖ Pc".
       iExists _, _, _. by iFrame. }
     iMod ("ToL" with "β L") as "L".
     iApply (type_type +[#it ◁ &uniq{β} (iter_shr α ty); #(l +ₗ[ty] len) ◁ &shr{α} ty] -[(_, ξi); a]
-      with "[] LFT TIME PROPH UNIQ E Na L C [-] []").
+      with "[] LFT TIME PROPH E Na L C [-] []").
     - iApply type_new; [done|]. intro_subst.
       iApply (type_sum_assign +[(); &shr{_} _]%T 1%fin);
         [done|solve_extract|solve_typing..|].
@@ -232,7 +232,7 @@ Section iter.
           @read_proph (listₛ (𝔄 * proph_idₛ)) i π = removelast aal → post (last_error aal))) tt.
   Proof.
     eapply type_fn; [apply _|]. move=>/= [α β]??[b[]]. simpl_subst.
-    iIntros (?[v[]]?) "#LFT TIME #PROPH #UNIQ #E Na L C /=[b _] #Obs".
+    iIntros (?[v[]]?) "#LFT TIME #PROPH #E Na L C /=[b _] #Obs".
     rewrite tctx_hasty_val. iDestruct "b" as ([|]) "[#⧖' box]"=>//.
     case b as [[|b|]|]=>//=. rewrite split_mt_uniq_bor.
     iDestruct "box" as "[(#In' & %it &%& %ξi &>[% %Eq2]& >↦b & Vo & Bor) †b]".
@@ -252,7 +252,7 @@ Section iter.
         iExists _, _, _, _. by iFrame. }
       iMod ("ToL" with "β L") as "L".
       iApply (type_type +[#it ◁ &uniq{β} (iter_uniq α ty)] -[v]
-        with "[] LFT TIME PROPH UNIQ E Na L C [-] []").
+        with "[] LFT TIME PROPH E Na L C [-] []").
       - iApply type_new; [done|]. intro_subst.
         iApply (type_sum_unit +[(); &uniq{_} _]%T 0%fin);
           [done|solve_extract|solve_typing..|].
@@ -265,7 +265,7 @@ Section iter.
     set aζil' := vinit _. set aζi := vlast _.
     wp_op. wp_let. wp_op. wp_write. wp_read. do 2 wp_op. wp_let.
     have ->: S len - 1 = len by lia. rewrite -Nat2Z.inj_mul.
-    iMod (uniq_update with "UNIQ Vo Pc") as "[Vo Pc]"; [done|].
+    iMod (uniq_update with "Vo Pc") as "[Vo Pc]"; [done|].
     iMod ("ToBor" with "[Pc ↦ ↦' uniqs]") as "[Bor β]".
     { iNext. iExists _, _. rewrite split_mt_uniq_slice. iFrame "⧖ Pc In".
       iExists _, _, _, aζil'. by iFrame. }
@@ -273,7 +273,7 @@ Section iter.
     rewrite /uniq_body. set ζ := PrVar _ aζi.2.
     iApply (type_type +[#it ◁ &uniq{β} (iter_uniq α ty); #(l +ₗ[ty] len) ◁ &uniq{α} ty]
       -[(_, _); (aζi.1, aζi.2)]
-      with "[] LFT TIME PROPH UNIQ E Na L C [-] []").
+      with "[] LFT TIME PROPH E Na L C [-] []").
     - iApply type_new; [done|]. intro_subst.
       iApply (type_sum_assign +[(); &uniq{_} _]%T 1%fin);
         [done|solve_extract|solve_typing..|].

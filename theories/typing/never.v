@@ -49,7 +49,7 @@ Section typing.
       ((fn(∅; @never_ty _ _ 𝔄) → ty) (λ _ _ '-[_], True)) tt.
   Proof.
     eapply type_fn; [apply _|]=> α ??[x[]]. simpl_subst.
-    iIntros (?[v[]]?) "LFT #TIME #PROPH UNIQ E Na L C /=[x _] #Obs".
+    iIntros (?[v[]]?) "LFT #TIME #PROPH E Na L C /=[x _] #Obs".
     rewrite tctx_hasty_val. iDestruct "x" as ([|]) "[⧖ box]"=>//.
     case x as [[|x|]|]=>//=.
     by iDestruct "box" as "[(% & _ & >%) _]".

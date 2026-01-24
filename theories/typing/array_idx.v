@@ -117,7 +117,7 @@ Section array_idx.
       (p +ₗ q * #ty.(ty_size)) (&shr{κ} ty)
       (λ _ post '-[al; z], ∃i: fin n, z = i ∧ post (al !!! i)).
   Proof.
-    iIntros (??(vπ &?&[])) "_ _ PROPH _ _ $$ (p & q &_) #Obs".
+    iIntros (??(vπ &?&[])) "_ _ PROPH $$ (p & q &_) #Obs".
     wp_apply (wp_hasty with "p"). iIntros ([[]|][|]) "_ ⧖ ? //".
     wp_apply (wp_hasty with "q"). iIntros "%% _ _" ([=->])=>/=.
     iMod (proph_obs_sat with "PROPH Obs") as %(?& i &->&_); [done|].
@@ -223,7 +223,7 @@ Section array_idx.
         ∀ i' (a': 𝔄), read_proph i' π = a' →
           @read_proph (vecₛ _ _) i π = vinsert k a' al → post (al !!! k, i')).
   Proof.
-    iIntros (Alv ??([vπ i] &?&[])) "#LFT TIME #PROPH UNIQ E $ L (p & q &_) #Obs".
+    iIntros (Alv ??([vπ i] &?&[])) "#LFT TIME #PROPH E $ L (p & q &_) #Obs".
     wp_apply (wp_hasty with "p"). iIntros ([[]|]?) "_ _ [#In uniq] //".
     wp_apply (wp_hasty with "q"). iIntros "%% _ _" ([= ->]) =>/=.
     iDestruct "uniq" as (? ξi [? ->]) "[Vo Bor]". set ξ := PrVar _ ξi.
