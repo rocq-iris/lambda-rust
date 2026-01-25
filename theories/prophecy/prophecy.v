@@ -460,7 +460,7 @@ Qed.
 
 (** Taking 𝔄 Fresh Prophecy Variable *)
 
-Lemma proph_intro 𝔄 E : ↑prophN ⊆ E → proph_ctx ={E}=∗ ∃i, 1:[Ident 𝔄 i].
+Lemma proph_intro 𝔄 E : ↑prophN ⊆ E → proph_ctx ={E}=∗ ∃ξ, ⌜pv_ty ξ = 𝔄⌝ ∗ 1:[ξ].
 Proof.
   iIntros (?) "?". iInv prophN as (S) ">((%L &%& %Sim) & %Hind & (%i & %Hi) & ●S)".
   set ξ := Ident 𝔄 i. set S' := add_line ξ (fitem 1) S.
@@ -469,7 +469,7 @@ Proof.
   iMod (own_update _ _ (● S' ⋅ ◯ line ξ (fitem 1)) with "●S") as "[●S' ?]".
   { apply auth_update_alloc, discrete_fun_insert_local_update. rewrite HS.
     by apply alloc_option_local_update. }
-  iModIntro. iSplitL "●S'"; last first. { by iModIntro; iExists i; iFrame. }
+  iModIntro. iSplitL "●S'"; last first. { by iModIntro; iExists ξ; iFrame. }
   iModIntro. iExists S'. iFrame "●S'". iPureIntro. split;[|split].
   - exists L. split; [done|]. move=>ζ ?. rewrite /S' /add_line /discrete_fun_insert -Sim /=.
     case (decide (ξ = ζ))=> [?|?]; [|done]. subst=>/=. rewrite HS. split=>EQv; [|inversion EQv].

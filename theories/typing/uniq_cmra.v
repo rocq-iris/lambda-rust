@@ -78,10 +78,10 @@ Qed.
 
 Lemma uniq_intro vπ d E :
   ↑prophN ⊆ E → proph_ctx ={E}=∗
-    ∃i γ, let ξ := Ident 𝔄 i in .VO[γ] vπ d ∗ .PC[γ] ξ vπ d.
+    ∃ξ γ, ⌜pv_ty ξ =  𝔄⌝ ∗ .VO[γ] vπ d ∗ .PC[γ] ξ vπ d.
 Proof.
   iIntros (?) "#PROPH".
-  iMod (proph_intro 𝔄 with "PROPH") as (i) "ξ"; [done|]. iExists i.
+  iMod (proph_intro 𝔄 with "PROPH") as (ξ) "[$ ξ]"; [done|].
   iMod (own_alloc (tok 1 _ _)) as (γ) "Vo2"; [done|].
   iDestruct (vo_vo2 with "Vo2") as "[$ Vo]".
   iLeft. auto with iFrame.
