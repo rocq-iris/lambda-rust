@@ -112,8 +112,8 @@ Section typing.
       iSplitR. { iApply lft_incl_trans; [|done]. by iApply lft_incl_trans. }
       iDestruct "Big" as (???) "uniq". iExists _, _. iSplit; [done|].
       by iApply incl_uniq_body.
-    - iIntros (?[|?]???); [by iIntros|]. iDestruct 1 as (l' ξ) "(?&?&?)".
-      iExists l', ξ. do 2 (iSplit; [done|]). by iApply "EqShr".
+    - iIntros (?[|?]???); [by iIntros|]. iDestruct 1 as (l') "(?&?&?)".
+      iExists l'. do 2 (iSplit; [done|]). by iApply "EqShr".
   Qed.
 
   Lemma uniq_eqtype {𝔄} E L κ κ' (ty ty': type 𝔄) :
@@ -134,7 +134,7 @@ Section typing.
     iModIntro. iExists _. iSplit; [done|]. iSplitL "↦ ty".
     { iNext. iExists _. iFrame "↦". iApply ty_own_depth_mono; [|done]. lia. }
     iIntros (??) "(% & >↦ & ty) #⧖ /=".
-    iMod (uniq_update with "Vo Pc") as "[Vo Pc]"; [done|].
+    iMod (uniq_update with "Vo Pc") as "[Vo Pc]".
     iMod ("ToBor" with "[↦ Pc ty]") as "[Bor κ]".
     { iNext. iExists _, _. iFrame "⧖ Pc". iExists _. iFrame. }
     iMod ("ToL" with "κ") as "$". iModIntro. iExists _, _.
