@@ -6,11 +6,11 @@ Implicit Type (𝔄 𝔅: syn_type).
 Section uniq_util.
   Context `{!typeG Σ}.
 
-  Definition uniq_body γ ξ (ty: type (pv_ty ξ)) (v: pv_ty ξ) (d: nat) (κ: lft) (tid: thread_id) (l: loc) : iProp Σ :=
+  Definition uniq_body {𝔄} γ ξ (ty: type 𝔄) (v: 𝔄) (d: nat) (κ: lft) (tid: thread_id) (l: loc) : iProp Σ :=
     .VO[γ] (const v) d ∗
     &{κ} (∃v' d', ⧖(S d') ∗ .PC[γ] ξ (const v') d' ∗ l ↦∗: ty.(ty_own) v' d' tid).
 
-  Lemma ty_share_uniq_body γ ξ (ty: type (pv_ty ξ)) v d κ tid l κ' q E :
+  Lemma ty_share_uniq_body 𝔄 γ ξ (ty: type 𝔄) v d κ tid l κ' q E :
     ↑lftN ⊆ E → lft_ctx -∗ κ' ⊑ κ -∗ κ' ⊑ ty_lft ty -∗
     &{κ'} (uniq_body γ ξ ty v d κ tid l) -∗ q.[κ'] ={E}=∗ |={E}▷=>^(S d) |={E}=>
       &{κ'} 1:[ξ] ∗ ty.(ty_shr) v d κ' tid l ∗ q.[κ'].
@@ -52,7 +52,7 @@ Section uniq_util.
     iApply "ToL". by iFrame.
   Qed.
 
-  Lemma incl_uniq_body γ ξ (ty ty': type (pv_ty ξ)) v d κ κ' tid l :
+  Lemma incl_uniq_body 𝔄 γ ξ (ty ty': type 𝔄) v d κ κ' tid l :
     κ' ⊑ κ -∗ □ (∀v d tid vl, ty.(ty_own) v d tid vl ↔ ty'.(ty_own) v d tid vl) -∗
     uniq_body γ ξ ty v d κ tid l -∗ uniq_body γ ξ ty' v d κ' tid l.
   Proof.
