@@ -30,24 +30,22 @@ Section borrow.
     iDestruct "p" as ([[]|][|]?) "[#⧖ own]"=>//.
     iDestruct "own" as "[(%& >↦ & ty) †]". iDestruct (Out with "L E") as "#Out".
     iDestruct (elctx_interp_ty_outlives_E with "Out") as "#?".
-    iMod (uniq_intro (const v) with "PROPH") as (ξi) "[Vo Pc]"; [done|].
-    set ξ := PrVar _ ξi.
-    iMod (bor_create ⊤ κ (∃v' d, ⧖(S d) ∗ .PC[ξ] (const v') d ∗
+    iMod (uniq_intro (const v) with "PROPH") as (ξ γ ?) "[Vo Pc]"; [done|]. simpl in *; subst.
+    iMod (bor_create ⊤ κ (∃v' d, ⧖(S d) ∗ .PC[γ] ξ (const v') d ∗
       _ ↦∗: ty.(ty_own) v' d _)%I with "LFT [↦ ty Pc]") as "[Bor Toty]"; [done| |].
     { iExists _, _. iFrame "Pc ⧖". iExists _. iFrame. }
 
-    iExists -[(v, ξi); (λ π, read_proph ξi π)].
+    iExists -[(v, ξ); (λ π, read_proph ξ π)].
     rewrite/= right_id. iFrame "L". iModIntro.
     iSplitR "Obs".
     2: { iApply proph_obs_impl; [| done ]. by intros. }
 
     iSplitL "Vo Bor".
-    - iExists _, _. do 2 (iSplit; [done|]). iFrame "#". iExists _, _. by iFrame.
+    - iExists _, _. do 2 (iSplit; [done|]). iFrame "#". iExists _. by iFrame.
     - iExists _. iSplit; [done|]. iIntros "†κ".
       iMod ("Toty" with "†κ") as (??) "(>⧖' & Pc & ↦ty)". iExists _.
       iFrame "⧖' ↦ty †". iIntros "!>!>".
-      iDestruct (proph_ctrl_eqz with "PROPH Pc") as "Eqz".
-      unfold proph_eqz.
+      iDestruct (proph_ctrl_eqz with "PROPH Pc") as "Eqz"; [done|].
       iMod ("Eqz" $! _ _ q with "[] [//]") as "[Eqz _]".
       { by iPureIntro; split. }
       by iApply proph_obs_impl; [| done ].
@@ -75,16 +73,15 @@ Section borrow.
     typed_instr E L +[p ◁ &uniq{κ}ty] Share (const +[p ◁ &shr{κ} ty])
       (λ π post '-[(a, i)], read_proph i π = a -> post -[a]).
   Proof.
-    iIntros (Hκ ?? [v []]) "#LFT #TIME #PROPH #HE $ HL [Huniq _] Hproph".
+    iIntros (Hκ ?? [[v ξ] []]) "#LFT #TIME #PROPH #HE $ HL [Huniq _] Hproph".
     iMod (Hκ with "HE HL") as (q) "[[Htok1 Htok2] Hclose]"; [done..|].
     iDestruct "Huniq" as ([[]|] [|d]) "(% & _ & [#? H]) /="; try done;
-      iDestruct "H" as (? ?) "([% %Eq] & Hvo & Huniq)"; try lia.
+      iDestruct "H" as (?) "(% & % & % & Hvo & Huniq)"; try lia.
     iMod (bor_exists_tok with "LFT Huniq Htok1") as (v') "[Huniq Htok1]"; [done|].
     iMod (bor_exists_tok with "LFT Huniq Htok1") as (d'') "[Huniq Htok1]"; [done|].
     iMod (bor_acc with "LFT Huniq Htok1") as "[(>#Hd'' & Hpc & Hown) Hclose']"; [done|].
     iDestruct "Hown" as (?) "[H↦ Hown]". wp_seq.
-    iDestruct (uniq_agree with "Hvo Hpc") as "%Hag"; inversion Hag; subst; clear Hag.
-    rewrite const_inj in H1; subst.
+    iDestruct (uniq_agree with "Hvo Hpc") as %[<-%const_inj <-].
     iMod (uniq_resolve with "PROPH Hvo Hpc") as "(Hobs & Hpc)"; [ done.. |].
     iMod ("Hclose'" with "[H↦ Hown Hpc]") as "[Huniq Htok2']"; first by iFrame "#∗".
     do 2 (iMod (bor_sep with "LFT Huniq") as "[_ Huniq]"; [done|]).
@@ -95,8 +92,7 @@ Section borrow.
     wp_seq. iIntros "[Hshr Htok1]". iMod ("Hclose" with "[$Htok1 $Htok2']") as "$".
     iExists -[_]. rewrite /= right_id. iSplitR "Hobs Hproph".
     - iExists _, _. by iFrame "# % Hshr".
-    - iCombine "Hobs Hproph" as "Hobs". iApply proph_obs_impl; [|done]=>/= ?.
-      case v => /= ?? [<- Imp]. by apply Imp.
+    - iCombine "Hobs Hproph" as "Hobs". iApply proph_obs_impl; [|done]=>/= ?. by intuition.
   Qed.
 
   Lemma type_share {𝔄 𝔅l ℭl 𝔇} p κ (ty: type 𝔄) (T: tctx 𝔅l) (T' : tctx ℭl)
@@ -120,26 +116,23 @@ Section borrow.
   Proof.
     intros κκ'. split.
     { intros ?????? [[??][]]. apply forall_proper. set_solver. }
-    iIntros (??[v[]]?) "#LFT #PROPH E L [p _] Obs".
+    iIntros (??[[v ξ][]]?) "#LFT #PROPH E L [p _] Obs".
     iDestruct (κκ' with "L E") as "#κ⊑κ'". iFrame "L".
     iDestruct "p" as ([[]|]??) "[⧖ [#In uniq]]"=>//.
 
-    iDestruct "uniq" as (? ξi [Le Eq]) "[ξVo ξBor]".
-    set ξ := PrVar _ ξi.
+    iDestruct "uniq" as (? Le γ ?) "[ξVo ξBor]".
     move: Le=> /succ_le[?[->?]].
     iMod (rebor with "LFT κ⊑κ' ξBor") as "[ξBor ToξBor]"; [done|].
-    iMod (uniq_intro (const v.1) with "PROPH") as (ζi) "(ζVo & ζPc)"; [done|].
-    set ζ := PrVar _ ζi.
+    iMod (uniq_intro (const v) with "PROPH") as (ζ γ' ?) "(ζVo & ζPc)"; [done|]. subst.
 
-    iMod (bor_create _ κ' (∃v' d', .VO[ξ] (const v') d' ∗ ⧖(S d') ∗ .PC[ζ] (const v') d')%I
+    iMod (bor_create _ κ' (∃v' d', .VO[γ] (const v') d' ∗ ⧖(S d') ∗ .PC[γ'] ζ (const v') d')%I
       with "LFT [⧖ ξVo ζPc]") as "[ζBor ToζBig]"; [done| |].
     { iExists _, _. iFrame "ξVo ζPc". iApply persistent_time_receipt_mono; [|done]. lia. }
     iMod (bor_combine with "LFT ξBor ζBor") as "Bor"; [done|].
 
-    iExists -[(v.1, ζi); λ π, (π ζ, v.2)].
+    iExists -[(v, ζ); λ π, (read_proph ζ π, ξ)].
     iSplitR "Obs"; last first.
-    { iApply (proph_obs_impl with "Obs") => /= ? Imp.
-      destruct v. apply Imp. }
+    { iApply (proph_obs_impl with "Obs") => /= ? Imp. apply Imp. }
 
     iMod (bor_acc_atomic_cons with "LFT Bor") as
       "[[[ξBig ζBig] ToBor]|[#†κ' TolftN]]"; [done| |]; last first.
@@ -147,41 +140,38 @@ Section borrow.
       iMod ("ToζBig" with "†κ'") as (??) "(>ξVo & >#⧖ & ζPc)".
       iMod (uniq_strip_later with "ζVo ζPc") as (<-<-) "[ζVo ζPc]". iSplitL "ζVo".
       - iExists _, _. iFrame "⧖". iSplitR; [done|].
-        iSplitR; [by iApply lft_incl_trans|]. iExists _, ζi. iFrame "ζVo".
-        iSplitR; [done|]. by iApply bor_fake.
+        iSplitR; [by iApply lft_incl_trans|]. iExists _. iFrame "ζVo".
+        iSplitR; [done|]. iSplitR; [done|]. by iApply bor_fake.
       - iModIntro. iSplitL; [|done]. iExists _. iSplit; [done|]. iIntros "_!>".
         iExists _, _. iFrame "⧖". iSplitL "ζPc"; last first.
-        { iFrame "In". iExists _, _. by iFrame. }
-        iNext. iDestruct (proph_ctrl_eqz with "PROPH ζPc") as "Eqz".
+        { iFrame "In". iExists _. auto with iFrame.  }
+        iNext. iDestruct (proph_ctrl_eqz with "PROPH ζPc") as "Eqz"; [done|].
         iMod ("Eqz" $! _ _ q with "[] [//]") as "[Eqz _]".
         { by iPureIntro; split. }
         iApply proph_obs_impl; [| done ].
-        intros ??. destruct v => /=. by f_equal. }
+        intros ??. by f_equal. }
     iDestruct "ξBig" as (??) "(>#⧖ & ξPc & ↦ty)".
     iDestruct "ζBig" as (??) "(>ξVo & _ & ζPc)".
     iMod (uniq_strip_later with "ξVo ξPc") as (Eqv1 <-) "[ξVo ξPc]".
     iMod (uniq_strip_later with "ζVo ζPc") as (Eqv2 <-) "[ζVo ζPc]".
     rewrite const_inj in Eqv1. rewrite const_inj in Eqv2. simplify_eq.
-    iMod ("ToBor" $! (∃ v' d', ⧖(S d') ∗ .PC[ζ] (const v') d' ∗
+    iMod ("ToBor" $! (∃ v' d', ⧖(S d') ∗ .PC[γ'] ζ (const v') d' ∗
       l ↦∗: ty.(ty_own) v' d' tid)%I with "[ξVo ξPc] [ζPc ↦ty]") as "ζBor".
     { iIntros "!> (%&% & #? & ζPc & ↦ty)".
-      iMod (uniq_update with "ξVo ξPc") as "[ξVo ξPc]"; [solve_ndisj|].
-      iSplitL "↦ty ξPc"; iExists _, _; by iFrame. }
+      iMod (uniq_update with "ξVo ξPc") as "[ξVo ξPc]". auto with iFrame. }
     { iNext. iExists _, _. by iFrame. }
     iModIntro. iSplitL "ζVo ζBor"; [|iSplitL; [|done]].
     { iExists _, _. iSplit; [done|]. iFrame "⧖".
-      iSplitR; [by iApply lft_incl_trans|]. iExists _, _. by iFrame. }
+      iSplitR; [by iApply lft_incl_trans|]. by iFrame. }
     iExists _. iSplit; [done|]. iIntros "#†κ'". iMod ("ToξBor" with "†κ'") as "ξBor".
-    iMod ("ToζBig" with "†κ'") as (v' ?) "(>ξVo & >⧖' & ζPc)". iModIntro.
-    iExists (v', v.2), _. iFrame "⧖' In". iSplitL "ζPc".
-    - iNext. iDestruct (proph_ctrl_eqz with "PROPH ζPc") as "Eqz".
-      unfold proph_eqz.
+    iMod ("ToζBig" with "†κ'") as (v'' ?) "(>ξVo & >⧖' & ζPc)". iModIntro.
+    iExists (v'', ξ), _. iFrame "⧖' In". iSplitL "ζPc".
+    - iNext. iDestruct (proph_ctrl_eqz with "PROPH ζPc") as "Eqz"; [done|].
       iMod ("Eqz" $! _ _ q with "[] [//]") as "[Eqz _]".
       { by iPureIntro; split. }
       iApply proph_obs_impl; [| done ].
-      intros ??. destruct v eqn:Heq => /=. by f_equal.
-    - iExists _, _.
-      by iFrame.
+      intros ??. by f_equal.
+    - by iFrame.
   Qed.
 
   Lemma tctx_extract_hasty_reborrow {𝔄 𝔅l} (ty ty': type 𝔄) κ κ' (T: tctx 𝔅l) E L p :
@@ -204,39 +194,36 @@ Section borrow.
         (!p) (&uniq{κ} ty) (λ π post '-[(a, i)],
           ∀ i', @read_proph 𝔄 i' π = read_proph i π → post (a, i')).
   Proof.
-    iIntros (Alvκ ?? [v []]) "#LFT #TIME #PROPH #E $ L [p _] Obs".
+    iIntros (Alvκ ?? [[v ξ] []]) "#LFT #TIME #PROPH #E $ L [p _] Obs".
     iMod (Alvκ with "E L") as (q) "[κ ToL]"; [done|]. wp_apply (wp_hasty with "p").
     iIntros ([[]|] ??) "#⧖ [#? uniq]"=>//.
-    iDestruct "uniq" as (? ξi [? Eq]) "[ξVo Bor]". set ξ := PrVar _ ξi.
+    iDestruct "uniq" as (?? γ ?) "[ξVo Bor]".
     iMod (bor_acc_cons with "LFT Bor κ") as "[Body ToBor]"; [done|].
     iDestruct "Body" as (? d'') "(_ & ξPc & ↦own)". rewrite split_mt_ptr.
     case d'' as [|]; [iDestruct "↦own" as ">[]"|].
     iDestruct "↦own" as (?) "(>↦ & ↦ty & †)". iApply wp_fupd.
     iApply wp_cumulative_time_receipt; [done..|]. wp_read. iIntros "⧗1".
-    iDestruct (uniq_agree with "ξVo ξPc") as %[Eq' ->].
-    rewrite const_inj in Eq'; subst.
-    iMod (uniq_intro (const v.1) with "PROPH") as (ζi) "[ζVo ζPc]"; [done|].
+    iDestruct (uniq_agree with "ξVo ξPc") as %[<-%const_inj ->].
+    iMod (uniq_intro (const v) with "PROPH") as (ζ γ' ?) "[ζVo ζPc]"; [done|].
     iDestruct (uniq_proph_tok with "ζVo ζPc") as "(ζVo & ζ & ToζPc)".
-    rewrite proph_tok_singleton. set ζ := PrVar _ ζi.
+    rewrite proph_tok_singleton.
 
     iMod (uniq_preresolve with "PROPH ξVo ξPc ζ") as "(EqObs & ζ & ToξPc)";
-      [done|apply (proph_dep_read_proph ζ)|].
+      [done|done|apply (proph_dep_read_proph _ ζ)|].
     iCombine "EqObs Obs" as "Obs". iDestruct ("ToζPc" with "ζ") as "ζPc".
     iMod ("ToBor" with "[↦ ⧗1 † ToξPc] [↦ty ζPc]") as "[Bor κ]"; last first.
-    - iExists -[(v.1, ζi)]. iMod ("ToL" with "κ") as "$".
+    - iExists -[(v, ζ)]. iMod ("ToL" with "κ") as "$".
       rewrite right_id tctx_hasty_val'; [|done]. iModIntro. iSplitR "Obs".
-      + iExists _. iFrame "⧖". iFrame "#". iExists d'', _. iFrame "ζVo Bor".
+      + iExists _. iFrame "⧖". iFrame "#". iExists d''. iFrame "ζVo Bor".
         iPureIntro. split; by [lia|].
-      + iApply proph_obs_impl; [|done]=> ?[Eq' Imp].
-        destruct (v) as (x, y) eqn:? => /=.
-        apply Imp. by subst.
+      + iApply proph_obs_impl; [|done]=> ?[Eq' Imp]. by apply Imp.
     - iExists _, _. iNext. iFrame "↦ty ζPc".
       iApply persistent_time_receipt_mono; [|done]. lia.
     - iIntros "!> (%&%& >⧖' & ζPc &?)".
       iMod (cumulative_persistent_time_receipt with "TIME ⧗1 ⧖'") as "⧖'";
         [solve_ndisj|].
       iIntros "!>!>". iDestruct ("ToξPc" with "[ζPc]") as "ξPc".
-      { iApply (proph_ctrl_eqz with "PROPH ζPc"). }
+      { by iApply (proph_ctrl_eqz with "PROPH ζPc"). }
       iExists _, _. iFrame "⧖' ξPc". rewrite split_mt_ptr. iExists _. iFrame.
   Qed.
 
@@ -294,35 +281,31 @@ Section borrow.
     typed_instr_ty E L +[p ◁ &uniq{κ} (&uniq{κ'}ty)] (!p) (&uniq{κ} ty)
       (λ π post '-[((v, i), i')],
         ∀ j,
-          let (i'0, i'1) := @read_proph (𝔄 * proph_idₛ) i' π in
-          @read_proph 𝔄 i π = @read_proph 𝔄 i'1 π →
-          @read_proph 𝔄 j π = i'0 → post (v, j)).
+          let (i'0, i'1) := @read_proph (𝔄 * proph_varₛ) i' π in
+          read_proph i π = @read_proph 𝔄 i'1 π →
+          read_proph j π = i'0 → post (v, j)).
   Proof.
-    iIntros (Hκ tid ? [v []]) "/= #LFT #TIME #PROPH #HE $ HL [Hp _] Hproph".
+    iIntros (Hκ tid ? [[v ξ] []]) "/= #LFT #TIME #PROPH #HE $ HL [Hp _] Hproph".
     iMod (Hκ with "HE HL") as (q) "[Htok Hclose]"; first solve_ndisj.
     wp_apply (wp_hasty with "Hp").
     iIntros ([[]|] [|depth1]) "% #Hdepth1 [#Hκκ' H] //=";
-      iDestruct "H" as (d' ξi) "([% %vEqξ] & ξVo & Huniq)"; first lia.
-    move: vEqξ. set ξ := PrVar _ ξi=> vEqξ.
+      iDestruct "H" as (d' ? γ) "(%vEqξ & ξVo & Huniq)"; first lia.
     iAssert (κ ⊑ foldr meet static (ty_lfts ty))%I as "Hκ".
     { iApply lft_incl_trans; [done|]. iApply lft_intersect_incl_r. }
     iMod (bor_acc_cons with "LFT Huniq Htok") as "[big Hclose']"; [done|].
-    iMod (bi.later_exist_except_0 with "big") as (? depth2) "(>#Hdepth2' & ξPc & ↦uniq)".
+    iMod (bi.later_exist_except_0 with "big") as ([? ω] depth2) "(>#Hdepth2' & ξPc & ↦uniq)".
     rewrite split_mt_uniq_bor.
-    iDestruct "↦uniq" as "(#Hκ' & %&%& %ωi &>[% %ωEq]& >Hl & ωVo & Hbor)".
-    case depth2 as [|depth2]; [lia|]. set ω := PrVar _ ωi.
-    iMod (uniq_strip_later with "ξVo ξPc") as (Eq ->) "[ξVo ξPc]".
-    rewrite const_inj in Eq; rewrite -Eq in ωEq |- *. clear Eq.
-    iMod (uniq_update ξ with "ξVo ξPc") as "[ξVo ξPc]"; [done|].
+    iDestruct "↦uniq" as "(#Hκ' & %&%&>%& >Hl & %γ' & >% & ωVo & Hbor)".
+    case depth2 as [|depth2]; [lia|].
+    iMod (uniq_strip_later with "ξVo ξPc") as (->%const_inj ->) "[ξVo ξPc]".
+    iMod (uniq_update _ ξ with "ξVo ξPc") as "[ξVo ξPc]".
     iMod ("Hclose'" $! (∃l': loc, l ↦ #l' ∗
-      (∃ v' d', .VO[ω] (const v') d' ∗ .PC[ξ] (const (v', ωi)) (S d') ∗ ⧖ (S (S d'))) ∗
-      &{κ'}(∃ v' d', ⧖(S d') ∗ .PC[ω] (const v') d' ∗ l' ↦∗: ty.(ty_own) v' d' tid))%I
+      (∃ v' d', .VO[γ'] (const v') d' ∗ .PC[γ] ξ (const ((v', ω):(_*proph_varₛ)%ST)) (S d') ∗ ⧖ (S (S d'))) ∗
+      &{κ'}(∃ v' d', ⧖(S d') ∗ .PC[γ'] ω (const v') d' ∗ l' ↦∗: ty.(ty_own) v' d' tid))%I
       with "[] [Hbor Hl ωVo ξPc]") as "[Hbor Htok]".
     { iIntros "!> H !>!>". iDestruct "H" as (l') "(H↦ & (%&%& ωVo & ξPc & ⧖) & H)".
-      iExists _, (S d'). iFrame "⧖ ξPc". rewrite split_mt_uniq_bor. iFrame "Hκ'".
-      iExists _, d', ωi. iFrame "H↦". by iFrame. }
-    { iNext. iExists _. iFrame "Hl Hbor". iExists _, _. iFrame.
-      iApply (persistent_time_receipt_mono); [|done]. lia. }
+      iFrame "⧖ ξPc". rewrite split_mt_uniq_bor. iFrame "Hκ'". by iFrame. }
+    { iNext. iFrame "Hl Hbor". iFrame. iApply (persistent_time_receipt_mono); [|done]. lia. }
     iClear "Hdepth1 Hdepth2'". clear dependent p depth1 Hκ.
     iMod (bor_exists with "LFT Hbor") as (l') "Hbor"; [done|].
     iMod (bor_sep with "LFT Hbor") as "[H↦ Hbor]"; [done|].
@@ -339,39 +322,30 @@ Section borrow.
     iDestruct "VoPc" as (v' ?) "(Hvo & Hpc & ?)".
     iMod (bi.later_exist_except_0 with "Hown") as (w depth3') "(>#? & Hpcω & Hown)".
     iMod (uniq_strip_later with "ξVo Hpc") as (Eqv ->) "[ξVo ξPc]".
-    rewrite const_inj in Eqv. inversion Eqv as [Eqv'].
+    rewrite const_inj in Eqv. inversion Eqv. subst.
     iMod (uniq_strip_later with "Hvo Hpcω") as (Eqw <-) "[ωVo ωPc]".
-    rewrite const_inj in Eqw; rewrite -Eqw; clear Eqw. rewrite Eqv'.
-    iMod (uniq_intro (const (fst (fst v))) with "PROPH") as (ζi) "[ζVo ζPc]"; [done|].
-    set ζ := PrVar _ ζi.
+    rewrite const_inj in Eqw; rewrite -Eqw; clear Eqw.
+    iMod (uniq_intro (const v') with "PROPH") as (ζ γ'' ?) "[ζVo ζPc]"; [done|].
     iDestruct (uniq_proph_tok with "ζVo ζPc") as "(ζVo & ζ & ToζPc)".
     iDestruct (uniq_proph_tok with "ωVo ωPc") as "(ωVo & ω & ToωPc)".
-    iMod (uniq_preresolve ξ [ζ; ω] (λ π, (π ζ, ωi)) with "PROPH ξVo ξPc [$ζ $ω]")
-      as "(Hobs & (ζ & ω &_) & Heqz)"; [done| |done|].
+    iMod (uniq_preresolve γ ξ [ζ; ω] (λ π, (read_proph ζ π, ω):(_ * proph_varₛ)%ST) with "PROPH ξVo ξPc [$ζ $ω]")
+      as "(Hobs & (ζ & ω &_) & Heqz)"; [done|done| |done|].
     { apply (proph_dep_prod [_] [_]); [| done ]. apply proph_dep_read_proph. }
     iDestruct ("ToζPc" with "ζ") as "ζPc".
     iDestruct ("ToωPc" with "ω") as "ωPc".
-    iMod ("Hclose'" $! (∃v' d', ⧖ (S d') ∗ .PC[ζ] (const v') d' ∗
-      l' ↦∗: ty.(ty_own) v' d' tid)%I with "[Heqz ωVo ωPc Ht] [Hown ζPc]") as "[? Htok]".
+    iMod ("Hclose'" $! (∃v' d', ⧖ (S d') ∗ .PC[γ''] ζ (const v') d' ∗
+      l' ↦∗: ty.(ty_own) v' d' tid)%I with "[Heqz ωVo ωPc Ht] [$Hown $ζPc //]") as "[? Htok]".
     { iIntros "!> H".
-      iMod (bi.later_exist_except_0 with "H") as (? ?) "(>#Hd' & Hpc & Hinner)".
-      iMod (uniq_update with "ωVo ωPc") as "[ωVo ωPc]"; [solve_ndisj|].
-      iSplitR "Hinner ωPc".
-      - iExists _, _.
-        iMod (cumulative_persistent_time_receipt with "TIME Ht Hd'") as "$";
-          [solve_ndisj|].
-        iFrame. iApply "Heqz". iDestruct (proph_ctrl_eqz with "PROPH Hpc") as "Eqz".
-        iApply (proph_eqz_constr2 with "Eqz []"). iApply proph_eqz_refl.
-      - iExists _, _. by iFrame. }
-    { iExists _, _. subst. by iFrame. }
-    iExists -[(v.1.1 , ζi)]. rewrite right_id.
+      iMod (bi.later_exist_except_0 with "H") as (? ?) "(>#Hd' & Hpc & $)".
+      iMod (uniq_update with "ωVo ωPc") as "[$$]". iFrame "Hd'".
+      iMod (cumulative_persistent_time_receipt with "TIME Ht Hd'") as "$"; [solve_ndisj|].
+      iApply "Heqz". iDestruct (proph_ctrl_eqz with "PROPH Hpc") as "Eqz"; [done|].
+      iApply (proph_eqz_constr2 with "Eqz []"). iApply proph_eqz_refl. }
+    iExists -[(v' , ζ)]. rewrite right_id.
     iMod ("Hclose" with "Htok") as "$". iSplitR "Hproph Hobs".
-    - iExists _, _. iFrame "#". iSplitR; [done|]. iExists _, ζi. by iFrame.
+    - iExists _, _. iFrame "#". iSplitR; [done|]. by iFrame.
     - iCombine "Hproph Hobs" as "?". iApply proph_obs_impl; [|done]=>/= π.
-      move: vEqξ ωEq. case v=> [[??]?] /=. case (π ξ) eqn:Heq => ->? [Imp [Heqζ Heqω]] /=.
-      destruct (@read_proph (𝔄 * proph_idₛ) ξi π) eqn:Heq'.
-      rewrite Heqζ Heqω in Heq. rewrite /read_proph Heq pair_eq in Heq'.
-      destruct Heq' as [? Heqω']. apply Imp; [| done ]. by subst.
+      move=> [Imp Heqζ] /=. rewrite Heqζ in Imp. by auto.
   Qed.
 
   Lemma type_deref_uniq_uniq {𝔄 𝔅l ℭl 𝔇} κ κ' x p e (ty: type 𝔄)
@@ -383,9 +357,9 @@ Section borrow.
     typed_body E L C T (let: x := !p in e) (λ π, (trx π) ∘
       (λ post '(((v, i), i') -:: cl),
         ∀ j,
-          let (i'0, i'1) := @read_proph (𝔄 * proph_idₛ) i' π in
-          @read_proph 𝔄 i π = @read_proph 𝔄 i'1 π →
-          @read_proph 𝔄 j π = i'0 → tr π post ((v, j) -:: cl))%type).
+          let (i'0, i'1) := @read_proph (𝔄 * proph_varₛ) i' π in
+          read_proph i π = @read_proph 𝔄 i'1 π →
+          read_proph j π = i'0 → tr π post ((v, j) -:: cl))%type).
   Proof.
     iIntros. iApply typed_body_tctx_incl; [done|].
     by iApply type_let; [by eapply type_deref_uniq_uniq_instr|solve_typing| |done].
@@ -399,7 +373,7 @@ Section borrow.
     iIntros (Hκ tid ? [v []]) "#LFT #TIME #PROPH HE $ HL [Hp _] Hproph".
     iMod (Hκ with "HE HL") as (q) "[Htok Hclose]"; [done|].
     wp_apply (wp_hasty with "Hp"). iIntros ([[]|] [|[|depth]]) "% #Hdepth Hshr //".
-    iDestruct "Hshr" as (l' ξ) "(H↦ & Hdep & Hshr)".
+    iDestruct "Hshr" as (l') "(H↦ & Hdep & Hshr)".
     iMod (frac_bor_acc with "LFT H↦ Htok") as (q'') "[>H↦ Hclose']"; [done|].
     iApply wp_fupd. wp_read.
     iMod ("Hclose'" with "[H↦]") as "Htok"; [done|].

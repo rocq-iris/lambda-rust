@@ -51,7 +51,7 @@ Context `{!invGS Σ, !prophG Σ, !uniqG Σ} {𝔄}.
 
 Implicit Types (vπ: proph 𝔄).
 
-Global Instance val_obs_timeless 𝔄 γ vπ d : Timeless (.VO[γ] vπ d) := _.
+Global Instance val_obs_timelesss γ vπ d : Timeless (.VO[γ] vπ d) := _.
 
 Local Lemma own_uniq_agree γ q q' vπ d vπ' d' :
   own_uniq γ q vπ d -∗ own_uniq γ q' vπ' d' -∗ ⌜(q + q' ≤ 1)%Qp ∧ vπ = vπ' ∧ d = d'⌝.
