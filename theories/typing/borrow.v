@@ -184,7 +184,7 @@ Section borrow.
     - apply (tctx_incl_frame_r +[_] +[_;_]).
       eapply tctx_incl_trans; [by apply tctx_reborrow_uniq|].
       by apply subtype_tctx_incl, uniq_subtype, eqtype_symm.
-    - by move=>/= ?[[??]?].
+    - by move=>/= ??[[??]?].
     - intros ?????? [[??]?]. apply forall_proper. set_solver.
   Qed.
 
@@ -192,7 +192,7 @@ Section borrow.
     lctx_lft_alive E L κ →
     typed_instr_ty E L +[p ◁ &uniq{κ} (own_ptr n ty)]
         (!p) (&uniq{κ} ty) (λ π post '-[(a, i)],
-          ∀ i', @read_proph 𝔄 i' π = read_proph i π → post (a, i')).
+          ∀ i', @read_proph i' 𝔄 π = read_proph i π → post (a, i')).
   Proof.
     iIntros (Alvκ ?? [[v ξ] []]) "#LFT #TIME #PROPH #E $ L [p _] Obs".
     iMod (Alvκ with "E L") as (q) "[κ ToL]"; [done|]. wp_apply (wp_hasty with "p").
@@ -235,7 +235,7 @@ Section borrow.
     (∀v: val, typed_body E L C (v ◁ &uniq{κ} ty +:: T') (subst' x v e) tr) -∗
     typed_body E L C T (let: x := !p in e) (λ π, (trx π) ∘
       (λ post '((a, i) -:: cl),
-          (∀ i', @read_proph 𝔄 i' π = read_proph i π →
+          (∀ i', @read_proph i' 𝔄 π = read_proph i π →
              tr π post ((a, i') -:: cl))))%type.
   Proof.
     iIntros (? Extr ?) "?".
@@ -281,8 +281,8 @@ Section borrow.
     typed_instr_ty E L +[p ◁ &uniq{κ} (&uniq{κ'}ty)] (!p) (&uniq{κ} ty)
       (λ π post '-[((v, i), i')],
         ∀ j,
-          let (i'0, i'1) := @read_proph (𝔄 * proph_varₛ) i' π in
-          read_proph i π = @read_proph 𝔄 i'1 π →
+          let (i'0, i'1) := @read_proph i' (𝔄 * proph_varₛ) π in
+          read_proph i π = @read_proph i'1 𝔄 π →
           read_proph j π = i'0 → post (v, j)).
   Proof.
     iIntros (Hκ tid ? [[v ξ] []]) "/= #LFT #TIME #PROPH #HE $ HL [Hp _] Hproph".
@@ -357,8 +357,8 @@ Section borrow.
     typed_body E L C T (let: x := !p in e) (λ π, (trx π) ∘
       (λ post '(((v, i), i') -:: cl),
         ∀ j,
-          let (i'0, i'1) := @read_proph (𝔄 * proph_varₛ) i' π in
-          read_proph i π = @read_proph 𝔄 i'1 π →
+          let (i'0, i'1) := @read_proph i' (𝔄 * proph_varₛ) π in
+          read_proph i π = @read_proph i'1 𝔄 π →
           read_proph j π = i'0 → tr π post ((v, j) -:: cl))%type).
   Proof.
     iIntros. iApply typed_body_tctx_incl; [done|].
@@ -398,6 +398,4 @@ Section borrow.
   Qed.
 End borrow.
 
-Global Hint Resolve tctx_extract_hasty_borrow
-  tctx_extract_hasty_reborrow
-  | 10 : lrust_typing.
+Global Hint Resolve tctx_extract_hasty_borrow tctx_extract_hasty_reborrow | 10 : lrust_typing.

@@ -22,14 +22,14 @@ Section take_some_list.
           return: ["box'"]].
 
   Definition take_some_list_tr {𝔄} π
-      : predl_trans'_map [listₛ 𝔄 * proph_idₛ]%ST (𝔄 * proph_idₛ)%ST :=
+      : predl_trans'_map [listₛ 𝔄 * proph_varₛ]%ST (𝔄 * proph_varₛ)%ST :=
     λ tr post '-[(al, i)],
-      let al' := @read_proph (listₛ 𝔄) i π in
+      let al' := @read_proph i (listₛ 𝔄) π in
       match al, al' with
       | [], _ | _::_, [] => True
       | a :: al2, a' :: al2' =>
           (al2' = al2 → (∀ i', read_proph i' π = a' → post (a, i'))) ∧
-            (∀ i', @read_proph (listₛ 𝔄) i' π = al2' → tr (λ b, a' = a → post b) -[(al2, i')])
+            (∀ i', @read_proph i' (listₛ 𝔄) π = al2' → tr (λ b, a' = a → post b) -[(al2, i')])
       end.
 
   Global Instance take_some_list_tr_mono {𝔄} π : MonoTrans'Map (@take_some_list_tr 𝔄 π).

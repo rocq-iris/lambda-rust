@@ -26,8 +26,8 @@ Section split_uniq_list.
     typed_val (split_uniq_list ty)
       ((fn<α>(∅; &uniq{α} (list_ty ty)) → list_ty (&uniq{α} ty))
         (λ π post '-[(la, i)],
-          ∀ (la': list proph_id),
-            (∀ k, @read_proph (listₛ 𝔄) i π !! k = (λ i, read_proph i π) <$> (la' !! k)) →
+          ∀ (la': list proph_var),
+            (∀ k, @read_proph i (listₛ 𝔄) π !! k = (λ i, read_proph i π) <$> (la' !! k)) →
             length la' = length la → post (zip la la'))) tt.
   Proof.
     eapply type_fnrec; [apply _|]=>/= α ϝ ??[?[]]. simpl_subst. via_tr_impl.

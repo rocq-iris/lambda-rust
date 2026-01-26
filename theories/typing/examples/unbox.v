@@ -16,8 +16,8 @@ Section unbox.
       ((fn<α>(∅; &uniq{α} (box (int * int))) → &uniq{α} int)
         (λ π post '-[((a, b), i)],
           ∀ j,
-            let (a', b') := @read_proph (Zₛ * Zₛ) i π in
-            @read_proph Zₛ j π = a' → b' = b → post (a, j))) tt.
+            let (a', b') := @read_proph i (Zₛ * Zₛ) π in
+            @read_proph j Zₛ π = a' → b' = b → post (a, j))) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= ???[?[]]. simpl_fp_E. simpl_subst.
     via_tr_impl.

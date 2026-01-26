@@ -56,7 +56,7 @@ Section option.
     typed_val option_as_uniq
       ((fn<α>(∅; &uniq{α} (option_ty ty)) → option_ty (&uniq{α} ty))
         (λ π (post: pred' (optionₛ (_*_))) '-[a], match a with
-          | (Some a, i) => ∀ i', @read_proph (optionₛ 𝔄) i π = Some (read_proph i' π) → post (Some (a, i'))
+          | (Some a, i) => ∀ i', @read_proph i (optionₛ 𝔄) π = Some (read_proph i' π) → post (Some (a, i'))
           | (None, _) => post None
           end)) tt.
   Proof.

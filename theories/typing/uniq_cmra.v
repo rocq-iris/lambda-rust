@@ -17,7 +17,7 @@ Local Definition tok {𝔄} q (vπ: proph 𝔄) (d: nat) : uniqR :=
 
 Definition uniqΣ: gFunctors := #[GFunctor uniqR].
 Class uniqG Σ := UniqG { uniq_inG :: inG Σ uniqR }.
-Global Instance subG_uniqG Σ : subG uniqΣ Σ → uniqG Σ.
+Global Instance subG_uniasqG Σ : subG uniqΣ Σ → uniqG Σ.
 Proof. solve_inG. Qed.
 
 (** * Iris Propositions *)
@@ -122,7 +122,7 @@ Qed.
 Lemma uniq_resolve γ ξ vπ d (v: 𝔄) d' E : ↑prophN ⊆ E →
   pv_ty ξ =  𝔄 →
   proph_ctx -∗ .VO[γ] vπ d -∗ .PC[γ] ξ (const v) d' ={E}=∗
-    ⟨π, read_proph ξ π = vπ π⟩ ∗ (∀ d'', .PC[γ] ξ vπ d'').
+    ⟨π, read_proph ξ π = vπ π⟩ ∗ ∀ d'', .PC[γ] ξ vπ d''.
 Proof.
   iIntros (??) "PROPH Vo Pc". iDestruct (vo_pc with "Vo Pc") as (Eq <-) "[? ξ]". subst.
   iMod (proph_resolve _ _ (const v) _ 1 with "PROPH ξ []") as "[#? _]"; [ done.. |].
@@ -134,7 +134,7 @@ Lemma uniq_preresolve γ ξ ζl uπ q vπ d vπ'' d'' E :
   pv_ty ξ =  𝔄 →
   ↑prophN ⊆ E → uπ ./ ζl →
   proph_ctx -∗ .VO[γ] vπ d -∗ .PC[γ] ξ vπ'' d'' -∗ q:+[ζl] ={E}=∗
-    ⟨π, read_proph ξ π = uπ π⟩ ∗ q:+[ζl] ∗ (∀vπ' d', uπ :== vπ' -∗ .PC[γ] ξ vπ' d').
+    ⟨π, read_proph ξ π = uπ π⟩ ∗ q:+[ζl] ∗ ∀vπ' d', uπ :== vπ' -∗ .PC[γ] ξ vπ' d'.
 Proof.
   iIntros (???) "PROPH Vo Pc ζl". iDestruct (vo_pc with "Vo Pc") as (<-<-) "[? ξ]". subst.
   iMod (proph_resolve with "PROPH ξ ζl") as "[#Obs $]"; [done|done|].
@@ -146,5 +146,20 @@ Qed.
 Lemma proph_ctrl_eqz γ ξ vπ d : pv_ty ξ =  𝔄 →proph_ctx -∗ .PC[γ] ξ vπ d -∗ read_proph ξ :== vπ.
 Proof. iIntros (<-) "#? [[_ ?]|[_ ?]]"; by [iApply proph_eqz_token|]. Qed.
 End lemmas.
+
+Lemma uniq_split `{!invGS Σ, !prophG Σ, !uniqG Σ} {𝔄} n γ ξ (vπ: proph 𝔄) d (vπ': proph 𝔄) d' E :
+  ↑prophN ⊆ E →
+  proph_ctx -∗ .VO[γ] vπ d -∗ .PC[γ] ξ vπ' d' ={E}=∗
+  ([∗ list] i ↦ _ ∈ repeat () n, ∃ γ, .VO[γ] (get_proj i ∘ vπ) d ∗ .PC[γ] (Proj ξ i) (get_proj i ∘ vπ') d')
+  ∗ ∀ (vπ': proph 𝔄) d'', read_proph ξ :== vπ' -∗ .PC[γ] ξ vπ' d''.
+Proof.
+  iIntros (?) "#PROPH Vo Pc". iDestruct (vo_pc with "Vo Pc") as (<-<-) "[Vo2 ξ]".
+  iSplitR "Vo2"; last first.
+  { iIntros "!> %% Eqz". iRight.  by iFrame. }
+  iMod (proph_tok_split with "PROPH ξ") as "ξ"=>//. iApply big_sepL_fupd.
+  iApply (big_sepL_wand with "ξ"). iApply big_sepL_intro. iIntros "!> %k % _ ξ".
+  iMod (own_alloc (tok 1 (get_proj k ∘ vπ) d)) as (γ') "Vo2"; [done|].
+  iDestruct (vo_vo2 with "Vo2") as "[$ ?]". iLeft. by iFrame.
+Qed.
 
 Global Opaque val_obs proph_ctrl.

@@ -224,7 +224,7 @@ Section lemmas.
 
   Lemma tctx_incl_impl {𝔄bl 𝔅bl} (T: tctx 𝔄bl) (T': tctx 𝔅bl)
                        (tr tr': proph (predbl_trans 𝔄bl 𝔅bl)) E L :
-    tctx_incl E L T T' tr' → (∀post vl π, tr π post vl → tr' π post vl) →
+    tctx_incl E L T T' tr' → (∀π post vl, tr π post vl → tr' π post vl) →
     Proper ((≡) ==> (≡) ==> (≡)) tr →
     tctx_incl E L T T' tr.
   Proof.
@@ -235,7 +235,7 @@ Section lemmas.
   Qed.
 
   Lemma tctx_incl_ext {𝔄bl 𝔅bl} (T: tctx 𝔄bl) (T': tctx 𝔅bl) tr tr' E L :
-    tctx_incl E L T T' tr' → (∀post vl π, tr post vl π ↔ tr' post vl π) →
+    tctx_incl E L T T' tr' → (∀π post vl, tr π post vl ↔ tr' π post vl) →
     tctx_incl E L T T' tr.
   Proof.
     intros In Eq.

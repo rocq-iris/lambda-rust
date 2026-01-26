@@ -23,7 +23,7 @@ Section code.
     typed_val (projection_toggle ty)
       ((fn<α>(∅; &uniq{α} (ty * ty), bool_ty) → &uniq{α} ty)
         (λ π post '-[(p, i); b],
-          let p' := @read_proph (𝔄 * 𝔄) i π in
+          let p' := @read_proph i (𝔄 * 𝔄) π in
           if b then p'.2 = p.2 → (∀ i', read_proph i' π = p'.1 → post (p.1, i'))
                else p'.1 = p.1 → (∀ i', read_proph i' π = p'.2 → post (p.2, i')))) tt.
   Proof.

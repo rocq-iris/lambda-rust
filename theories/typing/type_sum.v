@@ -228,7 +228,7 @@ Section type_sum.
     lctx_lft_alive E L κ →
     tctx_incl E L (p ◁ &uniq{κ} (Σ! tyl) +:: T) (p +ₗ #1 ◁ &uniq{κ} (tyl +!! k) +:: T)
       (λ π post '((s, i) -:: bl), ∃a: (𝔄 :: 𝔄l) !!ₗ k, s = pinj k a ∧
-        ∀i', @read_proph (xsumₛ 𝔄 𝔄l) i π = pinj k (read_proph i' π) → post ((a, i') -:: bl)).
+        ∀i', @read_proph i (xsumₛ 𝔄 𝔄l) π = pinj k (read_proph i' π) → post ((a, i') -:: bl)).
   Proof.
     move=> Alv. split.
     { move=>/= ??????[[??]?]. do 3 f_equiv. (apply forall_proper => ?). set_solver. }
@@ -310,7 +310,7 @@ Section type_sum.
     typed_body E L C T (case: !p of el) (λ π, (trx π) ∘ (λ post '((s, i) -:: cl),
       let 'xinj k a := to_xsum s in match trl -!! k with
         | inl otr => otr π post ((s, i) -:: cl)
-        | inr itr => ∀i', @read_proph (xsumₛ 𝔄 𝔄l) i π = pinj k (read_proph i' π) → itr π post ((a, i') -:: cl)
+        | inr itr => ∀i', @read_proph i (xsumₛ 𝔄 𝔄l) π = pinj k (read_proph i' π) → itr π post ((a, i') -:: cl)
         end))%type.
   Proof.
     Opaque to_xsum.
@@ -338,7 +338,7 @@ Section type_sum.
       typed_body E L C (p +ₗ #1 ◁ &uniq{κ} ty +:: T') e tr) -∗
     typed_body E L C T (case: !p of el) (λ π, (trx π) ∘ (λ post '((s, i) -:: cl),
       let 'xinj k a := to_xsum s in
-      ∀ i', @read_proph (xsumₛ 𝔄 𝔄l) i π = pinj k (read_proph i' π)  → (trl -!! k) π post ((a, i') -:: cl)))%type.
+      ∀ i', @read_proph i (xsumₛ 𝔄 𝔄l) π = pinj k (read_proph i' π)  → (trl -!! k) π post ((a, i') -:: cl)))%type.
   Proof.
     iIntros (???) "el". iApply typed_body_tctx_incl; [done|]. via_tr_impl.
     { iApply (type_case_uniq _ (pbyidx (λ i, inr (trl -!! i))));
