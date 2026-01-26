@@ -30,7 +30,7 @@ Section borrow.
     iDestruct "p" as ([[]|][|]?) "[#⧖ own]"=>//.
     iDestruct "own" as "[(%& >↦ & ty) †]". iDestruct (Out with "L E") as "#Out".
     iDestruct (elctx_interp_ty_outlives_E with "Out") as "#?".
-    iMod (uniq_intro (const v) with "PROPH UNIQ") as (ξi) "[Vo Pc]"; [done|].
+    iMod (uniq_intro (const v) with "PROPH") as (ξi) "[Vo Pc]"; [done|].
     set ξ := PrVar _ ξi.
     iMod (bor_create ⊤ κ (∃v' d, ⧖(S d) ∗ .PC[ξ] (const v') d ∗
       _ ↦∗: ty.(ty_own) v' d _)%I with "LFT [↦ ty Pc]") as "[Bor Toty]"; [done| |].
@@ -128,7 +128,7 @@ Section borrow.
     set ξ := PrVar _ ξi.
     move: Le=> /succ_le[?[->?]].
     iMod (rebor with "LFT κ⊑κ' ξBor") as "[ξBor ToξBor]"; [done|].
-    iMod (uniq_intro (const v.1) with "PROPH UNIQ") as (ζi) "(ζVo & ζPc)"; [done|].
+    iMod (uniq_intro (const v.1) with "PROPH") as (ζi) "(ζVo & ζPc)"; [done|].
     set ζ := PrVar _ ζi.
 
     iMod (bor_create _ κ' (∃v' d', .VO[ξ] (const v') d' ∗ ⧖(S d') ∗ .PC[ζ] (const v') d')%I
@@ -215,12 +215,12 @@ Section borrow.
     iApply wp_cumulative_time_receipt; [done..|]. wp_read. iIntros "⧗1".
     iDestruct (uniq_agree with "ξVo ξPc") as %[Eq' ->].
     rewrite const_inj in Eq'; subst.
-    iMod (uniq_intro (const v.1) with "PROPH UNIQ") as (ζi) "[ζVo ζPc]"; [done|].
+    iMod (uniq_intro (const v.1) with "PROPH") as (ζi) "[ζVo ζPc]"; [done|].
     iDestruct (uniq_proph_tok with "ζVo ζPc") as "(ζVo & ζ & ToζPc)".
     rewrite proph_tok_singleton. set ζ := PrVar _ ζi.
 
     iMod (uniq_preresolve with "PROPH ξVo ξPc ζ") as "(EqObs & ζ & ToξPc)";
-      [done|apply (proph_dep_one ζ)|].
+      [done|apply (proph_dep_read_proph ζ)|].
     iCombine "EqObs Obs" as "Obs". iDestruct ("ToζPc" with "ζ") as "ζPc".
     iMod ("ToBor" with "[↦ ⧗1 † ToξPc] [↦ty ζPc]") as "[Bor κ]"; last first.
     - iExists -[(v.1, ζi)]. iMod ("ToL" with "κ") as "$".
@@ -342,13 +342,13 @@ Section borrow.
     rewrite const_inj in Eqv. inversion Eqv as [Eqv'].
     iMod (uniq_strip_later with "Hvo Hpcω") as (Eqw <-) "[ωVo ωPc]".
     rewrite const_inj in Eqw; rewrite -Eqw; clear Eqw. rewrite Eqv'.
-    iMod (uniq_intro (const (fst (fst v))) with "PROPH UNIQ") as (ζi) "[ζVo ζPc]"; [done|].
+    iMod (uniq_intro (const (fst (fst v))) with "PROPH") as (ζi) "[ζVo ζPc]"; [done|].
     set ζ := PrVar _ ζi.
     iDestruct (uniq_proph_tok with "ζVo ζPc") as "(ζVo & ζ & ToζPc)".
     iDestruct (uniq_proph_tok with "ωVo ωPc") as "(ωVo & ω & ToωPc)".
     iMod (uniq_preresolve ξ [ζ; ω] (λ π, (π ζ, ωi)) with "PROPH ξVo ξPc [$ζ $ω]")
       as "(Hobs & (ζ & ω &_) & Heqz)"; [done| |done|].
-    { apply (proph_dep_prod [_] [_]); [| done ]. apply proph_dep_one. }
+    { apply (proph_dep_prod [_] [_]); [| done ]. apply proph_dep_read_proph. }
     iDestruct ("ToζPc" with "ζ") as "ζPc".
     iDestruct ("ToωPc" with "ω") as "ωPc".
     iMod ("Hclose'" $! (∃v' d', ⧖ (S d') ∗ .PC[ζ] (const v') d' ∗

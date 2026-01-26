@@ -241,12 +241,12 @@ Section array_idx.
       iApply step_fupdN_intro; [ done |].
       iIntros "!>!>!>!>!>". iApply "Upd". }
     wp_op. iIntros "[↦tys ↦tys']".
-    iMod (uniq_intro (𝔄 := 𝔄) (const (vπ !!! i)) with "PROPH UNIQ") as (ζi) "[Vo' Pc']"; [done|].
+    iMod (uniq_intro (𝔄 := 𝔄) (const (vπ !!! i)) with "PROPH") as (ζi) "[Vo' Pc']"; [done|].
     set ζ := PrVar _ ζi.
     iDestruct (uniq_proph_tok with "Vo' Pc'") as "(Vo' & ζ & Pc')".
     iMod (uniq_preresolve ξ [ζ] ((λ πζ : pv_ty ζ, vinsert i πζ vπ) ∘ (λ π, π ζ))
            with "PROPH Vo Pc [$ζ //]") as "(Obs' & [ζl _] & ToPc)"; [ done | .. ].
-    { apply proph_dep_constr. apply proph_dep_one. }
+    { apply proph_dep_constr. apply proph_dep_read_proph. }
     iSpecialize ("Pc'" with "ζl").
     iCombine "Obs Obs'" as "#?". iClear "Obs".
     iMod ("ToBor" with "[↦tys ↦tys' ToPc] [↦ty Pc']") as "[Bor α]"; last first.

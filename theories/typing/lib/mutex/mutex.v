@@ -229,7 +229,7 @@ Section mutex.
     wp_write. iIntros "#⧖S". do 3 wp_seq.
     iMod (uniq_preresolve ξ [] (const (const True)) 1%Qp with "PROPH Vo Pc []")
       as "(Obs' &_& ToPc)"; [done..|]. iCombine "Obs' Obs" as "#Obs"=>/=.
-    iMod (uniq_intro (const a) with "PROPH UNIQ") as (ζj) "[Vo' Pc']"; [done|].
+    iMod (uniq_intro (const a) with "PROPH") as (ζj) "[Vo' Pc']"; [done|].
     set ζ := PrVar _ ζj.
     iMod ("ToBor" with "[↦b ToPc] [↦ty Pc']") as "[Bor α]"; last first.
     - rewrite cctx_interp_singleton. iMod ("ToL" with "α L") as "L".

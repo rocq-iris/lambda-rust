@@ -65,7 +65,7 @@ Section array_slice.
     { rewrite const_inj in Eq1. subst. by destruct v. }
     rewrite !heap_mapsto_vec_cons. iDestruct "↦r" as "(↦r & ↦r' &_)".
     wp_write. wp_op. wp_write. do 2 wp_seq.
-    iMod (uniq_intro_vec' v' with "PROPH UNIQ") as (ζil) "VoPcs"; [done|].
+    iMod (uniq_intro_vec' v' with "PROPH") as (ζil) "VoPcs"; [done|].
     iDestruct (uniq_tok_vec with "VoPcs") as "[ζl VoPcs]".
     set aζil := vzip _ _. set ζl := map _ aζil.
     set aπl' := vmap (λ aζi (π: proph_asn), π (PrVar 𝔄 aζi.2): 𝔄) aζil.

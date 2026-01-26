@@ -270,10 +270,10 @@ Section typing.
     iMod (proph_obs_sat with "PROPH Obs") as %[??]; [done|].
     iDestruct "mty" as "[[>-> _]|big]"=>//.
     iMod (bi.later_exist_except_0 with "big") as (a) "[>-> ty]"=>/=.
-    iMod (uniq_intro (const a) with "PROPH UNIQ") as (ζj) "[Vo' Pc']" ; [done|].
+    iMod (uniq_intro (const a) with "PROPH") as (ζj) "[Vo' Pc']" ; [done|].
     set ζ := PrVar _ ζj. iDestruct (uniq_proph_tok with "Vo' Pc'") as "(Vo' & ζ & Pc')".
     iMod (uniq_preresolve ξ [ζ] (λ π, Some (π ζ)) with "PROPH Vo Pc [$ζ //]")
-      as "(Obs' & [ζ _] & ToPc)"; [done|apply proph_dep_constr, proph_dep_one|].
+      as "(Obs' & [ζ _] & ToPc)"; [done|apply proph_dep_constr, proph_dep_read_proph|].
     iSpecialize ("Pc'" with "ζ"). iCombine "Obs' Obs" as "#?". iClear "Obs".
     iMod ("ToBor" with "[ToPc] [↦ ty Pc']") as "[Bor κ]"; last first.
     - iMod ("ToL" with "κ L") as "$". iModIntro.
@@ -318,10 +318,10 @@ Section typing.
     iMod (proph_obs_sat with "PROPH Obs") as %[? Hv]; [done|].
     iDestruct "uty" as "[[%Eq' _]|(%a &->& ty)]".
     { by rewrite Eq' in Hv. }
-    iMod (uniq_intro (const a) with "PROPH UNIQ") as (ζj) "[Vo' Pc']" ; [done|].
+    iMod (uniq_intro (const a) with "PROPH") as (ζj) "[Vo' Pc']" ; [done|].
     set ζ := PrVar _ ζj. iDestruct (uniq_proph_tok with "Vo' Pc'") as "(Vo' & ζ & Pc')".
     iMod (uniq_preresolve ξ [ζ] (λ π, Some (π ζ)) with "PROPH Vo Pc [$ζ //]")
-      as "(Obs' & [ζ _] & ToPc)"; [done|apply proph_dep_constr, proph_dep_one|].
+      as "(Obs' & [ζ _] & ToPc)"; [done|apply proph_dep_constr, proph_dep_read_proph|].
     iSpecialize ("Pc'" with "ζ"). iCombine "Obs' Obs" as "#?". iClear "Obs".
     iMod ("ToBor" with "[ToPc] [⧖' ↦' ty Pc']") as "[Bor α]"; last first.
     - iMod ("ToL" with "α L") as "L". rewrite cctx_interp_singleton.

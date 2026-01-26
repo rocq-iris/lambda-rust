@@ -118,36 +118,33 @@ Proof.
   { by apply cmra_update_exclusive. }
   iModIntro. iDestruct (vo_vo2 with "Vo2") as "[$?]". iLeft. iFrame.
 Qed.
-End lemmas.
 
-Section resolve.
-Context `{!invGS Σ, !prophG Σ, !uniqG Σ}.
-
-Lemma uniq_resolve γ ξ (vπ: pv_ty ξ) d (vπ': pv_ty ξ) d' E : ↑prophN ⊆ E →
-  proph_ctx -∗ .VO[γ] (const vπ) d -∗ .PC[γ] ξ (const vπ') d' ={E}=∗
-    ⟨π, read_proph ξ π = vπ⟩ ∗ (∀ d'', .PC[γ] ξ (const vπ) d'').
+Lemma uniq_resolve γ ξ vπ d (v: 𝔄) d' E : ↑prophN ⊆ E →
+  pv_ty ξ =  𝔄 →
+  proph_ctx -∗ .VO[γ] vπ d -∗ .PC[γ] ξ (const v) d' ={E}=∗
+    ⟨π, read_proph ξ π = vπ π⟩ ∗ (∀ d'', .PC[γ] ξ vπ d'').
 Proof.
-  iIntros (?) "PROPH Vo Pc". iDestruct (vo_pc with "Vo Pc") as (Eq <-) "[? ξ]".
-  rewrite const_inj in Eq. subst.
-  iMod (proph_resolve _ _ (const vπ') _ 1 with "PROPH ξ []") as "[#? _]"; [ done.. |].
-  iModIntro. iSplitR; [done|]. iIntros. iRight. iSplitL; [by iExists (const vπ'), d|].
+  iIntros (??) "PROPH Vo Pc". iDestruct (vo_pc with "Vo Pc") as (Eq <-) "[? ξ]". subst.
+  iMod (proph_resolve _ _ (const v) _ 1 with "PROPH ξ []") as "[#? _]"; [ done.. |].
+  iModIntro. iSplitR; [done|]. iIntros. iRight. iSplitL; [by iExists (const v), d|].
   by iApply proph_eqz_obs.
 Qed.
 
-Lemma uniq_preresolve γ ξ ζl (uπ: proph (pv_ty ξ)) q (vπ: proph (pv_ty ξ)) d (vπ'': proph (pv_ty ξ)) d'' E :
+Lemma uniq_preresolve γ ξ ζl uπ q vπ d vπ'' d'' E :
+  pv_ty ξ =  𝔄 →
   ↑prophN ⊆ E → uπ ./ ζl →
   proph_ctx -∗ .VO[γ] vπ d -∗ .PC[γ] ξ vπ'' d'' -∗ q:+[ζl] ={E}=∗
     ⟨π, read_proph ξ π = uπ π⟩ ∗ q:+[ζl] ∗ (∀vπ' d', uπ :== vπ' -∗ .PC[γ] ξ vπ' d').
 Proof.
-  iIntros (??) "PROPH Vo Pc ζl". iDestruct (vo_pc with "Vo Pc") as (<-<-) "[? ξ]".
+  iIntros (???) "PROPH Vo Pc ζl". iDestruct (vo_pc with "Vo Pc") as (<-<-) "[? ξ]". subst.
   iMod (proph_resolve with "PROPH ξ ζl") as "[#Obs $]"; [done|done|].
   iModIntro. iSplitR; [done|]. iIntros (??) "Eqz". iRight.
   iSplitR "Eqz"; [by iExists vπ, d|].
   by iDestruct (proph_eqz_modify with "Obs Eqz") as "?".
 Qed.
 
-Lemma proph_ctrl_eqz γ ξ (vπ: proph (pv_ty ξ)) d : proph_ctx -∗ .PC[γ] ξ vπ d -∗ (read_proph ξ) :== vπ.
-Proof. iIntros "#? [[_ ?]|[_ ?]]"; by [iApply proph_eqz_token|]. Qed.
-End resolve.
+Lemma proph_ctrl_eqz γ ξ vπ d : pv_ty ξ =  𝔄 →proph_ctx -∗ .PC[γ] ξ vπ d -∗ read_proph ξ :== vπ.
+Proof. iIntros (<-) "#? [[_ ?]|[_ ?]]"; by [iApply proph_eqz_token|]. Qed.
+End lemmas.
 
 Global Opaque val_obs proph_ctrl.

@@ -1,3 +1,4 @@
+Import EqNotations.
 From iris.proofmode Require Import proofmode.
 From lrust.lang Require Import memcpy.
 From lrust.typing Require Import int uninit uniq_bor shr_bor own sum.
@@ -24,7 +25,7 @@ Section type_sum.
         s = pinj i a ∧ post (Z.of_nat i -:: a -:: () -:: bl)).
   Proof.
     split. { move=>/= ??????[??]. by do 3 f_equiv. }
-    iIntros (??[??]?) "_ PROPH _ _ $ [p T] #Obs".
+    iIntros (??[??]?) "_ PROPH _ $ [p T] #Obs".
     iDestruct "p" as ([[]|][|]Ev) "[#⧖ own]"=>//.
 
     unfold ty_own, own_ptr at 1. unfold ty_own, xsum_ty at 1.
@@ -136,7 +137,7 @@ Section type_sum.
       (λ _ post '(s -:: bl), ∃a: (𝔄 :: 𝔄l) !!ₗ i, s = pinj i a ∧ post (a -:: bl)).
   Proof.
     split. { move=>/= ??????[??]. do 5 f_equiv. }
-    iIntros (??[??]?) "_ PROPH _ _ $ [p T] #Obs".
+    iIntros (??[??]?) "_ PROPH _ $ [p T] #Obs".
     iMod (proph_obs_sat with "PROPH Obs") as %[?[?[Eq _]]]; [done|]. iModIntro.
     iDestruct "p" as ([[]|][|]Ev) "[#⧖ sum]"=>//.
     iDestruct "sum" as (??->) "[_ ty]". apply pinj_inj in Eq. move: Eq=> [??].
@@ -231,30 +232,30 @@ Section type_sum.
   Proof.
     move=> Alv. split.
     { move=>/= ??????[[??]?]. do 3 f_equiv. (apply forall_proper => ?). set_solver. }
-    iIntros (??[v ?]?) "LFT #PROPH E L /=[p T] #Obs".
+    iIntros (??[[v ξ] ?]?) "LFT #PROPH E L /=[p T] #Obs".
     iDestruct "p" as ([[]|]? Ev) "(_&#?& uniq)"=>//.
-    iDestruct "uniq" as (? ξi [? Eq2]) "[Vo Bor]". set ξ := PrVar _ ξi.
+    iDestruct "uniq" as (??? Hty) "[Vo Bor]". simpl in Hty.
     iMod (Alv with "E L") as (?) "[κ ToL]"; [done|].
     iMod (bor_acc_cons with "LFT Bor κ") as "[big ToBor]" ; [done|].
     iMod (bi.later_exist_except_0 with "big") as (??) "(>#⧖ & Pc & big)".
     rewrite split_mt_sum. iMod (bi.later_exist_except_0 with "big") as (i') "big".
     iMod (bi.later_exist_except_0 with "big") as (w) "(>->& ↦ip &%& >↦ & ty)".
     iMod (uniq_strip_later with "Vo Pc") as (Eq1 <-) "[Vo Pc]".
-    have ->: v = (pinj i' w, ξi).
-    { rewrite const_inj in Eq1. rewrite -Eq1. subst. by destruct v. }
+    have ->: v = pinj i' w.
+    { rewrite const_inj in Eq1. by rewrite -Eq1. }
     iMod (proph_obs_sat with "PROPH Obs") as %[?[?[Eq _]]]; [done|].
     apply (pinj_inj i' k w x0) in Eq. move: Eq=> [? _]. subst.
-    iMod (uniq_intro (const w) with "PROPH UNIQ") as (ζi) "[Vo' Pc']"; [done|].
-    set ζ := PrVar _ ζi. iDestruct (uniq_proph_tok with "Vo' Pc'") as "(Vo' & ζ & Pc')".
-    iMod (uniq_preresolve ξ [ζ] (λ π, pinj k (π ζ)) with "PROPH Vo Pc [$ζ]")
-      as "(Obs' &[ζ _]& ToPc)"; [done|by apply proph_dep_constr, proph_dep_one|done|].
+    iMod (uniq_intro (const w) with "PROPH") as (ζ γ' ?) "[Vo' Pc']"; [done|].
+    iDestruct (uniq_proph_tok with "Vo' Pc'") as "(Vo' & ζ & Pc')".
+    iMod (uniq_preresolve γ ξ [ζ] (λ π, pinj k (read_proph ζ π): Σ!%ST _ _) with "PROPH Vo Pc [$ζ]")
+      as "(Obs' &[ζ _]& ToPc)"; [done|done|by apply proph_dep_constr, proph_dep_read_proph|done|].
     iCombine "Obs' Obs" as "#?". iClear "Obs". iSpecialize ("Pc'" with "ζ").
     iMod ("ToBor" with "[↦ip ToPc] [↦ ty Pc']") as "[Bor κ]"; last first.
     - iMod ("ToL" with "κ") as "$". iModIntro.
-      iExists ((w, ζi) -::_). iFrame "T". iSplitL.
+      iExists ((w, ζ) -::_). iFrame "T". iSplitL.
       { iExists _, _. iSplit; [by rewrite/= Ev|]. iFrame "⧖". iSplit.
         { iApply lft_incl_trans; [done|]. iApply ty_lfts_lookup_incl. }
-        iExists _, _. by iFrame. }
+        by iFrame. }
       iApply proph_obs_impl; [|done]=>/= ?[Eq[?[Eq' All]]]. apply (pinj_Inj k) in Eq'.
       subst. apply All. by rewrite /read_proph -Eq.
     - iNext. iExists _, _. iFrame "⧖ Pc'". iExists _. iFrame.
@@ -279,7 +280,7 @@ Section type_sum.
     move=> ->. iIntros (? Alv) "el". iApply typed_body_tctx_incl; [done|].
     iIntros (?[v ?]?) "#LFT TIME PROPH #E Na L C /=[p T] #?".
     wp_apply (wp_hasty with "p"). iIntros ([[]|]??) "_ [#In uniq]"=>//.
-    iDestruct "uniq" as (? ξi [??]) "[Vo Bor]". set ξ := PrVar _ ξi.
+    iDestruct "uniq" as (????) "[Vo Bor]".
     iMod (Alv with "E L") as (?) "[κ ToL]"; [done|].
     iMod (bor_acc with "LFT Bor κ") as "[big ToBor]"; [done|].
     iMod (bi.later_exist_except_0 with "big") as (??) "(#⧖ & Pc & big)".
@@ -294,7 +295,7 @@ Section type_sum.
       "LFT TIME PROPH E Na L C [-] []"); last first.
     { iApply proph_obs_impl; [|done]=>/= π. move: (equal_f Eq π)=>/=.
       case v=>/= ??->. by rewrite to_xsum_pinj. }
-    iFrame "T". iExists _, _. iSplit; [done|]. iFrame "⧖ In". iExists _, _. by iFrame.
+    iFrame "T". iExists _, _. iSplit; [done|]. iFrame "⧖ In". iExists _. by iFrame.
     Transparent length to_xsum.
   Qed.
 

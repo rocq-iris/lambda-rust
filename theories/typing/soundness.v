@@ -42,8 +42,7 @@ Section type_soundness.
     apply: lrust_adequacy=>?. iIntros "#TIME".
     iMod lft_init as (?) "#LFT". done.
     iMod na_alloc as (tid) "Htl".
-    iMod proph_init as (?) "#PROPH". done.
-    iMod uniq_init as (?) "#UNIQ". done. set (Htype := TypeG _ _ _ _ _ _ _).
+    iMod proph_init as (?) "#PROPH". done. set (Htype := TypeG _ _ _ _ _ _ _).
     wp_bind (of_val main). iApply (wp_wand with "[Htl]").
     iApply (Hmain Htype [] [] tid (λ _ '-[v], main_transformer (const True) -[]) -[]
       with "LFT TIME PROPH [] Htl [] [$]").

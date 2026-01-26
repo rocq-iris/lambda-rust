@@ -98,7 +98,7 @@ Section product_split.
       (λ _ post '-[(a, b)], post -[a; b]).
   Proof.
     split; [by intros ?????? [[??][]]|].
-    iIntros (??[ab[]]?) "_ _ _ _ $ [p _] Obs".
+    iIntros (??[ab[]]?) "_ _ _ $ [p _] Obs".
     iDestruct "p" as ([[]|][|]Ev) "[#? own]"=>//.
     iDestruct "own" as "[(% & >↦ & (%&%&>->& ty & ty')) †]".
     rewrite heap_mapsto_vec_app -freeable_sz_split.
@@ -119,7 +119,7 @@ Section product_split.
       [eapply tctx_incl_trans; [apply tctx_of_shift_loc_0|]
       |by intros; apply (iff_refl _)].
     split; [by intros ?????? [?[?[]]]|].
-    iIntros (??(?&?&[])?) "_ _ _ _ $ (p & p' &_) Obs".
+    iIntros (??(?&?&[])?) "_ _ _ $ (p & p' &_) Obs".
     iDestruct "p" as ([[]|][|]Ev) "[⧖ own]"=>//.
     iDestruct "p'" as ([[]|][|]Ev') "[⧖' own']"=>//.
     move: Ev'. rewrite/= Ev. move=> [=<-]. iCombine "⧖ ⧖'" as "?".
@@ -156,7 +156,7 @@ Section product_split.
       (λ _ post '-[(a, b)], post -[a; b]).
   Proof.
     split; [by intros ?????? [[??][]]|].
-    iIntros (??[ab[]]?) "_ _ _ _ $ [p _] Obs !>".
+    iIntros (??[ab[]]?) "_ _ _ $ [p _] Obs !>".
     iDestruct "p" as ([[]|][|]Ev) "[#? own]"=>//. iDestruct "own" as "[ty ty']".
     iExists -[fst ab; snd ab]. iSplitR "Obs"; last first.
     { iApply proph_obs_eq; [|done]=>/= ?. by case ab. }
@@ -181,38 +181,35 @@ Section product_split.
       (λ π post '-[((a, b), i)],
         (* TODO [VL]: Avoir Proj i 1 plutôt ? *)
         (* Ainsi, on aurait "Proj i n" équivalent à "∀ π, read_proph n π = Πₙ read_proph i π" *)
-        let ia := Proj i 1 in let ib := Proj i 2 in
+        let ia := Proj i 0 in let ib := Proj i 1 in
          (read_proph ia π, read_proph ib π) = @read_proph (𝔄 * 𝔅) i π →
            post -[(a, ia); (b, ib)]).
   Proof.
     intros Alv. split.
     { intros ?????? [[[??]][]]. set_solver. }
-    iIntros (??[v[]]?) "#LFT #PROPH E L [p _] Obs".
-    set a: 𝔄 := v.1.1. set b: 𝔅 := v.1.2.
+    iIntros (??[[v ξ][]]?) "#LFT #PROPH E L [p _] Obs".
+    set a: 𝔄 := v.1. set b: 𝔅 := v.2.
     iMod (Alv with "E L") as (?) "[κ ToL]"; [done|].
     iDestruct "p" as ([[]|]? Ev) "[_ [#In uniq]]"=>//.
-    iDestruct "uniq" as (? ξi [? Eq]) "[ξVo ξBor]".
-    move: Eq. (set ξ := PrVar _ ξi)=> Eq.
+    iDestruct "uniq" as (????) "[ξVo ξBor]".
     iMod (bor_acc_cons with "LFT ξBor κ") as "[(%&% & >#⧖ & ξPc & ↦ty) ToBor]"; [done|].
     iMod (uniq_strip_later with "ξVo ξPc") as (Eq' <-) "[ξVo ξPc]".
     rewrite const_inj in Eq'; rewrite -Eq'; clear Eq'.
-    iMod (uniq_intro (const a) with "PROPH UNIQ") as (ζi) "[ζVo ζPc]"; [done|].
-    iMod (uniq_intro (const b) with "PROPH UNIQ") as (ζ'i) "[ζ'Vo ζ'Pc]"; [done|].
-    set ζ := PrVar _ ζi. set ζ' := PrVar _ ζ'i.
+    iMod (uniq_intro (const a) with "PROPH") as (ζ γ' ?) "[ζVo ζPc]"; [done|].
+    iMod (uniq_intro (const b) with "PROPH") as (ζ' γ'' ?) "[ζ'Vo ζ'Pc]"; [done|]. subst.
     iDestruct (uniq_proph_tok with "ζVo ζPc") as "(ζVo & ζ & ζPc)".
     iDestruct (uniq_proph_tok with "ζ'Vo ζ'Pc") as "(ζ'Vo & ζ' & ζ'Pc)".
-    iMod (uniq_preresolve ξ [ζ; ζ'] (λ π, (π ζ, π ζ')) with
-      "PROPH ξVo ξPc [$ζ $ζ']") as "(Obs' & (ζ & ζ' &_) & ToξPc)"; [done| |done|].
-    { apply (proph_dep_prod [_] [_]); apply proph_dep_one. }
+    iMod (uniq_preresolve γ ξ [ζ; ζ'] (λ π, (read_proph ζ π, read_proph ζ' π):(_ * _)%ST) with
+      "PROPH ξVo ξPc [$ζ $ζ']") as "(Obs' & (ζ & ζ' &_) & ToξPc)"; [done|done| |done|].
+    { apply (proph_dep_prod [_] [_]); apply proph_dep_read_proph. }
     iCombine "Obs Obs'" as "#Obs".
     iSpecialize ("ζPc" with "ζ"). iSpecialize ("ζ'Pc" with "ζ'").
     iMod ("ToBor" with "[ToξPc] [↦ty ζPc ζ'Pc]") as "[Bor κ]"; last first.
     - iMod ("ToL" with "κ") as "$".
       iMod (bor_sep with "LFT Bor") as "[Bor Bor']"; [done|]. iModIntro.
-      iExists -[(a, ζi); (b, ζ'i)]. iSplitL; last first.
+      iExists -[(a, ζ); (b, ζ')]. iSplitL; last first.
       { iApply proph_obs_impl; [|done]=>/= ?. move: Eq.
-        rewrite/= /a /b. case v. case => /= ??.
-        intros ? -> [Imp Eq'].
+        rewrite/= /a /b. case v => /= ??? [Imp Eq'].
         by apply Imp; rewrite /read_proph Eq'. }
       rewrite lft_intersect_list_app.
       iSplitL "ζVo Bor"; [|iSplit; [|done]]; iExists _, _; iFrame "⧖";

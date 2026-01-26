@@ -253,7 +253,7 @@ Section mutexguard.
     iApply (wp_persistent_time_receipt with "TIME ⧖"); [done|].
     rewrite -heap_mapsto_vec_singleton freeable_sz_full.
     iApply (wp_delete with "[$↦g $†g]"); [done|]. iIntros "!>_ #⧖S". do 3 wp_seq.
-    iMod (uniq_intro (const a) with "PROPH UNIQ") as (ζj) "[Vo' Pc']"; [done|].
+    iMod (uniq_intro (const a) with "PROPH") as (ζj) "[Vo' Pc']"; [done|].
     set ζ := PrVar _ ζj. iMod ("ToBor" with "[] [Pc' ↦ ty]") as "[Bor κ']"; last first.
     - iMod ("Toα" with "κ'") as "α". iMod ("ToL" with "α L") as "L".
       rewrite cctx_interp_singleton.

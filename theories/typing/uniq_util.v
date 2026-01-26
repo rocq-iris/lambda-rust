@@ -6,16 +6,18 @@ Implicit Type (𝔄 𝔅: syn_type).
 Section uniq_util.
   Context `{!typeG Σ}.
 
-  Definition uniq_body {𝔄} γ ξ (ty: type 𝔄) (v: 𝔄) (d: nat) (κ: lft) (tid: thread_id) (l: loc) : iProp Σ :=
-    .VO[γ] (const v) d ∗
-    &{κ} (∃v' d', ⧖(S d') ∗ .PC[γ] ξ (const v') d' ∗ l ↦∗: ty.(ty_own) v' d' tid).
+  Definition uniq_body {𝔄} (ty: type 𝔄) (v: 𝔄) ξ (d: nat) (κ: lft) (tid: thread_id) (l: loc) : iProp Σ :=
+    ∃ γ, ⌜𝔄 = pv_ty ξ⌝ ∗ .VO[γ] (const v) d ∗
+         &{κ} (∃v' d', ⧖(S d') ∗ .PC[γ] ξ (const v') d' ∗ l ↦∗: ty.(ty_own) v' d' tid).
 
-  Lemma ty_share_uniq_body 𝔄 γ ξ (ty: type 𝔄) v d κ tid l κ' q E :
+  Lemma ty_share_uniq_body 𝔄 ξ (ty: type 𝔄) v d κ tid l κ' q E :
     ↑lftN ⊆ E → lft_ctx -∗ κ' ⊑ κ -∗ κ' ⊑ ty_lft ty -∗
-    &{κ'} (uniq_body γ ξ ty v d κ tid l) -∗ q.[κ'] ={E}=∗ |={E}▷=>^(S d) |={E}=>
+    &{κ'} (uniq_body ty v ξ d κ tid l) -∗ q.[κ'] ={E}=∗ |={E}▷=>^(S d) |={E}=>
       &{κ'} 1:[ξ] ∗ ty.(ty_shr) v d κ' tid l ∗ q.[κ'].
   Proof.
     iIntros (?) "#LFT #In #In' Bor κ'".
+    iMod (bor_exists with "LFT Bor") as (γ) "Bor"; [done|].
+    iMod (bor_sep with "LFT Bor") as "[_ Bor]"; [done|].
     iMod (bor_sep with "LFT Bor") as "[BorVo Bor]"; [done|].
     iMod (bor_unnest with "LFT Bor") as "Bor"; [done|]. iIntros "!>!>!>".
     iMod (bor_shorten with "[] Bor") as "Bor".
@@ -34,13 +36,13 @@ Section uniq_util.
     rewrite const_inj in Eq; subst. by iIntros "!> >$".
   Qed.
 
-  Lemma resolve_uniq_body γ ξ (ty: type (pv_ty ξ)) v d κ tid l E L q F :
+  Lemma resolve_uniq_body {𝔄} ξ (ty: type 𝔄) v d κ tid l E L q F :
     lctx_lft_alive E L κ → ↑lftN ∪ ↑prophN ⊆ F →
     lft_ctx -∗ proph_ctx -∗ κ ⊑ ty_lft ty -∗ elctx_interp E -∗ llctx_interp L q -∗
-    uniq_body γ ξ ty v d κ tid l ={F}=∗ |={F}▷=>^(S d) |={F}=>
+    uniq_body ty v ξ d κ tid l ={F}=∗ |={F}▷=>^(S d) |={F}=>
       ⟨π, read_proph ξ π = v⟩ ∗ llctx_interp L q.
   Proof.
-    iIntros (Alv ?) "#LFT PROPH In E L [Vo Bor] /=".
+    iIntros (Alv ?) "#LFT PROPH In E L (% & % & Vo & Bor) /=".
     iMod (Alv with "E L") as (?) "[[κ κ₊] ToL]"; [solve_ndisj|].
     iMod (bor_acc with "LFT Bor κ") as "[(%&%& ⧖ & Pc &%& ↦ & ty) ToBor]"; [solve_ndisj|].
     iIntros "!>!>!>". iDestruct (uniq_agree with "Vo Pc") as %[Eq <-].
@@ -52,11 +54,11 @@ Section uniq_util.
     iApply "ToL". by iFrame.
   Qed.
 
-  Lemma incl_uniq_body 𝔄 γ ξ (ty ty': type 𝔄) v d κ κ' tid l :
+  Lemma incl_uniq_body 𝔄 ξ (ty ty': type 𝔄) v d κ κ' tid l :
     κ' ⊑ κ -∗ □ (∀v d tid vl, ty.(ty_own) v d tid vl ↔ ty'.(ty_own) v d tid vl) -∗
-    uniq_body γ ξ ty v d κ tid l -∗ uniq_body γ ξ ty' v d κ' tid l.
+    uniq_body ty v ξ d κ tid l -∗ uniq_body ty' v ξ d κ' tid l.
   Proof.
-    iIntros "#InLft #EqOwn [$ Pc]". iApply (bor_shorten with "InLft").
+    iIntros "#InLft #EqOwn (% & $ & $ & Pc)". iApply (bor_shorten with "InLft").
     iApply bor_iff; [|done]. iIntros "!>!>".
     iSplit; iDestruct 1 as (v' d'') "(⧖ & Pc &%vl & ↦ & ?)"; iExists v', d'';
     iFrame "⧖ Pc"; iExists vl; iFrame "↦"; by iApply "EqOwn".

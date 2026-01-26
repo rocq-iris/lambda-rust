@@ -81,6 +81,13 @@ Definition read_proph {𝔄} ξ: proph 𝔄 :=
   | _ => inhabitant
   end.
 
+Global Instance read_proph_proper {𝔄} ξ:
+  Proper ((≡) ==> (=)) (@read_proph 𝔄 ξ).
+Proof.
+  intros π1 π2 Hπ. unfold read_proph. destruct decide=>//. subst. simpl.
+  by induction ξ as [|ξ IH n]; [apply Hπ|rewrite /= IH].
+Qed.
+
 Inductive proph_var_independent: proph_var → proph_var → Prop :=
 | proph_var_independent_Ident 𝔄 i 𝔄' i': (𝔄, i) ≠ (𝔄', i') →
   proph_var_independent (Ident 𝔄 i) (Ident 𝔄' i')
@@ -143,8 +150,8 @@ Notation "vπ ./ ξl" := (proph_dep vπ ξl) (at level 70, format "vπ  ./  ξl"
 
 (** ** Lemmas *)
 
-Lemma proph_dep_get ξ : get ξ ./ [ξ].
-Proof. move=> ?? Eqv. apply Eqv. constructor. Qed.
+Lemma proph_dep_read_proph 𝔄 ξ : read_proph (𝔄:=𝔄) ξ ./ [ξ].
+Proof. move=> ?? Eqv. unfold read_proph. destruct decide as [<-|]=>//=. apply Eqv. constructor. Qed.
 
 Lemma proph_dep_constr {A B} (f: A → B) vπ ξl : vπ ./ ξl → f ∘ vπ ./ ξl.
 Proof. move=> Dep ?? /Dep ?. by apply (f_equal f). Qed.

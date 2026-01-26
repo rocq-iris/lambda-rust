@@ -248,7 +248,7 @@ Section cell.
       "[(%&%& >#⧖' & Pc &%& >↦' & ty) ToBor]"; [done|].
     iMod (uniq_strip_later with "Vo Pc") as (Eq <-) "[Vo Pc]".
     rewrite const_inj in Eq. subst.
-    iMod (uniq_intro (const (Φ: predₛ 𝔄)) with "PROPH UNIQ") as
+    iMod (uniq_intro (const (Φ: predₛ 𝔄)) with "PROPH") as
       (ζj) "[Vo' Pc']"; [done|]. set ζ := PrVar _ ζj.
     iMod ("ToBor" with "[Vo Pc] [↦' ty Pc']") as "[Bor α]"; last first.
     - iMod ("ToL" with "α L") as "L". rewrite cctx_interp_singleton. do 2 wp_seq.
@@ -289,7 +289,7 @@ Section cell.
     iMod (uniq_preresolve ξ [] (const Ψ) 1%Qp with "PROPH Vo Pc []")
       as "(#Obs' &_& ToPc)"; [done..|]. iCombine "Obs' Obs" as "#Obs''".
     iMod (proph_obs_sat with "PROPH Obs''") as (?) "[% %Imp]"; [ done |].
-    iMod (uniq_intro (const a) with "PROPH UNIQ") as (ζj) "[Vo' Pc']"; [done|].
+    iMod (uniq_intro (const a) with "PROPH") as (ζj) "[Vo' Pc']"; [done|].
     set ζ := PrVar _ ζj.
     iMod ("ToBor" with "[ToPc] [↦' ty Pc']") as "[Bor α]"; last first.
     - iMod ("ToL" with "α L") as "L". rewrite cctx_interp_singleton. do 2 wp_seq.
