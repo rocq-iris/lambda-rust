@@ -135,7 +135,7 @@ Section spawn.
       iApply type_delete; [solve_extract|done..|].
       iApply (type_let' +[_ ◁ join_handle _] (λ r, +[r ◁ box retty])
         (λ _ post '-[Φ], ∀a: 𝔄, Φ a → post -[a])).
-      { iIntros (??[?[]]) "_ _ _ _ _ $$ /=[j _] Obs". rewrite tctx_hasty_val.
+      { iIntros (??[?[]]) "_ _ _ _ $$ /=[j _] Obs". rewrite tctx_hasty_val.
         iDestruct "j" as (?) "[_ join]". case j as [[|j|]|]=>//.
         iApply (join_spec with "join"). iNext.
         iIntros (?) "fut". iDestruct ("fut" $! _) as (??) "(% & ? & ?)".

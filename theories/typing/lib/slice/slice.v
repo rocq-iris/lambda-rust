@@ -54,10 +54,10 @@ Section slice.
 
   Lemma split_mt_uniq_slice {A} P Ψ Φ l' q :
     (l' ↦∗{q}: (λ vl, P ∗
-      ∃(l: loc) (n d': nat) (aξil: A n),
-        ⌜vl = [ #l; #n] ∧ Ψ n aξil d'⌝ ∗ Φ l n d' aξil)) ⊣⊢
-    P ∗ ∃(l: loc) (n d': nat) aξil,
-      ⌜Ψ n aξil d'⌝ ∗ l' ↦{q} #l ∗ (l' +ₗ 1) ↦{q} #n ∗ Φ l n d' aξil.
+      ∃(l: loc) (n d': nat) (aξl: A n),
+        ⌜vl = [ #l; #n] ∧ Ψ n aξl d'⌝ ∗ Φ l n d' aξl)) ⊣⊢
+    P ∗ ∃(l: loc) (n d': nat) aξl,
+      ⌜Ψ n aξl d'⌝ ∗ l' ↦{q} #l ∗ (l' +ₗ 1) ↦{q} #n ∗ Φ l n d' aξl.
   Proof.
     iSplit.
     - iIntros "(%& ↦ &$&%&%&%&%&[->%]& Φ)". iExists _, _, _, _. iSplit; [done|].
@@ -72,9 +72,9 @@ Section slice.
     ty_size := 2;  ty_lfts := κ :: ty.(ty_lfts);  ty_E := ty.(ty_E) ++ ty_outlives_E ty κ;
 
     ty_own v d tid vl := κ ⊑ ty_lft ty ∗
-      ∃(l: loc) (n d': nat) (aξil: vec (𝔄 * proph_var) n),
-        ⌜vl = [ #l; #n] ∧ v = aξil ∧ (S d' ≤ d)%nat⌝ ∗
-        [∗ list] i ↦ aξi ∈ aξil, uniq_body ty aξi.1 aξi.2 d' κ tid (l +ₗ[ty] i);
+      ∃(l: loc) (n d': nat) (aξl: vec (𝔄 * proph_var) n),
+        ⌜vl = [ #l; #n] ∧ v = aξl ∧ (S d' ≤ d)%nat⌝ ∗
+        [∗ list] i ↦ aξ ∈ aξl, uniq_body ty aξ.1 aξ.2 d' κ tid (l +ₗ[ty] i);
 
     ty_shr v d κ' tid l' := [S(d') := d]
       ∃(l: loc) (n: nat) (al: vec 𝔄 n) ξl,
@@ -98,7 +98,7 @@ Section slice.
     iIntros (????? d) "*% #LFT #In Bor κ'". rewrite split_mt_uniq_slice.
     iMod (bor_sep with "LFT Bor") as "[_ Bor]"; [done|].
     do 3 (iMod (bor_exists with "LFT Bor") as (?) "Bor"; [done|]).
-    iMod (bor_exists_tok with "LFT Bor κ'") as (aξil) "[Bor κ']"; [done|].
+    iMod (bor_exists_tok with "LFT Bor κ'") as (aξl) "[Bor κ']"; [done|].
     iMod (bor_sep_persistent with "LFT Bor κ'") as "(>[->%] & Bor & κ')"; [done|].
     rewrite assoc. iMod (bor_sep with "LFT Bor") as "[Bor↦ Bor]"; [done|].
     iMod (bor_fracture (λ q, _ ↦{q} _ ∗ _ ↦{q} _)%I with "LFT Bor↦") as "Bor↦"; [done|].
@@ -113,7 +113,7 @@ Section slice.
     { iClear "#". iNext. iStopProof. do 3 f_equiv; [|done].
       iApply ty_shr_depth_mono. lia. }
     iPureIntro. Set Printing Coercions.
-    by elim aξil; [ done |] => /= ???->.
+    by elim aξl; [ done |] => /= ???->.
   Qed.
 
   Global Instance uniq_slice_ne {𝔄} κ : NonExpansive (@uniq_slice 𝔄 κ).

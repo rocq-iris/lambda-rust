@@ -72,7 +72,7 @@ Section slice_split.
     iDestruct "s" as ([|]) "[#⧖ box]"=>//. case s as [[|s|]|]=>//=.
     iDestruct "bi" as ([|]) "[_ boxi]"=>//=. case bi as [[|bi|]|]=>//.
     rewrite split_mt_uniq_slice. iDestruct "box" as "[(#In &%&%&%& big) †s]".
-    iMod (bi.later_exist_except_0 with "big") as (aξil) "(>[->%] & >↦s & ↦s' & uniqs)".
+    iMod (bi.later_exist_except_0 with "big") as (aξl) "(>[->%] & >↦s & ↦s' & uniqs)".
     wp_read. wp_let. wp_op. wp_read. wp_let. rewrite !freeable_sz_full.
     wp_apply (wp_delete [_;_] with "[↦s ↦s' $†s]"); [done|..].
     { rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton. iFrame. }
@@ -98,7 +98,7 @@ Section slice_split.
       setoid_rewrite <-Nat.mul_add_distr_r. iFrame.
     - iApply proph_obs_impl; [|done]=>/= ? [?[/Nat2Z.inj<-[_ +]]].
       rewrite Eqi. clear. move: ifin=> ifin ?. eapply eq_ind; [done|]. clear.
-      induction aξil; inv_fin ifin; [done|]=>/= ifin.
-      by move: (IHaξil ifin)=> [=->->].
+      induction aξl; inv_fin ifin; [done|]=>/= ifin.
+      by move: (IHaξl ifin)=> [=->->].
   Qed.
 End slice_split.

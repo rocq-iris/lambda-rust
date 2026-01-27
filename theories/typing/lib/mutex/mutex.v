@@ -181,7 +181,7 @@ Section mutex.
         (λ _ post '-[Φ], ∀a: 𝔄, Φ a → post a)) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= _ ??[m[]]. simpl_subst.
-    iIntros (?[?[]]?) "_ _ _ _ _ Na L C /=[m _] #?". rewrite tctx_hasty_val.
+    iIntros (?[?[]]?) "_ _ _ _ Na L C /=[m _] #?". rewrite tctx_hasty_val.
     iDestruct "m" as ([|]) "[_ box]"=>//. case m as [[|m|]|]=>//=.
     rewrite split_mt_mutex. iDestruct "box" as "[↦mtx †m]".
     wp_apply wp_new; [lia|done|]. rewrite Nat2Z.id. iIntros (?) "[†x ↦x]".
@@ -211,34 +211,30 @@ Section mutex.
     typed_val mutex_get_uniq
       ((fn<α>(∅; &uniq{α} (mutex ty)) → &uniq{α} ty)
         (λ π post '-[(Φ, i)], ∀ (a: 𝔄) i', Φ a →
-           @read_proph (predₛ 𝔄) i π = const True → post (a, i'))) tt.
+           @read_proph i (predₛ 𝔄) π = const True → post (a, i'))) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[m[]]. simpl_subst.
-    iIntros (?[v[]]?) "LFT TIME #PROPH E Na L C /=[m _] Obs".
+    iIntros (?[[v ξ][]]?) "LFT TIME #PROPH E Na L C /=[m _] Obs".
     rewrite tctx_hasty_val. iDestruct "m" as ([|]) "[_ box]"=>//.
     case m as [[|m|]|]=>//=. rewrite split_mt_uniq_bor.
-    iDestruct "box" as "[(#In &%&%& %ξi &>[% %Eq1]& ↦ & Vo & Bor) †m]".
-    move: Eq. set ξ := PrVar _ ξi=> Eq. wp_read. setoid_rewrite split_mt_mutex.
+    iDestruct "box" as "[(#In & %&%&>%& >↦ &%&>%& >Vo & Bor) †m]".
+    wp_read. setoid_rewrite split_mt_mutex.
     iMod (lctx_lft_alive_tok α with "E L") as (?) "(α & L & ToL)"; [solve_typing..|].
     iMod (bor_acc_cons with "LFT Bor α") as "[big ToBor]"; [done|]. wp_let.
     iDestruct "big" as (??) "(_& Pc &%&%a& % & ↦b &%& #⧖ & ↦ty)".
-    iDestruct (uniq_agree with "Vo Pc") as %[Eq2 _].
-    rewrite const_inj in Eq2; subst.
-    wp_op. wp_bind (_ <- _)%E.
+    iDestruct (uniq_agree with "Vo Pc") as %[<-%const_inj _]. wp_op. wp_bind (_ <- _)%E.
     iApply (wp_persistent_time_receipt with "TIME ⧖"); [done|].
     wp_write. iIntros "#⧖S". do 3 wp_seq.
-    iMod (uniq_preresolve ξ [] (const (const True)) 1%Qp with "PROPH Vo Pc []")
+    iMod (uniq_preresolve (𝔄 := predₛ _) γ ξ [] (const (const True)) 1%Qp with "PROPH Vo Pc []")
       as "(Obs' &_& ToPc)"; [done..|]. iCombine "Obs' Obs" as "#Obs"=>/=.
-    iMod (uniq_intro (const a) with "PROPH") as (ζj) "[Vo' Pc']"; [done|].
-    set ζ := PrVar _ ζj.
+    iMod (uniq_intro (const a) with "PROPH") as (ζ γ' ?) "[Vo' Pc']"; [done|].
     iMod ("ToBor" with "[↦b ToPc] [↦ty Pc']") as "[Bor α]"; last first.
     - rewrite cctx_interp_singleton. iMod ("ToL" with "α L") as "L".
-      iApply ("C" $! [# #_] -[(a, ζj)] with "Na L [-] []"); last first.
-      { iApply proph_obs_impl; [|done]=>/= π.
-        case v eqn:Heq =>/= [[? Imp]]. by apply Imp. }
+      iApply ("C" $! [# #_] -[(a, ζ)] with "Na L [-] []"); last first.
+      { iApply proph_obs_impl; [|done]=>/= π. intros [? Imp]. by apply Imp. }
       rewrite/= right_id (tctx_hasty_val #_). iExists _. iFrame "⧖S".
       rewrite/= freeable_sz_full. iFrame "†m". iNext. rewrite split_mt_uniq_bor.
-      iFrame "In". iExists _, _, _. by iFrame.
+      iFrame "In". by iFrame.
     - iNext. iExists _, _. by iFrame.
     - iIntros "!> big !>!>". iDestruct "big" as (??) "(⧖' &_& $)". iFrame "⧖ ⧖' ↦b".
       iApply "ToPc". iApply proph_eqz_refl.

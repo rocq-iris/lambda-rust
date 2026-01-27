@@ -909,8 +909,8 @@ Proof.
   rewrite !split_mt_uniq_bor.
   iDestruct "box" as "[[#In mut] †ba]".
   iDestruct "box'" as "[[_ mut'] †bb]".
-  iDestruct "mut" as (l d ξi) "(>[% %Eq] & >↦ba & Vo & Bor)".
-  iDestruct "mut'" as (l' d' ξi') "(>[% %Eq'] & >↦bb & Vo' & Bor')".
+  iDestruct "mut" as (l d ξ) "(>[% %Eq] & >↦ba & Vo & Bor)".
+  iDestruct "mut'" as (l' d' ξ') "(>[% %Eq'] & >↦bb & Vo' & Bor')".
   (* let: "a" := !"ba" in let: "b" := !"bb" in *)
   wp_read. wp_let. wp_read. wp_let.
   (* delete [ #1; "ba"];; delete [ #1; "bb"];; *)
@@ -948,12 +948,12 @@ Proof.
     iApply type_jump; [solve_typing|solve_extract|solve_typing].
   - iSplitL "Vo Bor"; [|iSplitL; [|done]].
     + rewrite (tctx_hasty_val #l). iExists (S d').
-      iFrame "⧖' In". iExists d', ξi.
+      iFrame "⧖' In". iExists d', ξ.
       move: Eq. rewrite (proof_irrel (prval_to_inh (fst ∘ pπ))
         (prval_to_inh (fst ∘ qπ)))=> ?.
       by iFrame.
     + rewrite (tctx_hasty_val #l'). iExists (S d).
-      iFrame "⧖ In". iExists d, ξi'.
+      iFrame "⧖ In". iExists d, ξ'.
       move: Eq'. rewrite (proof_irrel (prval_to_inh (fst ∘ pπ'))
         (prval_to_inh (fst ∘ qπ')))=> ?.
       by iFrame.
@@ -1034,18 +1034,18 @@ You can further simplify the Iris propositions by `rewrite !split_mt_uniq_bor`.
 Now `"box"` and `"box'"` are as follows.
 ```
 "box" : ▷ (α ⊑ ty_lft ty
-           ∗ (∃ (l: loc) (d: nat) (ξi: positive), ...))
+           ∗ (∃ (l: loc) (d: nat) (ξ: positive), ...))
         ∗ freeable_sz 1 1 bl
 "box'" : ▷ (α ⊑ ty_lft ty
-            ∗ (∃ (l': loc) (d': nat) (ξi': positive), ...))
+            ∗ (∃ (l': loc) (d': nat) (ξ': positive), ...))
          ∗ freeable_sz 1 1 bl'
 ```
 You destruct `"box"` by `iDestruct "box" as "[[#In mut] †ba]"`.
 Similarly, you do `iDestruct "box'" as "[[_ mut'] †bb]"`.
 You destruct `"mut"` by
-`iDestruct "mut" as (l d ξi) "(>[% %Eq] & >↦ba & Vo & Bor)"`.
+`iDestruct "mut" as (l d ξ) "(>[% %Eq] & >↦ba & Vo & Bor)"`.
 Similarly, you do
-`iDestruct "mut'" as (l' d' ξi') "(>[% %Eq'] & >↦bb & Vo' & Bor')"`.
+`iDestruct "mut'" as (l' d' ξ') "(>[% %Eq'] & >↦bb & Vo' & Bor')"`.
 
 #### **Execute the preliminary code**
 
@@ -1053,11 +1053,11 @@ Now the premises are as follows:
 ```
 ...
 "↦ba" : bl ↦ #l
-"Vo" : ▷ .VO[PrVar (𝔄 ↾ prval_to_inh (fst ∘ pπ)) ξi] (fst ∘ pπ) d
+"Vo" : ▷ .VO[PrVar (𝔄 ↾ prval_to_inh (fst ∘ pπ)) ξ] (fst ∘ pπ) d
 "Bor" : ▷ &{α} ...
 "†ba" : freeable_sz 1 1 bl
 "↦bb" : bl' ↦ #l'
-"Vo'" : ▷ .VO[PrVar (𝔄 ↾ prval_to_inh (fst ∘ pπ')) ξi'] (fst ∘ pπ') d'
+"Vo'" : ▷ .VO[PrVar (𝔄 ↾ prval_to_inh (fst ∘ pπ')) ξ'] (fst ∘ pπ') d'
 "Bor'" : ▷ &{α} ...
 "†bb" : freeable_sz 1 1 bl'
 ```
@@ -1081,13 +1081,13 @@ Similarly you do `wp_apply (wp_delete with "[$↦bb $†bb]"); [done|]` and
 
 Now the goal is as follows.
 ```
-"Vo" : .VO[PrVar (𝔄 ↾ ...) ξi] (fst ∘ pπ) d
+"Vo" : .VO[PrVar (𝔄 ↾ ...) ξ] (fst ∘ pπ) d
 "Bor" : &{α} (∃ (vπ: proph (𝔄 ↾ ...)) (dx: nat),
-          ⧖(S dx) ∗ .PC[PrVar (𝔄 ↾ ...) ξi] vπ dx ∗
+          ⧖(S dx) ∗ .PC[PrVar (𝔄 ↾ ...) ξ] vπ dx ∗
           l ↦∗: ty_own ty vπ dx tid)
-"Vo'" : .VO[PrVar (𝔄 ↾ ...) ξi'] (fst ∘ pπ') d'
+"Vo'" : .VO[PrVar (𝔄 ↾ ...) ξ'] (fst ∘ pπ') d'
 "Bor'" : &{α} (∃ (vπ': proph (𝔄 ↾ ...)) (dx': nat),
-          ⧖(S dx') ∗ .PC[PrVar (𝔄 ↾ ...) ξi'] vπ' dx' ∗
+          ⧖(S dx') ∗ .PC[PrVar (𝔄 ↾ ...) ξ'] vπ' dx' ∗
           l' ↦∗: ty_own ty vπ’ dx' tid)
 --------------------------------------∗
 WP #☠;; lib.swap.swap [#l; #l'; #(ty_size ty)] ;;
@@ -1126,23 +1126,23 @@ You can do `wp_seq` here to execute `#☠;;` and remove the later modality on
 Now you get the following:
 ```
 "big" : ∃ (vπ: proph (𝔄 ↾ ...)) (dx: nat),
-          ⧖(S dx) ∗ .PC[PrVar (𝔄 ↾ ...) ξi] vπ dx ∗
+          ⧖(S dx) ∗ .PC[PrVar (𝔄 ↾ ...) ξ] vπ dx ∗
           l ↦∗: ty_own ty vπ dx tid
 "ToBor" : ▷ (∃ (vπ: proph (𝔄 ↾ ...)) (dx: nat),
-               ⧖(S dx) ∗ .PC[PrVar (𝔄 ↾ ...) ξi] vπ dx ∗
+               ⧖(S dx) ∗ .PC[PrVar (𝔄 ↾ ...) ξ] vπ dx ∗
                l ↦∗: ty_own ty vπ dx tid)
           ={⊤}=∗ &{α} (∃ (vπ: proph (𝔄 ↾ ...)) (dx: nat),
-                   ⧖(S dx) ∗ .PC[PrVar (𝔄 ↾ ...) ξi] vπ dx ∗
+                   ⧖(S dx) ∗ .PC[PrVar (𝔄 ↾ ...) ξ] vπ dx ∗
                    l ↦∗: ty_own ty vπ dx tid) ∗
                  (q / 2).[α]
 "big'" : ∃ (vπ': proph (𝔄 ↾ ...)) (dx': nat),
-           ⧖(S dx') ∗ .PC[PrVar (𝔄 ↾ ...) ξi'] vπ' dx' ∗
+           ⧖(S dx') ∗ .PC[PrVar (𝔄 ↾ ...) ξ'] vπ' dx' ∗
            l' ↦∗: ty_own ty vπ’ dx' tid
 "ToBor'" : ▷ (∃ (vπ': proph (𝔄 ↾ ...)) (dx': nat),
-                ⧖(S dx') ∗ .PC[PrVar (𝔄 ↾ ...) ξi'] vπ' dx' ∗
+                ⧖(S dx') ∗ .PC[PrVar (𝔄 ↾ ...) ξ'] vπ' dx' ∗
                 l' ↦∗: ty_own ty vπ’ dx' tid)
            ={⊤}=∗ &{α} (∃ (vπ': proph (𝔄 ↾ ...)) (dx': nat),
-                    ⧖(S dx') ∗ .PC[PrVar (𝔄 ↾ ...) ξi'] vπ' dx' ∗
+                    ⧖(S dx') ∗ .PC[PrVar (𝔄 ↾ ...) ξ'] vπ' dx' ∗
                     l' ↦∗: ty_own ty vπ’ dx' tid) ∗
                   (q / 2).[α]
 ```
@@ -1162,12 +1162,12 @@ Similarly, you do
 
 Now the goal is as follows.
 ```
-"Pc" : .PC[PrVar (𝔄 ↾ prval_to_inh (fst ∘ pπ)) ξi]
+"Pc" : .PC[PrVar (𝔄 ↾ prval_to_inh (fst ∘ pπ)) ξ]
          (fst ∘ pπ) d
 "↦" : l ↦∗ vl
 "ty" : ty_own ty (fst ∘ pπ) d tid vl
 "ToBor" : ...
-"Pc'" : .PC[PrVar (𝔄 ↾ prval_to_inh (fst ∘ pπ')) ξi']
+"Pc'" : .PC[PrVar (𝔄 ↾ prval_to_inh (fst ∘ pπ')) ξ']
           (fst ∘ pπ') d'
 "↦'" : l' ↦∗ vl'
 "ty'" : ty_own ty (fst ∘ pπ') d' tid vl'
@@ -1210,15 +1210,15 @@ Now you can close `ToL` to retrieve `L` by
 
 The goal is as follows now:
 ```
-"Vo" : .VO[PrVar (𝔄 ↾ prval_to_inh (fst ∘ pπ)) ξi] (fst ∘ pπ') d'
-"Vo'" : .VO[PrVar (𝔄 ↾ prval_to_inh (fst ∘ pπ')) ξi'] (fst ∘ pπ) d
+"Vo" : .VO[PrVar (𝔄 ↾ prval_to_inh (fst ∘ pπ)) ξ] (fst ∘ pπ') d'
+"Vo'" : .VO[PrVar (𝔄 ↾ prval_to_inh (fst ∘ pπ')) ξ'] (fst ∘ pπ) d
 "Bor" : &{α} (∃ (vπ': proph (𝔄 ↾ prval_to_inh (fst ∘ pπ))) (dx': nat),
           ⧖(S dx') ∗
-          .PC[PrVar (𝔄 ↾ prval_to_inh (fst ∘ pπ)) ξi] vπ' dx' ∗
+          .PC[PrVar (𝔄 ↾ prval_to_inh (fst ∘ pπ)) ξ] vπ' dx' ∗
           l ↦∗: ty_own ty vπ' dx' tid)
 "Bor'" : &{α} (∃ (vπ: proph (𝔄 ↾ prval_to_inh (fst ∘ pπ'))) (dx: nat),
            ⧖(S dx) ∗
-           .PC[PrVar (𝔄 ↾ prval_to_inh (fst ∘ pπ')) ξi'] vπ dx ∗
+           .PC[PrVar (𝔄 ↾ prval_to_inh (fst ∘ pπ')) ξ'] vπ dx ∗
            l' ↦∗: ty_own ty vπ dx)
 "L" : llctx_interp [ϝ ⊑ₗ []] 1
 --------------------------------------∗
@@ -1272,10 +1272,10 @@ The goal is as follows.
 "⧖" : ⧖(S d)
 "⧖'" : ⧖(S d')
 --------------------------------------□
-"Vo" : .VO[PrVar (𝔄 ↾ prval_to_inh (fst ∘ pπ)) ξi] (fst ∘ pπ') d'
+"Vo" : .VO[PrVar (𝔄 ↾ prval_to_inh (fst ∘ pπ)) ξ] (fst ∘ pπ') d'
 "Bor" : &{α} (∃ (vπ': proph (𝔄 ↾ prval_to_inh (fst ∘ pπ))) (dx': nat),
           ⧖(S dx') ∗
-          .PC[PrVar (𝔄 ↾ prval_to_inh (fst ∘ pπ)) ξi] vπ' dx' ∗
+          .PC[PrVar (𝔄 ↾ prval_to_inh (fst ∘ pπ)) ξ] vπ' dx' ∗
           l ↦∗: ty_own ty vπ' dx' tid)
 --------------------------------------∗
 tctx_elt_interp tid (#l ◁ &uniq{α} ty) qπ
@@ -1285,14 +1285,14 @@ the main goal turns into:
 ```
 ⧖(S d') ∗ ty_own (&uniq{α} ty) qπ (S d') tid [#l]
 ```
-After `iFrame "⧖' In"` and `iExists d', ξi`, the main goal is:
+After `iFrame "⧖' In"` and `iExists d', ξ`, the main goal is:
 ```
 ⌜(S d' <= S d') ∧
-  snd ∘ qπ = (λ π, π (PrVar (𝔄 ↾ prval_to_inh (fst ∘ qπ)) ξi))⌝ ∗
-.VO[PrVar (𝔄 ↾ prval_to_inh (fst ∘ qπ)) ξi] (fst ∘ qπ) d' ∗
+  snd ∘ qπ = (λ π, π (PrVar (𝔄 ↾ prval_to_inh (fst ∘ qπ)) ξ))⌝ ∗
+.VO[PrVar (𝔄 ↾ prval_to_inh (fst ∘ qπ)) ξ] (fst ∘ qπ) d' ∗
 &{α} (∃ (vπ': proph (𝔄 ↾ prval_to_inh (fst ∘ pπ))) (dx': nat),
   ⧖(S dx') ∗
-  .PC[PrVar (𝔄 ↾ prval_to_inh (fst ∘ pπ)) ξi] vπ' dx' ∗
+  .PC[PrVar (𝔄 ↾ prval_to_inh (fst ∘ pπ)) ξ] vπ' dx' ∗
   l ↦∗: ty_own ty vπ' dx' tid)
 ```
 You can end the proof by rewriting

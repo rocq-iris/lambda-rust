@@ -53,12 +53,12 @@ Section slice_basic.
     - move=> > EqSz EqLft */=. f_equiv.
       + apply equiv_dist. iDestruct EqLft as "#[??]".
         iSplit; iIntros "#In"; (iApply lft_incl_trans; [iApply "In"|done]).
-      + rewrite EqSz /uniq_body. do 23 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
+      + rewrite EqSz /uniq_body. do 26 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
     - move=> > EqSz */=. rewrite EqSz. do 17 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
   Qed.
 
   Global Instance uniq_slice_send {𝔄} κ (ty: type 𝔄) : Send ty → Send (uniq_slice κ ty).
-  Proof. move=> >/=. rewrite /uniq_body. by do 24 f_equiv. Qed.
+  Proof. move=> >/=. rewrite /uniq_body. by do 27 f_equiv. Qed.
 
   Global Instance uniq_slice_sync {𝔄} κ (ty: type 𝔄) : Sync ty → Sync (uniq_slice κ ty).
   Proof. move=> >/=. by do 17 (f_equiv || move=>?). Qed.
@@ -68,12 +68,11 @@ Section slice_basic.
     resolve E L (uniq_slice κ ty)
       (λ pl π, lforall (λ '(a, i), read_proph i π = a) pl).
   Proof.
-    iIntros "%* LFT PROPH E L (In &%&%&%& %aξil &(->&->&%)& uniqs)".
+    iIntros "%* LFT PROPH E L (In &%&%&%& %aξl &(->&->&%)& uniqs)".
     iMod (resolve_big_sepL_uniq_body with "LFT PROPH In E L uniqs") as "Upd"; [done..|].
     iApply step_fupdN_nmono; [done|]. iApply (step_fupdN_wand with "Upd").
     iIntros "!> >[? $]". iApply proph_obs_impl; [|done]=>/= ?.
-    elim aξil; [done|]. move=> [v ?]/=?? IH [??].
-    by split; [| by apply IH ].
+    elim aξl; [done|]. move=> [v ?]/=?? IH [??]. by split; [| by apply IH ].
   Qed.
 
   Lemma uniq_slice_subtype {𝔄} κ κ' (ty ty': type 𝔄) E L :

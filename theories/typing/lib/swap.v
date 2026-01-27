@@ -26,8 +26,8 @@ Section swap.
     rewrite !tctx_hasty_val.
     iDestruct "ba" as ([|]) "[_ box]"=>//. iDestruct "bb" as ([|]) "[_ box']"=>//.
     case ba as [[]|]=>//. case bb as [[]|]=>//=. rewrite !split_mt_uniq_bor.
-    iDestruct "box" as "[[#In (%a &%&%&>[% %Eq]& >↦ba & Vo & Bor)] †ba]".
-    iDestruct "box'" as "[[_ (%b &%&%&>[% %Eq']& >↦bb & Vo' & Bor')] †bb]".
+    iDestruct "box" as "[(#In & %a &%&>%& >↦ba &%&>%& >Vo & Bor) †ba]".
+    iDestruct "box'" as "[(_ & %b &%&>%& >↦bb &%&>%& >Vo' & Bor') †bb]".
     do 2 (wp_read; wp_let). rewrite -!heap_mapsto_vec_singleton !freeable_sz_full.
     wp_apply (wp_delete with "[$↦ba $†ba]"); [done|]. iIntros "_". wp_seq.
     wp_apply (wp_delete with "[$↦bb $†bb]"); [done|]. iIntros "_".
@@ -42,8 +42,8 @@ Section swap.
     rewrite const_inj in Eq1. rewrite const_inj in Eq2. subst.
     iDestruct (ty_size_eq with "ty") as %?. iDestruct (ty_size_eq with "ty'") as %?.
     wp_apply (wp_swap with "[$↦ $↦']"); [lia..|]. iIntros "[↦ ↦']". wp_seq.
-    iMod (uniq_update with "Vo Pc") as "[Vo Pc]"; [done|].
-    iMod (uniq_update with "Vo' Pc'") as "[Vo' Pc']"; [done|].
+    iMod (uniq_update with "Vo Pc") as "[Vo Pc]".
+    iMod (uniq_update with "Vo' Pc'") as "[Vo' Pc']".
     iMod ("ToBor" with "[Pc ↦ ty']") as "[Bor α]".
     { iNext. iExists _, _. iFrame "⧖' Pc". iExists _. iFrame. }
     iMod ("ToBor'" with "[Pc' ↦' ty]") as "[Bor' α₊]".
@@ -55,12 +55,8 @@ Section swap.
     - iApply type_new; [done|]. intro_subst.
       iApply type_jump; [solve_typing|solve_extract|solve_typing].
     - iSplitL "Vo Bor"; [|iSplitL; [|done]].
-      + rewrite (tctx_hasty_val #_). iExists _. iFrame "⧖' In".
-        iExists _, _. iFrame.
-        by iPureIntro.
-      + rewrite (tctx_hasty_val #_). iExists _. iFrame "⧖ In".
-        iExists _, _. iFrame.
-        by iPureIntro.
+      + rewrite (tctx_hasty_val #_). iExists _. iFrame "⧖' In". iFrame. by iPureIntro.
+      + rewrite (tctx_hasty_val #_). iExists _. iFrame "⧖ In". iFrame. by iPureIntro.
     - iApply proph_obs_impl; [|done]=>/= ?. by case v, v'.
   Qed.
 End swap.
