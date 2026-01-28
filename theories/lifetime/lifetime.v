@@ -50,8 +50,8 @@ Qed.
 Lemma lft_tok_dead_subj q κ :
   q.[κ] -∗ <subj> [† κ] -∗ False.
 Proof.
-  iStartProof (iProp _). iIntros "%idx ?" (V) "-> H†".
-  iDestruct "H†" as (?) "H†".
+  iStartProof (iProp _). iIntros "% ?" (V) "-> H†".
+  iDestruct "H†" as (idx) "H†".
   iApply (lft_tok_dead $! (V ⊔ idx) with "[$] [$]").
 Qed.
 
