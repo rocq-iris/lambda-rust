@@ -37,9 +37,8 @@ Section swap.
     iMod (bor_acc with "LFT Bor' α₊") as "[big' ToBor']"; [done|]. wp_seq.
     iDestruct "big" as (??) "(#⧖ & Pc &%& ↦ & ty)".
     iDestruct "big'" as (??) "(#⧖' & Pc' &%& ↦' & ty')".
-    iDestruct (uniq_agree with "Vo Pc") as %[Eq1 <-].
-    iDestruct (uniq_agree with "Vo' Pc'") as %[Eq2 <-].
-    rewrite const_inj in Eq1. rewrite const_inj in Eq2. subst.
+    iDestruct (uniq_agree with "Vo Pc") as %[<-%const_inj <-].
+    iDestruct (uniq_agree with "Vo' Pc'") as %[<-%const_inj <-].
     iDestruct (ty_size_eq with "ty") as %?. iDestruct (ty_size_eq with "ty'") as %?.
     wp_apply (wp_swap with "[$↦ $↦']"); [lia..|]. iIntros "[↦ ↦']". wp_seq.
     iMod (uniq_update with "Vo Pc") as "[Vo Pc]".

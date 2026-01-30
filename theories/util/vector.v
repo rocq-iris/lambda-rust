@@ -220,3 +220,15 @@ Proof.
   move: xl zl Φ. elim i. { move=> ? xl ??. inv_vec xl=>/=. by rewrite left_id. }
   move=>/= ?? IH xl ??. inv_vec xl=>/= ??. by rewrite -assoc IH.
 Qed.
+
+Lemma exists_big_sepL {A B n} {PROP: bi} (xl: vec A n) (Φ: nat → A → B → PROP):
+  ([∗ list] i↦x ∈ xl, ∃ y, Φ i x y) ⊣⊢ ∃ yl, ([∗ list] i↦yx ∈ vzip yl xl, Φ i yx.2 yx.1).
+Proof.
+  revert Φ. induction xl as [|x n xl IH]=>/= Φ.
+  - iSplit.
+    + iIntros "_". by iExists [# ].
+    + iIntros "[%yl ?]". inv_vec yl. done.
+  - rewrite IH. iSplit.
+    + iIntros "[[%y ?][%yl ?]]". iExists (y:::yl). iFrame.
+    + iIntros "[%yl H]". inv_vec yl=>y yl /=. iDestruct "H" as "[$$]".
+Qed.

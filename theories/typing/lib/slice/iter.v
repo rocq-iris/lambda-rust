@@ -223,8 +223,7 @@ Section iter.
     rewrite freeable_sz_full -heap_mapsto_vec_singleton.
     wp_apply (wp_delete with "[$↦b $†b]"); [done|]. iIntros "_". wp_seq.
     iDestruct "big" as (aζl [->?]) "(↦ & ↦' & uniqs)".
-    iDestruct (uniq_agree with "Vo Pc") as %[Eq1 <-].
-    rewrite const_inj in Eq1. subst.
+    iDestruct (uniq_agree with "Vo Pc") as %[->%const_inj <-].
     wp_op. wp_read. wp_let. wp_op. wp_case. case len as [|]=>/=.
     { iMod ("ToBor" with "[Pc ↦ ↦' uniqs]") as "[Bor β]".
       { iNext. iExists _, _. rewrite split_mt_uniq_slice. iFrame "⧖ Pc In". by iFrame. }

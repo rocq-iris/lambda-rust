@@ -179,7 +179,7 @@ Qed.
 
 Fixpoint big_sepN {PROP: bi} (n: nat) : (fin n → PROP) → PROP :=
   match n with
-  | 0 => λ _, True
+  | 0 => λ _, emp
   | S m => λ Φ, Φ 0%fin ∗ big_sepN m (λ j, Φ (FS j))
   end%I.
 
@@ -193,4 +193,19 @@ Proof.
   iIntros "All #In". iInduction n as [|] "IH"; [done|]=>/=.
   iDestruct "All" as "[Φ All]". iSplitL "Φ"; [by iApply "In"|].
   iApply "IH"; [|done]. iIntros "!>%". iApply "In".
+Qed.
+
+Lemma big_sepL_big_sepN {PROP: bi} {A n} (l: vec A n) (Φ: nat → A → PROP) :
+  ([∗ list] i↦x ∈ l, Φ i x) ⊣⊢ [∗ nat] i < n, Φ i (l !!! i).
+Proof. revert Φ. induction l as [|??? IH]=>//= ?. by rewrite IH. Qed.
+
+Global Instance big_sepN_proper {PROP: bi} n:
+  Proper (pointwise_relation _ (≡) ==> (≡)) (big_sepN (PROP := PROP) n).
+Proof. induction n; solve_proper. Qed.
+
+Lemma big_sepN_sep {PROP: bi} n (Φ Ψ: fin n → PROP) :
+  ([∗ nat] i < n, Φ i ∗ Ψ i) ⊣⊢ ([∗ nat] i < n, Φ i) ∗ ([∗ nat] i < n, Ψ i).
+Proof.
+  revert Φ Ψ. induction n as [|n IH]=>/= Φ Ψ; [by rewrite right_id|].
+  rewrite IH. iSplit; iIntros "[[$$][$$]]".
 Qed.

@@ -27,13 +27,12 @@ Section uniq_util.
     iMod (bor_sep with "LFT Bor") as "[BorPc Borty]"; [done|].
     iMod (bor_combine with "LFT BorVo BorPc") as "Bor"; [done|].
     iMod (bor_acc_cons with "LFT Bor κ'") as "[[Vo Pc] ToBor]"; [done|].
-    iMod (uniq_strip_later with "Vo Pc") as (Eq <-) "[Vo Pc]".
+    iMod (uniq_strip_later with "Vo Pc") as (<-%const_inj <-) "[Vo Pc]".
     iDestruct (uniq_proph_tok with "Vo Pc") as "(Vo & ξ & ToPc)".
     iMod ("ToBor" with "[Vo ToPc] ξ") as "[Borξ κ']".
     { iIntros "!> >ξ !>!>". iFrame "Vo". by iApply "ToPc". }
     iMod (ty_share with "LFT [] Borty κ'") as "Upd"; [done..|].
-    iApply (step_fupdN_wand with "Upd").
-    rewrite const_inj in Eq; subst. by iIntros "!> >$".
+    iApply (step_fupdN_wand with "Upd"). by iIntros "!> >$".
   Qed.
 
   Lemma resolve_uniq_body {𝔄} ξ (ty: type 𝔄) v d κ tid l E L q F :
@@ -45,8 +44,7 @@ Section uniq_util.
     iIntros (Alv ?) "#LFT PROPH In E L (% & % & Vo & Bor) /=".
     iMod (Alv with "E L") as (?) "[[κ κ₊] ToL]"; [solve_ndisj|].
     iMod (bor_acc with "LFT Bor κ") as "[(%&%& ⧖ & Pc &%& ↦ & ty) ToBor]"; [solve_ndisj|].
-    iIntros "!>!>!>". iDestruct (uniq_agree with "Vo Pc") as %[Eq <-].
-    rewrite const_inj in Eq; subst.
+    iIntros "!>!>!>". iDestruct (uniq_agree with "Vo Pc") as %[->%const_inj <-].
     iMod (uniq_resolve with "PROPH Vo Pc") as "($ & Pc)"; [ set_solver | done.. |].
     iMod ("ToBor" with "[⧖ Pc ↦ ty]") as "[_ κ]".
     { iNext. iExists _, _. iSpecialize ("Pc" $! d). iFrame "⧖ Pc". iExists _. iFrame. }

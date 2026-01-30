@@ -152,9 +152,8 @@ Section borrow.
         intros ??. by f_equal. }
     iDestruct "ξBig" as (??) "(>#⧖ & ξPc & ↦ty)".
     iDestruct "ζBig" as (??) "(>ξVo & _ & ζPc)".
-    iMod (uniq_strip_later with "ξVo ξPc") as (Eqv1 <-) "[ξVo ξPc]".
-    iMod (uniq_strip_later with "ζVo ζPc") as (Eqv2 <-) "[ζVo ζPc]".
-    rewrite const_inj in Eqv1. rewrite const_inj in Eqv2. simplify_eq.
+    iMod (uniq_strip_later with "ξVo ξPc") as (->%const_inj <-) "[ξVo ξPc]".
+    iMod (uniq_strip_later with "ζVo ζPc") as (->%const_inj <-) "[ζVo ζPc]".
     iMod ("ToBor" $! (∃ v' d', ⧖(S d') ∗ .PC[γ'] ζ (const v') d' ∗
       l ↦∗: ty.(ty_own) v' d' tid)%I with "[ξVo ξPc] [ζPc ↦ty]") as "ζBor".
     { iIntros "!> (%&% & #? & ζPc & ↦ty)".
@@ -321,10 +320,8 @@ Section borrow.
     iMod (bor_acc_cons with "LFT Hbor Htok") as "[[VoPc Hown] Hclose']"; [done|].
     iDestruct "VoPc" as (v' ?) "(Hvo & Hpc & ?)".
     iMod (bi.later_exist_except_0 with "Hown") as (w depth3') "(>#? & Hpcω & Hown)".
-    iMod (uniq_strip_later with "ξVo Hpc") as (Eqv ->) "[ξVo ξPc]".
-    rewrite const_inj in Eqv. inversion Eqv. subst.
-    iMod (uniq_strip_later with "Hvo Hpcω") as (Eqw <-) "[ωVo ωPc]".
-    rewrite const_inj in Eqw; rewrite -Eqw; clear Eqw.
+    iMod (uniq_strip_later with "ξVo Hpc") as ([= ->]%const_inj ->) "[ξVo ξPc]".
+    iMod (uniq_strip_later with "Hvo Hpcω") as (<-%const_inj <-) "[ωVo ωPc]".
     iMod (uniq_intro (const v') with "PROPH") as (ζ γ'' ?) "[ζVo ζPc]"; [done|].
     iDestruct (uniq_proph_tok with "ζVo ζPc") as "(ζVo & ζ & ToζPc)".
     iDestruct (uniq_proph_tok with "ωVo ωPc") as "(ωVo & ω & ToωPc)".

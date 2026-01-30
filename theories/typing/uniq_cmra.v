@@ -150,12 +150,12 @@ End lemmas.
 Lemma uniq_split `{!invGS Σ, !prophG Σ, !uniqG Σ} {𝔄} n γ ξ (vπ: proph 𝔄) d (vπ': proph 𝔄) d' E :
   ↑prophN ⊆ E →
   proph_ctx -∗ .VO[γ] vπ d -∗ .PC[γ] ξ vπ' d' ={E}=∗
-  ([∗ list] i ↦ _ ∈ repeat () n, ∃ γ, .VO[γ] (get_proj i ∘ vπ) d ∗ .PC[γ] (Proj ξ i) (get_proj i ∘ vπ') d')
+  ([∗ list] i ↦ _ ∈ replicate n (), ∃ γ, .VO[γ] (get_proj i ∘ vπ) d ∗ .PC[γ] (Proj ξ i) (get_proj i ∘ vπ') d')
   ∗ ∀ (vπ': proph 𝔄) d'', read_proph ξ :== vπ' -∗ .PC[γ] ξ vπ' d''.
 Proof.
   iIntros (?) "#PROPH Vo Pc". iDestruct (vo_pc with "Vo Pc") as (<-<-) "[Vo2 ξ]".
   iSplitR "Vo2"; last first.
-  { iIntros "!> %% Eqz". iRight.  by iFrame. }
+  { iIntros "!> %% Eqz". iRight. by iFrame. }
   iMod (proph_tok_split with "PROPH ξ") as "ξ"=>//. iApply big_sepL_fupd.
   iApply (big_sepL_wand with "ξ"). iApply big_sepL_intro. iIntros "!> %k % _ ξ".
   iMod (own_alloc (tok 1 (get_proj k ∘ vπ) d)) as (γ') "Vo2"; [done|].

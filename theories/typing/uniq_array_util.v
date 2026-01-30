@@ -146,14 +146,4 @@ Section uniq_array_util.
     iDestruct "Eqzs" as "[Eqz Eqzs]". iDestruct ("IH" with "Eqzs") as "Eqz'".
     iApply (proph_eqz_constr2 vcons' with "Eqz Eqz'").
   Qed.
-
-  Lemma exists_big_sepL {A B} (xl: vec A n) (Φ: nat → A → B → iProp Σ):
-    ([∗ list] i↦x ∈ xl, ∃ y, Φ i x y) ⊣⊢ ∃ yl, ([∗ list] i↦yx ∈ vzip yl xl, Φ i yx.2 yx.1).
-  Proof.
-    revert Φ. induction xl as [|x n xl IH]=>/= Φ.
-    - iSplit; [|by auto]. iIntros "_". by iExists [# ].
-    - rewrite IH. iSplit.
-      + iIntros "[[%y ?][%yl ?]]". iExists (y:::yl). iFrame.
-      + iIntros "[%yl H]". inv_vec yl=>y yl. iDestruct "H" as "[$$]".
-  Qed.
 End uniq_array_util.

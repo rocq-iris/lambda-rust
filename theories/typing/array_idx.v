@@ -230,8 +230,7 @@ Section array_idx.
     iMod (Alv with "E L") as (?) "[κ ToL]"; [done|].
     iMod (bor_acc_cons with "LFT Bor κ") as "[big ToBor]"; [done|]. wp_op.
     iDestruct "big" as (??) "(#⧖ & Pc & ↦tys)". rewrite split_mt_array.
-    iDestruct (uniq_agree with "Vo Pc") as %[Eq <-].
-    rewrite const_inj in Eq; rewrite -Eq; clear Eq.
+    iDestruct (uniq_agree with "Vo Pc") as %[<-%const_inj <-].
     iMod (proph_obs_sat with "PROPH Obs") as %[?[i[->_]]]; [done|].
     rewrite -Nat2Z.inj_mul.
     iDestruct (big_sepL_vtakemiddrop i with "↦tys") as "(↦tys & ↦ty & ↦tys')".

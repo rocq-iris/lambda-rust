@@ -128,8 +128,7 @@ Section typing.
     case l as [[]|]=>//. iDestruct "uniq" as (????) "[Vo Bor]".
     iMod (Alv with "E L") as (?) "[κ ToL]"; [done|].
     iMod (bor_acc with "LFT Bor κ") as "[(%&%&_& Pc &%& >↦ & ty) ToBor]"; [done|].
-    iMod (uniq_strip_later with "Vo Pc") as (Eq <-) "[Vo Pc]".
-    rewrite const_inj in Eq; subst.
+    iMod (uniq_strip_later with "Vo Pc") as (<-%const_inj <-) "[Vo Pc]".
     iModIntro. iExists _. iSplit; [done|]. iSplitL "↦ ty".
     { iNext. iExists _. iFrame "↦". iApply ty_own_depth_mono; [|done]. lia. }
     iIntros (??) "(% & >↦ & ty) #⧖ /=".
@@ -149,8 +148,7 @@ Section typing.
     iMod (Alv with "E L") as (?) "[κ ToL]"; [done|].
     iMod (bor_acc with "LFT Bor κ") as
       "[(%&%& #>⧖ & Pc &%& >↦ & #ty) ToBor]"; [done|].
-    iMod (uniq_strip_later with "Vo Pc") as (Eq <-) "[Vo Pc]".
-    rewrite const_inj in Eq; subst.
+    iMod (uniq_strip_later with "Vo Pc") as (<-%const_inj <-) "[Vo Pc]".
     iDestruct (ty_size_eq with "ty") as "#>%". iIntros "!>".
     iExists _, _, _. iSplit; [done|]. iFrame "↦ Na". iSplitR.
     { iApply ty_own_depth_mono; [|done]. lia. }
@@ -173,8 +171,7 @@ Section typing.
     iDestruct "p" as ([[]|]? Ev) "[_ [In uniq]]"=>//.
     iDestruct "uniq" as (????) "[ξVo Bor]".
     iMod (bor_acc_cons with "LFT Bor κ") as "[(%&%& >#⧖ & ξPc &%& ↦ & ty') ToBor]"; [done|].
-    iMod (uniq_strip_later with "ξVo ξPc") as (Eq <-) "[ξVo ξPc]".
-    rewrite const_inj in Eq; rewrite -Eq; clear Eq.
+    iMod (uniq_strip_later with "ξVo ξPc") as (<-%const_inj <-) "[ξVo ξPc]".
     iMod (bi.later_exist_except_0 with "ty'") as (a) "[>%Eq ty]".
     iMod (uniq_intro (const a) with "PROPH") as (ζ γ' ?) "[ζVo ζPc]"; [done|].
     iDestruct (uniq_proph_tok with "ζVo ζPc") as "(ζVo & ζ & ζPc)". simpl in *. subst.
@@ -211,8 +208,7 @@ Section typing.
     iDestruct "p" as ([[]|]? Ev) "[_ [#In uniq]]"=>//.
     iDestruct "uniq" as (????) "[ξVo Bor]".
     iMod (bor_acc_cons with "LFT Bor κ") as "[(%&%& >#⧖ & ξPc &%& ↦ & ty) ToBor]"; [done|].
-    iMod (uniq_strip_later with "ξVo ξPc") as (Eq <-) "[ξVo ξPc]".
-    rewrite const_inj in Eq; rewrite -Eq; clear Eq.
+    iMod (uniq_strip_later with "ξVo ξPc") as (<-%const_inj <-) "[ξVo ξPc]".
     iMod (uniq_intro ((const ∘ f) v) with "PROPH") as (ζ γ' <-) "[ζVo ζPc]"; [done|].
     iDestruct (uniq_proph_tok with "ζVo ζPc") as "(ζVo & ζ & ζPc)". simpl in *. subst.
     iMod (uniq_preresolve γ ξ [ζ] (λ π, g (read_proph ζ π)) with "PROPH ξVo ξPc [$ζ]") as

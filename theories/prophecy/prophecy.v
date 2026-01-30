@@ -611,7 +611,7 @@ Proof.
 Qed.
 
 Lemma proph_tok_split E ξ n: ↑prophN ⊆ E →
-  proph_ctx -∗ 1:[ξ] ={E}=∗ [∗ list] i↦_ ∈ repeat () n, 1:[Proj ξ i].
+  proph_ctx -∗ 1:[ξ] ={E}=∗ [∗ list] i↦_ ∈ replicate n (), 1:[Proj ξ i].
 Proof.
   iIntros (?) "? ξ". destruct (decide (n = 0)) as [->|Hn]; [by auto|].
   iInv prophN as (S) ">((%L & % & %Sim) & %Hind & %Hm & ●S)".
@@ -658,13 +658,13 @@ Proof.
     { rewrite HS'op -(right_id _ op (_ ⋅ R)). apply op_local_update_discrete.
       rewrite -HS'op /S'=>_ ζ. destruct decide=>//. destruct ζ; [done|]. by destruct decide. }
 
-    rewrite (_:([^op list] k↦_ ∈ repeat () n, line (Proj ξ k) (fitem 1)) ≡
+    rewrite (_:([^op list] k↦_ ∈ replicate n (), line (Proj ξ k) (fitem 1)) ≡
                  λ ζ, match ζ with Proj ξ' i => if decide (ξ' = ξ ∧ i < n) then fitem 1 else ε | _ => ε end); last first.
     { induction n as [|n IH].
       - move=> [|ζ n]//. simpl. destruct decide=>//. intuition lia.
-      - replace (Datatypes.S n) with (n+1) by lia. rewrite repeat_app big_opL_app IH /line=>ζ /=.
+      - replace (Datatypes.S n) with (n+1) by lia. rewrite replicate_add big_opL_app IH /line=>ζ /=.
         rewrite !discrete_fun_lookup_op. destruct ζ as [|ζ n']; [by rewrite discrete_fun_lookup_singleton_ne|].
-        rewrite repeat_length !right_id. destruct decide as [[-> ?]|]; [|destruct decide as [[-> ?]|]].
+        rewrite length_replicate !right_id. destruct decide as [[-> ?]|]; [|destruct decide as [[-> ?]|]].
         + rewrite discrete_fun_lookup_singleton_ne ?right_id ?decide_True_pi //. intuition lia. inversion 1; lia.
         + assert (n = n') as -> by intuition lia. by rewrite discrete_fun_lookup_singleton.
         + rewrite discrete_fun_lookup_singleton_ne //. inversion 1. subst. intuition lia. }
@@ -761,7 +761,6 @@ Global Opaque proph_ctx proph_tok proph_obs.
 
 Definition proph_eqz `{!invGS Σ, !prophG Σ} {A} (uπ vπ: proph A) : iProp Σ :=
   ∀E ξl q, ⌜↑prophN ⊆ E ∧ vπ ./ ξl⌝ -∗ q:+[ξl] ={E}=∗ ⟨π, uπ π = vπ π⟩ ∗ q:+[ξl].
-
 Notation "uπ :== vπ" := (proph_eqz uπ vπ) (at level 70, format "uπ  :==  vπ") : bi_scope.
 
 Section proph_eqz.
@@ -816,7 +815,7 @@ Proof.
   by iApply proph_obs_impl; [|done]=>/= ?[[->->]->].
 Qed.
 
-Lemma proph_eqz_eq {A} (uπ uπ' vπ vπ': proph A) ξl :
+Lemma proph_eqz_eq {A} (uπ uπ' vπ vπ': proph A) :
   uπ = uπ' → vπ = vπ' → uπ :== vπ -∗ uπ' :== vπ'.
 Proof. iIntros (->->) "$". Qed.
 

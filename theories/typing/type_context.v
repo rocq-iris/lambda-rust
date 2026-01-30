@@ -350,12 +350,12 @@ Section lemmas.
     iExists (vπ -:: vπ -:: wπl). iFrame "Obs T". by iSplit.
   Qed.
 
-  Lemma tctx_to_shift_loc_0 {𝔄 𝔅bl} (ty: type 𝔄) p (T: tctx 𝔅bl) E L :
-    JustLoc ty → tctx_incl E L (p ◁ ty +:: T) (p +ₗ #0 ◁ ty +:: T) (const id).
+  Lemma tctx_to_shift_loc_0 {𝔄 𝔅bl} {ty: type 𝔄} {JL:JustLoc ty} p (T: tctx 𝔅bl) E L :
+    tctx_incl E L (p ◁ ty +:: T) (p +ₗ #0 ◁ ty +:: T) (const id).
   Proof.
-    intros JLoc. split; [apply _|].
+    split; [apply _|].
     - iIntros (??[??]?) "_ _ _ $ /=[(%&%& %Ev & ⧖ & ty) T] Obs !>".
-      iExists (_-::_). iDestruct (JLoc with "ty") as %[?[=->]]. iFrame "T Obs".
+      iExists (_-::_). iDestruct (JL with "ty") as %[?[=->]]. iFrame "T Obs".
       iExists _, _. iFrame "⧖ ty". by rewrite/= Ev shift_loc_0.
   Qed.
 

@@ -228,6 +228,17 @@ Fixpoint hzip_with {A} {F G H: A → Type} {Xl} (f: ∀X, F X → G X → H X)
   end.
 Notation hzip := (hzip_with (λ _, pair)).
 
+Lemma hzip_with_pmap {A} {F G H I: A → Type} {Xl} (f: ∀X, F X → G X → H X) (g: ∀ X, I X → G X)
+  (l1: hlist F Xl) (l2: plist I Xl) :
+  hzip_with f l1 (pmap g l2) = hzip_with (λ X x y, f X x (g X y)) l1 l2.
+Proof. induction l1 as [|???? IH]=>//=. destruct l2. by rewrite IH. Qed.
+
+Lemma hzip_with_proper {A} {F G H: A → Type} {Xl} (f1 f2: ∀X, F X → G X → H X)
+  (l1: hlist F Xl) (l2: plist G Xl) :
+  (∀ X x y, f1 X x y = f2 X x y) →
+  hzip_with f1 l1 l2 = hzip_with f2 l1 l2.
+Proof. intros Ext. induction l1 as [|???? IH]=>//=. destruct l2. by rewrite IH Ext. Qed.
+
 Fixpoint pzip_with {A} {F G H: A → Type} {Xl} (f: ∀X, F X → G X → H X)
   (xl: plist F Xl) (yl: plist G Xl) : plist H Xl :=
   match Xl, xl, yl with
@@ -271,6 +282,10 @@ Qed.
 Lemma pbyidx_plookup {A} {F: A → Type} {Xl} (f: ∀i, F (Xl !!ₗ i)) i :
   pbyidx f -!! i = f i.
 Proof. by rewrite semi_iso'. Qed.
+
+Global Instance pbyidx_proper {A} {F: A → Type} {Xl} :
+  Proper ((forall_relation (λ _, (=))) ==> (=)) (pbyidx (F:=F) (Xl:=Xl)).
+Proof. induction Xl=>//= ?? EQ. f_equal; [done|]. apply IHXl=>?. apply (EQ (FS _)). Qed.
 
 (** * Passive Heterogeneous List over Two Lists *)
 
@@ -629,26 +644,26 @@ Section big_sep.
 Context {PROP: bi} {A: Type}.
 
 Fixpoint big_sepHL {F: A → Type} {Xl} (Φ: ∀X, F X → PROP) (xl: hlist F Xl) : PROP :=
-  match xl with +[] => True | x +:: xl' => Φ _ x ∗ big_sepHL Φ xl' end%I.
+  match xl with +[] => emp | x +:: xl' => Φ _ x ∗ big_sepHL Φ xl' end%I.
 
 Fixpoint big_sepHL_1 {F G: A → Type} {Xl} (Φ: ∀X, F X → G X → PROP)
     (xl: hlist F Xl) (yl: plist G Xl) : PROP :=
   match xl, yl with
-  | +[], _ => True
+  | +[], _ => emp
   | x +:: xl', y -:: yl' => Φ _ x y ∗ big_sepHL_1 Φ xl' yl'
   end%I.
 
 Fixpoint big_sepHL_2 {F G H: A → Type} {Xl} (Φ: ∀X, F X → G X → H X → PROP)
     (xl: hlist F Xl) (yl: plist G Xl) (zl: plist H Xl) : PROP :=
   match xl, yl, zl with
-  | +[], _, _ => True
+  | +[], _, _ => emp
   | x +:: xl', y -:: yl', z -:: zl' => Φ _ x y z ∗ big_sepHL_2 Φ xl' yl' zl'
   end%I.
 
 Fixpoint big_sepHL2_1 {F: A → Type} {G H Xl Yl} (Φ: ∀X Y, F X → G Y → H X Y → PROP)
     (xl: hlist F Xl) (yl: hlist G Yl) (zl: plist2 H Xl Yl) : PROP :=
   match xl, yl, zl with
-  | +[], +[], _ => True
+  | +[], +[], _ => emp
   | x +:: xl', y +:: yl', z -:: zl' => Φ _ _ x y z ∗ big_sepHL2_1 Φ xl' yl' zl'
   | _, _, _ => False
   end%I.
@@ -679,6 +694,15 @@ Lemma big_sepHL_app {F: A → Type} {Xl Yl}
       (xl: hlist F Xl) (xl': hlist F Yl) (Φ: ∀C, F C → PROP) :
   big_sepHL Φ (xl h++ xl') ⊣⊢ big_sepHL Φ xl ∗ big_sepHL Φ xl'.
 Proof. elim xl; [by rewrite/= left_id|]=>/= > ->. by rewrite assoc. Qed.
+
+Lemma big_sepHL_big_sepN {F: A → Type} {Xl} (Φ: ∀X, F X → PROP) (xl: hlist F Xl) :
+  ([∗ hlist] x ∈ xl, Φ _ x) ⊣⊢ [∗ nat] i < length Xl, Φ _ (xl +!! i).
+Proof. induction xl as [|???? IH]=>//=. rewrite IH //. Qed.
+
+Lemma big_sepHL_1_big_sepN {F G: A → Type} {Xl} (Φ: ∀X, F X → G X → PROP)
+  (xl: hlist F Xl) (yl: plist G Xl):
+  ([∗ hlist] x ;- y ∈ xl ;- yl, Φ _ x y) ⊣⊢ [∗ nat] i < length Xl, Φ _ (xl +!! i) (yl -!! i).
+Proof. induction xl as [|???? IH]=>//=. destruct yl. rewrite IH //. Qed.
 
 Lemma big_sepHL_1_app {F: A → Type} {G Xl Yl}
       (xl: hlist F Xl) (xl': hlist F Yl)

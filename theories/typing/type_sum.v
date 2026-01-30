@@ -240,9 +240,8 @@ Section type_sum.
     iMod (bi.later_exist_except_0 with "big") as (??) "(>#⧖ & Pc & big)".
     rewrite split_mt_sum. iMod (bi.later_exist_except_0 with "big") as (i') "big".
     iMod (bi.later_exist_except_0 with "big") as (w) "(>->& ↦ip &%& >↦ & ty)".
-    iMod (uniq_strip_later with "Vo Pc") as (Eq1 <-) "[Vo Pc]".
-    have ->: v = pinj i' w.
-    { rewrite const_inj in Eq1. by rewrite -Eq1. }
+    change (v, ξ).1 with v.
+    iMod (uniq_strip_later with "Vo Pc") as (->%const_inj <-) "[Vo Pc]".
     iMod (proph_obs_sat with "PROPH Obs") as %[?[?[Eq _]]]; [done|].
     apply (pinj_inj i' k w x0) in Eq. move: Eq=> [? _]. subst.
     iMod (uniq_intro (const w) with "PROPH") as (ζ γ' ?) "[Vo' Pc']"; [done|].
