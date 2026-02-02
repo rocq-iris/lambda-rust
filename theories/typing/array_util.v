@@ -6,6 +6,9 @@ Implicit Type 𝔄 𝔅: syn_type.
 Notation "l +ₗ[ ty ] i" := (l%L +ₗ Z.of_nat (i%nat * ty.(ty_size))%nat)
   (format "l  +ₗ[ ty ]  i", at level 50, left associativity) : loc_scope.
 
+Notation "p +ₗ[ ty ] i" := (p%E +ₗ #(Z.of_nat (i%nat * ty.(ty_size))%nat))%E
+  (format "p  +ₗ[ ty ]  i", at level 50, left associativity) : expr_scope.
+
 Notation "l ↦∗len n" := (∃vl, ⌜length vl = n%nat⌝ ∗ l ↦∗ vl)%I
   (at level 20, format "l  ↦∗len  n") : bi_scope.
 
@@ -90,7 +93,7 @@ Section array_util.
     iIntros (?) "#LFT #E L tys". iInduction al as [|] "IH" forall (q).
     { iApply step_fupdN_full_intro. iFrame "L tys". iPureIntro. by exists [#]. }
     inv_vec wll=>/= ??. iDestruct "tys" as "[ty tys]". iDestruct "L" as "[L L₊]".
-    iMod ("IH" with "L₊ tys") as "Upd". 
+    iMod ("IH" with "L₊ tys") as "Upd".
     iApply (step_fupdN_wand with "Upd"). iFrame. iIntros "!> >(%Eq & $ & $) !%".
     move: Eq=> [bl Eq]. eexists (_ ::: bl). by f_equal.
   Qed.

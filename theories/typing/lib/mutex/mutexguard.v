@@ -284,8 +284,7 @@ Section mutexguard.
     wp_read. wp_let. iMod ("Toα" with "↦l") as "α".
     iMod (lft_incl_acc with "⊑κᵢ α") as (?) "[κᵢ Toα]"; [done|].
     wp_bind (new _). iSpecialize ("Upd" $! ⊤ with "[//] κᵢ").
-    iApply (wp_step_fupdN_persistent_time_receipt _ _ ∅ with "TIME ⧖ [Upd]");
-      [done|done| |].
+    iApply (wp_step_fupdN_persistent_time_receipt _ _ ∅ with "TIME ⧖ [Upd]"); [done|done| |].
     { iApply step_fupdN_with_emp. rewrite difference_empty_L.
       iApply (step_fupdN_nmono (S _)); [|done]. lia. }
     iApply wp_new; [done..|]. iIntros "!>% [†r ↦r] [ty κᵢ] !>". wp_let.

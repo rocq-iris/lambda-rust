@@ -87,6 +87,21 @@ Proof.
   iLeft. auto with iFrame.
 Qed.
 
+Lemma uniq_change_gname γ ξ vπ vπ' d d' E :
+    .VO[γ] vπ d -∗ .PC[γ] ξ vπ' d' ==∗
+    ∃γ', .VO[γ'] vπ d ∗ .PC[γ'] ξ vπ' d' ∗
+        (∀ vπ'' d'' d''', ▷ .PC[γ'] ξ vπ'' d'' ={E}=∗ ▷ .PC[γ] ξ vπ'' d''').
+Proof.
+  iIntros "Vo Pc".
+  iDestruct (vo_pc with "Vo Pc") as (-> ->) "[Vo2 ξ]".
+  iMod (own_alloc (tok 1 _ _)) as (γ') "Vo2'"; [done|]. iExists γ'.
+  iDestruct (vo_vo2 with "Vo2'") as "[$ Vo]". iSplitL "ξ Vo".
+  - iLeft. by iFrame.
+  - iIntros "!>" (???) "[>[Vo ξ]|[Pc Eqz]]".
+    + iLeft. iFrame. iMod (own_update with "Vo2") as "$";[|done]. by apply cmra_update_exclusive.
+    + iRight. by iFrame.
+Qed.
+
 Lemma uniq_strip_later γ ξ vπ d vπ' d' :
   ▷ .VO[γ] vπ d -∗ ▷ .PC[γ] ξ vπ' d' -∗
     ◇ (⌜vπ = vπ'⌝ ∗ ⌜d = d'⌝ ∗ .VO[γ] vπ d ∗ .PC[γ] ξ vπ' d').

@@ -245,9 +245,9 @@ Section typing.
     wp_bind p. iApply (wp_hasty with "p"). iIntros (???) "⧖ ty".
     iMod (Wrt with "LFT E L ty") as (? ->) "[(%vl & ↦ & tyb) Toty']".
     iDestruct (ty_size_eq with "tyb") as "#>%Sz".
-    iDestruct (Rslv (⊤ ∖ (⊤ ∖ ↑lftN ∖ ↑prophN)) with "LFT PROPH E L' tyb") as "ToObs";
-    [set_solver|]. iApply (wp_step_fupdN_persistent_time_receipt _ _ (⊤ ∖ ↑lftN ∖ ↑prophN)
-    with "TIME ⧖ [ToObs]")=>//. { by iApply step_fupdN_with_emp. }
+    iDestruct (Rslv (⊤ ∖ (⊤ ∖ ↑lftN ∖ ↑prophN)) with "LFT PROPH E L' tyb") as "ToObs"; [set_solver|].
+    iApply (wp_step_fupdN_persistent_time_receipt _ _ (⊤ ∖ ↑lftN ∖ ↑prophN) with "TIME ⧖ [ToObs]")=>//.
+    { by iApply step_fupdN_with_emp. }
     wp_bind pb. iApply (wp_hasty with "pb"). iIntros (vb db ?) "#⧖' tyb'".
     iDestruct (ty_size_eq with "tyb'") as %Sz'. move: Sz. rewrite Eq -Sz' /=.
     case vl=> [|?[|]]=>// ?.
@@ -319,10 +319,9 @@ Section typing.
     iMod (Rd with "LFT E Na L' tyr") as (? vlb ?->) "(↦' & tyb' & Totyr')".
     iDestruct (ty_size_eq with "tyb") as "#>%".
     iDestruct (ty_size_eq with "tyb'") as "#>%".
-    iDestruct (Rslv (⊤ ∖ (⊤ ∖ ↑lftN ∖ ↑prophN)) with "LFT PROPH E L'' tyb") as "ToObs";
-      [set_solver|].
-    iApply (wp_step_fupdN_persistent_time_receipt _ _ (⊤ ∖ ↑lftN ∖ ↑prophN)
-      with "TIME ⧖ [ToObs]")=>//; [by iApply step_fupdN_with_emp|].
+    iDestruct (Rslv (⊤ ∖ (⊤ ∖ ↑lftN ∖ ↑prophN)) with "LFT PROPH E L'' tyb") as "ToObs"; [set_solver|].
+    iApply (wp_step_fupdN_persistent_time_receipt _ _ (⊤ ∖ ↑lftN ∖ ↑prophN) with "TIME ⧖ [ToObs]")=>//.
+    { by iApply step_fupdN_with_emp. }
     iApply (wp_persistent_time_receipt with "TIME ⧖'"); [solve_ndisj|].
     iApply (wp_memcpy with "[$↦ $↦']"); [congruence|congruence|].
     iIntros "!> [↦ ↦'] #⧖'S [Obs' $]". iCombine "Obs Obs'" as "Obs".

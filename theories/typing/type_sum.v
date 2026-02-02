@@ -256,7 +256,7 @@ Section type_sum.
         { iApply lft_incl_trans; [done|]. iApply ty_lfts_lookup_incl. }
         by iFrame. }
       iApply proph_obs_impl; [|done]=>/= ?[Eq[?[Eq' All]]]. apply (pinj_Inj k) in Eq'.
-      subst. apply All. by rewrite /read_proph -Eq.
+      subst. apply All. done.
     - iNext. iExists _, _. iFrame "⧖ Pc'". iExists _. iFrame.
     - iIntros "!> big !>!>". iDestruct "big" as (??) "(⧖' & Pc' &%& ↦ & ty)".
       iExists (pinj k v'), _. iFrame "⧖'". iSplitL "Pc' ToPc".
@@ -366,8 +366,8 @@ Section type_sum.
     rewrite heap_mapsto_vec_cons. iDestruct "↦" as "[>↦i ↦]". wp_write.
     wp_bind p. iApply wp_wand; [by iApply wp_eval_path|]. iIntros (?->).
     iMod (Rslv with "LFT PROPH E L₊ tyb") as "Upd"; [done|]. wp_bind (_+ₗ_)%E.
-    iApply (wp_step_fupdN_persistent_time_receipt _ _ ∅ with "TIME ⧖ [Upd]");
-      [done..| |]. { iApply step_fupdN_with_emp. by rewrite difference_empty_L. }
+    iApply (wp_step_fupdN_persistent_time_receipt _ _ ∅ with "TIME ⧖ [Upd]"); [done..| |].
+    { iApply step_fupdN_with_emp. by rewrite difference_empty_L. }
     wp_op. iIntros "[Obs' $] !>". iCombine "Obs Obs'" as "Obs".
     wp_apply (wp_hasty with "q"). iIntros (???) "⧖' tyi".
     iDestruct (ty_size_eq with "tyi") as %Sztyi.
@@ -413,10 +413,8 @@ Section type_sum.
     rewrite heap_mapsto_vec_cons. iDestruct "↦" as "[>↦i ↦]". wp_bind (_<-_)%E.
     iApply (wp_persistent_time_receipt with "TIME ⧖"); [done|]. wp_write.
     iIntros "#⧖". iMod (Rslv with "LFT PROPH E L₊ tyb") as "Upd"; [done|].
-    iApply (wp_step_fupdN_persistent_time_receipt _ _ ∅ with "TIME ⧖ [Upd]");
-      [done..| |].
-    { iApply step_fupdN_with_emp. rewrite difference_empty_L /=.
-      by iIntros "!>!>!>!>!>!>!>". }
+    iApply (wp_step_fupdN_persistent_time_receipt _ _ ∅ with "TIME ⧖ [Upd]"); [done..| |].
+    { iApply step_fupdN_with_emp. rewrite difference_empty_L /=. by iIntros "!>!>!>!>!>!>!>". }
     do 2 wp_seq. iIntros "[Obs' $]". iCombine "Obs Obs'" as "Obs".
     iDestruct ("InOwn" $! () _ _ [] with "[]") as "tyi".
     { by iExists -[]. }
@@ -462,8 +460,8 @@ Section type_sum.
     rewrite heap_mapsto_vec_cons. iDestruct "↦" as "[>↦i ↦]". wp_write.
     wp_bind p. iApply wp_wand; [by iApply wp_eval_path|]. iIntros (?->).
     iMod (Rslv with "LFT PROPH E L₊ tyb") as "Upd"; [done|]. wp_bind (_+ₗ_)%E.
-    iApply (wp_step_fupdN_persistent_time_receipt _ _ ∅ with "TIME ⧖ [Upd]");
-      [done..| |]. { iApply step_fupdN_with_emp. by rewrite difference_empty_L. }
+    iApply (wp_step_fupdN_persistent_time_receipt _ _ ∅ with "TIME ⧖ [Upd]"); [done..| |].
+    { iApply step_fupdN_with_emp. by rewrite difference_empty_L. }
     wp_op. iIntros "[Obs' L₊] !>". iCombine "Obs Obs'" as "Obs".
     wp_apply (wp_hasty with "q"). iIntros (???) "#⧖' tyr".
     iMod (Rd with "LFT E Na L₊ tyr") as (? vl' ?->) "(↦' & tyi & Totyr')".

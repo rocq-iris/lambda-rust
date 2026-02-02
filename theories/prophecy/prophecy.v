@@ -136,9 +136,37 @@ Definition read_proph ξ {𝔄}: proph 𝔄 :=
   end.
 
 Lemma read_proph_get_proj 𝔄 ξ n:
-  𝔄 = pv_ty ξ →
-  read_proph (Proj ξ n) = get_proj n ∘ read_proph (𝔄:=𝔄) ξ.
-Proof. intros ->. by rewrite /read_proph !decide_True_pi /=. Qed.
+  pv_ty ξ = 𝔄 →
+  read_proph (Proj ξ n) = get_proj n ∘ read_proph ξ (𝔄:=𝔄).
+Proof. intros <-. by rewrite /read_proph !decide_True_pi /=. Qed.
+
+Lemma read_proph_fst {𝔄 𝔅} ξ:
+  pv_ty ξ = (𝔄 * 𝔅)%ST →
+  read_proph (Proj ξ 0) = fst ∘ read_proph ξ (𝔄:=𝔄 * 𝔅).
+Proof. apply (read_proph_get_proj (𝔄*𝔅) ξ 0). Qed.
+
+Lemma read_proph_snd {𝔄 𝔅} ξ:
+  pv_ty ξ = (𝔄 * 𝔅)%ST →
+  read_proph (Proj ξ 1) = snd ∘ read_proph ξ (𝔄:=𝔄 * 𝔅).
+Proof. apply (read_proph_get_proj (𝔄*𝔅) ξ 1). Qed.
+
+Lemma read_proph_vlookup 𝔄 n ξ (i: fin n):
+  pv_ty ξ = vecₛ 𝔄 n →
+  read_proph (Proj ξ i) = lookup_total i ∘ read_proph ξ (𝔄:=vecₛ 𝔄 n).
+Proof.
+  move=> Eqtyξ. move:(read_proph_get_proj (vecₛ 𝔄 n) ξ i Eqtyξ).
+  rewrite /read_proph /= /compose. generalize (get ξ). rewrite Eqtyξ /= =>p.
+  rewrite (decide_True_pi (fin_to_nat_lt i)) nat_to_fin_to_nat !(decide_True_pi eq_refl) //.
+Qed.
+
+Lemma read_proph_plookup 𝔄l ξ (i: fin (length 𝔄l)):
+  pv_ty ξ = xprodₛ 𝔄l →
+  read_proph (Proj ξ i) = λ π, plookup (read_proph ξ (𝔄:=xprodₛ 𝔄l) π) i.
+Proof.
+  move=> Eqtyξ. move:(read_proph_get_proj (xprodₛ 𝔄l) ξ i Eqtyξ).
+  rewrite /read_proph /= /compose. generalize (get ξ). rewrite Eqtyξ /= =>p.
+  rewrite (decide_True_pi (fin_to_nat_lt i)) nat_to_fin_to_nat !(decide_True_pi eq_refl) //.
+Qed.
 
 Global Instance read_proph_proper {𝔄} ξ:
   Proper ((≡) ==> (=)) (@read_proph ξ 𝔄).
