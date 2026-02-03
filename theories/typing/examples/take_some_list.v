@@ -71,7 +71,7 @@ Section take_some_list.
     move=> i'; destruct (read_proph i' π); [ inversion 1 |].
     move=> <- i'' [=Heq]; destruct (read_proph i'' π).
     move=> [|]; simplify_eq.
-    - move=> ????. by apply Imp; simplify_eq.
-    - move=> ?? [-> ?] ??. by apply Imp'; simplify_eq.
+    - move=> ??. by apply Imp; simplify_eq.
+    - move=> ? . simplify_eq. by apply Imp'.
   Qed.
 End take_some_list.
