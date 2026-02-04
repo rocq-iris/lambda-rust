@@ -42,11 +42,11 @@ Section array_slice.
   Lemma array_as_uniq_slice_type {𝔄} n (ty: type 𝔄) :
     typed_val (array_as_slice n)
       ((fn<α>(∅; &uniq{α} [ty;^ n]) → uniq_slice α ty)
-        (λ π post '-[(al, i)],
-          ∀ (il: vec proph_var n),
+        (λ π post '-[(al, ξ)],
+          ∀ (ξl: vec proph_var n),
            (∀ (k: fin n),
-              @read_proph i (vecₛ 𝔄 n) π !!! k = read_proph (il !!! k) π) →
-           length il = length al → post (zip al il))) tt.
+              @read_proph ξ (vecₛ 𝔄 n) π !!! k = read_proph (ξl !!! k) π) →
+           length ξl = length al → post (zip al ξl))) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[ba[]]. simpl_subst.
     iIntros (?([v ξ]&[])?) "#LFT #TIME #PROPH E Na L C /=[ba _] Obs".

@@ -208,10 +208,10 @@ Section typing.
   Lemma tctx_unwrap_uniq_maybe_uninit {𝔄 𝔅l} (ty: type 𝔄) κ E L (T: tctx 𝔅l) p :
     lctx_lft_alive E L κ →
     tctx_incl E L (p ◁ &uniq{κ} (? ty) +:: T) (p ◁ &uniq{κ} ty +:: T)
-      (λ π post '((o, i) -:: bl),
+      (λ π post '((o, ξ) -:: bl),
         match o with
-        | Some a => ∀i',
-           @read_proph i (optionₛ 𝔄) π = Some (read_proph i' π) → post ((a, i') -:: bl)
+        | Some a => ∀ζ,
+           @read_proph ξ (optionₛ 𝔄) π = Some (read_proph ζ π) → post ((a, ζ) -:: bl)
         | None => False
         end).
   Proof.
@@ -221,8 +221,7 @@ Section typing.
     iDestruct "p" as ([[]|]??) "(_ &#?& uniq)"=>//.
     iDestruct "uniq" as (????) "[Vo Bor]".
     iMod (lctx_lft_alive_tok with "E L") as (?) "(κ & L & ToL)"; [done..|].
-    iMod (bor_acc_cons with "LFT Bor κ") as "[big ToBor]"; [done|].
-    iMod (bi.later_exist_except_0 with "big") as (o ?) "(>#⧖ & Pc &%& >↦ & ty)".
+    iMod (bor_acc_cons with "LFT Bor κ") as "[(%&% & >#⧖ & Pc &%& >↦ & ty) ToBor]"; [done|].
     iMod (uniq_strip_later with "Vo Pc") as (<-%const_inj <-) "[Vo Pc]". simpl.
     iMod (proph_obs_sat with "PROPH Obs") as %[??]; [done|]. destruct v as [a|]=>//.
     iMod (uniq_intro (const a) with "PROPH") as (ζ γ' ?) "[Vo' Pc']" ; [done|].
@@ -248,9 +247,9 @@ Section typing.
   Lemma maybe_assume_uninit_uniq_type {𝔄} (ty: type 𝔄) :
     typed_val maybe_assume_uninit_uniq
       ((fn<α>(∅; &uniq{α} (? ty)) → &uniq{α} ty)
-        (λ π post '-[(o, i)],
+        (λ π post '-[(o, ξ)],
           match o with
-          | Some a => ∀i', @read_proph i (optionₛ 𝔄) π = Some (@read_proph i' 𝔄 π) → post (a, i')
+          | Some a => ∀ζ, @read_proph ξ (optionₛ 𝔄) π = Some ( @read_proph ζ 𝔄 π) → post (a, ζ)
           | None => False
           end)) tt.
   Proof.

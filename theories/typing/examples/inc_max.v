@@ -18,8 +18,8 @@ Section inc_max.
   Lemma take_max_type :
     typed_val take_max
       ((fn<α>(∅; &uniq{α} int, &uniq{α} int) → &uniq{α} int)
-        (λ π (post: pred' (_*_)) '-[(a, ia); (b, ib)], if bool_decide (b ≤ a)
-          then @read_proph ib Zₛ π = b → post (a, ia) else @read_proph ia Zₛ π = a → post (b, ib))) tt.
+        (λ π (post: pred' (_*_)) '-[(a, ξa); (b, ξb)], if bool_decide (b ≤ a)
+          then @read_proph ξb Zₛ π = b → post (a, ξa) else @read_proph ξa Zₛ π = a → post (b, ξb))) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= ???[?[?[]]]. simpl_subst. via_tr_impl.
     { do 2 (iApply type_deref; [solve_extract|solve_typing|done|]; intro_subst).

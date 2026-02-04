@@ -76,13 +76,11 @@ Section mutex.
   Next Obligation.
     iIntros (??? Φ) "*% #LFT #In Bor κ !>".
     iApply step_fupdN_full_intro. rewrite split_mt_mutex.
-    iMod (bor_acc_cons with "LFT Bor κ") as "[(%&%& big) ToBor]"; [done|].
-    iMod (bi.later_exist_except_0 with "big") as (?) "(↦b & >% & >⧖ & ↦ty)".
+    iMod (bor_acc_cons with "LFT Bor κ") as "[(%&%& (%& ↦b & >% & >⧖ & ↦ty)) ToBor]"; [done|].
     iMod ("ToBor" $! ((∃b: bool, l ↦ #b) ∗
       ∃v d, ⌜Φ v⌝ ∗ ⧖(S d) ∗ (l +ₗ 1) ↦∗: ty.(ty_own) v d tid)%I
       with "[] [↦b ⧖ ↦ty]") as "[Bor κ]".
-    { iIntros "!> big !>!>". iDestruct "big" as "[[% ↦b] (%&%&%& ⧖ &%& ↦ &?)]".
-      iExists _, v0, d0. iFrame "↦b ⧖". iSplit; [done|]. iFrame. }
+    { iIntros "!> big !>!>". by iDestruct "big" as "[[% $] (%&%&%& $ &%& $ &$)]". }
     { iNext. iSplitL "↦b"; [by iExists _|]. iFrame "% ∗". }
     iMod (bor_sep with "LFT Bor") as "[Borb Borty]"; [done|]. clear b.
     iMod (bor_acc_cons with "LFT Borb κ") as "[>(%b & ↦b) ToBorb]"; [done|].
@@ -210,8 +208,8 @@ Section mutex.
   Lemma mutex_get_uniq_type {𝔄} (ty: type 𝔄) :
     typed_val mutex_get_uniq
       ((fn<α>(∅; &uniq{α} (mutex ty)) → &uniq{α} ty)
-        (λ π post '-[(Φ, i)], ∀ (a: 𝔄) i', Φ a →
-           @read_proph i (predₛ 𝔄) π = const True → post (a, i'))) tt.
+        (λ π post '-[(Φ, ξ)], ∀ (a: 𝔄) ζ, Φ a →
+           @read_proph ξ (predₛ 𝔄) π = const True → post (a, ζ))) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[m[]]. simpl_subst.
     iIntros (?[[v ξ][]]?) "LFT TIME #PROPH E Na L C /=[m _] Obs".

@@ -14,7 +14,7 @@ Section get_x.
   Lemma get_x_type :
     typed_val get_x
       ((fn<α>(∅; &uniq{α} (int * int)) → &shr{α} int)
-        (λ π post '-[(zz, i)], @read_proph i (Zₛ * Zₛ) π = zz → post zz.1)) tt.
+        (λ π post '-[(zz, ξ)], @read_proph ξ (Zₛ * Zₛ) π = zz → post zz.1)) tt.
   Proof.
     move=> ??. eapply type_fn; [apply _|]=>/= α ??[p[]]. simpl_subst.
     via_tr_impl.

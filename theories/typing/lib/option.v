@@ -56,7 +56,7 @@ Section option.
     typed_val option_as_uniq
       ((fn<α>(∅; &uniq{α} (option_ty ty)) → option_ty (&uniq{α} ty))
         (λ π (post: pred' (optionₛ (_*_))) '-[a], match a with
-          | (Some a, i) => ∀ i', @read_proph i (optionₛ 𝔄) π = Some (read_proph i' π) → post (Some (a, i'))
+          | (Some a, ξ) => ∀ ζ, @read_proph ξ (optionₛ 𝔄) π = Some (read_proph ζ π) → post (Some (a, ζ))
           | (None, _) => post None
           end)) tt.
   Proof.
@@ -78,9 +78,9 @@ Section option.
       iApply type_delete; [solve_extract|solve_typing..|].
       iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
 
-    move=>/= π ?[[[?|] i][]] Imp ? Hπ ? //= Hπ'.
+    move=>/= π ?[[[?|] ξ][]] Imp ? Hπ ? //= Hπ'.
     apply Imp. rewrite -Hπ in Hπ'.
-    destruct (read_proph i π) eqn:Heq; inversion Hπ' as [Heq'].
+    destruct (read_proph ξ π) eqn:Heq; inversion Hπ' as [Heq'].
     by rewrite -Heq'.
   Qed.
 

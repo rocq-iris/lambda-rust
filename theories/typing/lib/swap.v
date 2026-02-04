@@ -17,9 +17,8 @@ Section swap.
   (* Rust's mem::swap *)
   Lemma swap_type {𝔄} (ty: type 𝔄) :
     typed_val (swap ty) ((fn<α>(∅; &uniq{α} ty, &uniq{α} ty) → ())
-      (λ π post '-[(a, i); (b, i')],
-        read_proph i  π = b →
-        read_proph i' π = a → post ())) tt.
+      (λ π post '-[(a, ξ); (b, ζ)],
+        read_proph ξ  π = b → read_proph ζ π = a → post ())) tt.
   Proof.
     eapply type_fn; [apply _|]=> α ??[ba[bb[]]]. simpl_subst.
     iIntros (?(v & v' &[])?) "#LFT TIME PROPH #E Na L C /=(ba & bb &_) #?".

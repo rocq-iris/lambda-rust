@@ -29,9 +29,9 @@ Section inc_some_list.
       let: "r" := "sum'" - "sum" in letalloc: "box" <- "r" in return: ["box"].
 
   Definition inc_some_list_inv: proph (predl_trans' [listₛ Zₛ * proph_varₛ]%ST (Zₛ * proph_varₛ)) :=
-    λ π post '-[(al, i)],
-      let al' := @read_proph i (listₛ Zₛ) π in
-      ∀ (a: Zₛ) (i': proph_var), @read_proph i' Zₛ π = a + (sum_listZ al' - sum_listZ al) → post (a, i').
+    λ π post '-[(al, ξ)],
+      let al' := @read_proph ξ (listₛ Zₛ) π in
+      ∀ (a: Zₛ) (ζ: proph_var), @read_proph ζ Zₛ π = a + (sum_listZ al' - sum_listZ al) → post (a, ζ).
 
   Global Instance inc_some_list_inv_mono π : MonoTrans' (inc_some_list_inv π).
   Proof. move=>/= ?? Imp [[??][]] Inv ????. apply Imp. by apply Inv. Qed.
@@ -39,8 +39,8 @@ Section inc_some_list.
   Lemma inc_some_list_inv_fp π post al :
     (inc_some_list_inv π) post al → (@take_some_list_tr Zₛ π) (inc_some_list_inv π) post al.
   Proof.
-    move: al=> [[[|a ?]i][]]//=. move=> Post.
-    destruct (read_proph i π); [ done |].
+    move: al=> [[[|a ?]ξ][]]//=. move=> Post.
+    destruct (read_proph ξ π); [ done |].
     split.
     - move=> ???. subst. apply Post. rewrite Z.add_shuffle3 /=. lia.
     - move=> ??????. subst. apply Post. rewrite Z.add_shuffle3 /=. lia.

@@ -23,8 +23,7 @@ Section cell.
   Next Obligation. iIntros "* In ?". by iApply (na_bor_shorten with "In"). Qed.
   Next Obligation.
     iIntros "* % LFT In Bor κ !>". iApply step_fupdN_full_intro.
-    iMod (bor_acc_cons with "LFT Bor κ") as "[(%& >↦ &%& big) ToBor]"; [done|].
-    iMod (bi.later_exist_except_0 with "big") as (?) "(>% & ⧖ & ty)".
+    iMod (bor_acc_cons with "LFT Bor κ") as "[(%& >↦ &%& % & >% & ⧖ & ty) ToBor]"; [done|].
     iMod ("ToBor" with "[] [⧖ ↦ ty]") as "[Bor $]"; last first.
     { by iApply bor_na. }
     { iFrame "∗ %". }
@@ -49,8 +48,7 @@ Section cell.
     iExists 1%Qp.
     (* Size 0 needs a special case as we can't keep the thread-local invariant open. *)
     case (ty_size ty) as [|?] eqn:EqSz; simpl in *.
-    { iMod (na_bor_acc with "LFT Bor κ Na") as "(big & Na & ToNa)"; [solve_ndisj..|].
-      iMod (bi.later_exist_except_0 with "big") as (??) "(#Obs & #⧖ & %vl & ↦ & #ty)".
+    { iMod (na_bor_acc with "LFT Bor κ Na") as "((%&%& #Obs & #⧖ & %vl & ↦ & #ty) & Na & ToNa)"; [solve_ndisj..|].
       iDestruct (ty_size_eq with "ty") as "#>%EqLen". move: EqLen.
       rewrite EqSz. case vl; [|done]=> _. rewrite difference_empty_L.
       iMod ("ToNa" with "[↦] Na") as "[$$]".
@@ -58,8 +56,7 @@ Section cell.
       iModIntro. iExists []. rewrite heap_mapsto_vec_nil. iSplit; [done|].
       iSplit; [|by iIntros]. iNext. iExists _, _. by iFrame "Obs ⧖ ty". }
     (* Now we are in the non-0 case. *)
-    iMod (na_bor_acc with "LFT Bor κ Na") as "(big & Na & ToNa)"; [solve_ndisj..|].
-    iMod (bi.later_exist_except_0 with "big") as (??) "(>#Obs & >#⧖ &%& >↦ & #ty)".
+    iMod (na_bor_acc with "LFT Bor κ Na") as "((%&%& >#Obs & >#⧖ &%& >↦ & #ty) & Na & ToNa)"; [solve_ndisj..|].
     iExists _. iDestruct (na_own_acc with "Na") as "[$ ToNa']"; [set_solver+|].
     iIntros "!>{$↦}". iSplitR. { iNext. iExists _, _. by iFrame "Obs ⧖ ty". }
     iIntros "Na ↦". iDestruct ("ToNa'" with "Na") as "Na".
@@ -144,8 +141,7 @@ Section cell.
     split. { move=>/= ??????[??]/=. by do 2 (apply forall_proper=> ?). }
     iIntros (??[??]?) "_ _ _ $ /=[p T] Obs".
     iDestruct "p" as ([[]|][|]?) "[_ own]"=>//.
-    iDestruct "own" as "[(%& ↦ &%& big) †]".
-    iMod (bi.later_exist_except_0 with "big") as (v') "(>%Obs' &>?&?)".
+    iDestruct "own" as "[(%& ↦ &%& %v' & >%Obs' &>?&?) †]".
     iModIntro. iExists (v -:: _). iFrame "T".
     iSplit; last first.
     { iApply (proph_obs_impl with "Obs"). auto. }
@@ -210,8 +206,7 @@ Section cell.
     case x as [[|l|]|]=>//=. rewrite split_mt_ptr. iDestruct "bbox" as "[↦box †]".
     wp_bind Skip. iApply (wp_cumulative_time_receipt with "TIME"); [done|].
     wp_seq. iIntros "⧗". wp_seq. case d=>// ?.
-    iDestruct "↦box" as (?) "(↦ & (%& >↦' &%& big) & †')".
-    iMod (bi.later_exist_except_0 with "big") as (?) "(>%Obs' & >⧖ & ty)".
+    iDestruct "↦box" as (?) "(↦ & (%& >↦' &%&%& >%Obs' & >⧖ & ty) & †')".
     iMod (cumulative_persistent_time_receipt with "TIME ⧗ ⧖") as "#⧖"; [done|].
     iApply (type_type +[#l ◁ box (box ty)] -[_] with
       "[] LFT TIME PROPH E Na L C [↦ † ↦' †' ty] [Obs]").
@@ -233,7 +228,7 @@ Section cell.
   Lemma cell_from_uniq_type {𝔄} (Φ: pred' 𝔄) ty :
     typed_val cell_from_uniq
       ((fn<α>(∅; &uniq{α} ty) → &uniq{α} (cell ty))
-        (λ _ post '-[(a, _)], Φ a ∧ ∀ i, post (Φ, i))) tt.
+        (λ _ post '-[(a, _)], Φ a ∧ ∀ ξ, post (Φ, ξ))) tt.
   Proof.
     eapply type_fn; [apply _|]=> α ??[x[]]. simpl_subst.
     iIntros (?[[v ξ][]]?) "#LFT _ #PROPH E Na L C /=[x _] #Obs".
@@ -264,8 +259,8 @@ Section cell.
   Lemma cell_get_uniq_type {𝔄} Ψ (ty: type 𝔄) :
     typed_val cell_get_uniq
       ((fn<α>(∅; &uniq{α} (cell ty)) → &uniq{α} (!{Ψ} ty))
-        (λ π post '-[(Φ, i)],
-          ∀a i', Φ a → @read_proph i (predₛ _) π = Ψ → Ψ a ∧ post (a, i'))) tt.
+        (λ π post '-[(Φ, ξ)],
+          ∀a ζ, Φ a → @read_proph ξ (predₛ _) π = Ψ → Ψ a ∧ post (a, ζ))) tt.
   Proof.
     eapply type_fn; [apply _|]=> α ??[x[]]. simpl_subst.
     iIntros (?[[v ξ][]]?) "LFT #TIME #PROPH E Na L C /=[x _] Obs".
@@ -319,7 +314,7 @@ Section cell.
   Lemma cell_set_inv_type {𝔄} ty :
     typed_val cell_set_inv
       ((fn<α>(∅; &uniq{α} (cell ty), snapshot (mapping 𝔄)) → ())
-        (λ π post '-[(Φ', i); Φ], (∀a: 𝔄, Φ' a → Φ a) ∧ (@read_proph i (predₛ _) π = Φ → post ()))) tt.
+        (λ π post '-[(Φ', ξ); Φ], (∀a: 𝔄, Φ' a → Φ a) ∧ (@read_proph ξ (predₛ _) π = Φ → post ()))) tt.
   Proof.
     eapply type_fn; [apply _|]=> α ??[x[]]. simpl_subst.
     iIntros (?[]?[[v ξ][Φ[]]]?) "LFT _ #PROPH E Na L C /=[x _] #Obs".

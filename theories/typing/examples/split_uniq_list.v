@@ -52,11 +52,11 @@ Section split_uniq_list.
             iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
           move=>/= ???. exact id. }
         move=>/= ???. exact id. }
-    move=> /= π ? [[] [[[| ? la] i] []]] Imp i' Hπi /=.
+    move=> /= π ? [[] [[[| ? la] ξ] []]] Imp ζ Hπξ /=.
     - move=> ???. specialize (Imp $ []). apply Imp; [| done ].
-      by destruct (read_proph i π), (read_proph i' π).
-    - move=> ? Hπi' Hibic la' ??. apply (Imp (_::_)); [|simpl; lia].
-      destruct (read_proph i π); rewrite Hπi' in Hπi; inversion Hπi as [Heq].
+      by destruct (read_proph ξ π), (read_proph ζ π).
+    - move=> ? Hπζ Hibic la' ??. apply (Imp (_::_)); [|simpl; lia].
+      destruct (read_proph ξ π); rewrite Hπζ in Hπξ; inversion Hπξ as [Heq].
       rewrite -Hibic in Heq; simplify_eq. intros [|k]; [done|]. simpl. by auto.
   Qed.
 End split_uniq_list.

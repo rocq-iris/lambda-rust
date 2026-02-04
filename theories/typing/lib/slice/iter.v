@@ -34,8 +34,8 @@ Section iter.
   Lemma iter_shr_next_type {𝔄} (ty: type 𝔄) :
     typed_val (iter_next ty)
       ((fn<(α, β)>(∅; &uniq{β} (iter_shr α ty)) → option_ty (&shr{α} ty))
-        (λ π post '-[(al, i)],
-          @read_proph i (listₛ 𝔄) π = tail al → post (hd_error al))) tt.
+        (λ π post '-[(al, ξ)],
+          @read_proph ξ (listₛ 𝔄) π = tail al → post (hd_error al))) tt.
   Proof.
     eapply type_fn; [apply _|]. move=>/= [α β]??[b[]]. simpl_subst.
     iIntros (?[[v ξ][]]?) "#LFT TIME #PROPH #E Na L C /=[b _] #Obs".
@@ -87,8 +87,8 @@ Section iter.
   Lemma iter_uniq_next_type {𝔄} (ty: type 𝔄) :
     typed_val (iter_next ty)
       ((fn<(α, β)>(∅; &uniq{β} (iter_uniq α ty)) → option_ty (&uniq{α} ty))
-        (λ π post '-[(aal, i)],
-           @read_proph i (listₛ (𝔄 * proph_varₛ)) π = tail aal → post (hd_error aal))) tt.
+        (λ π post '-[(aal, ξ)],
+           @read_proph ξ (listₛ (𝔄 * proph_varₛ)) π = tail aal → post (hd_error aal))) tt.
   Proof.
     eapply type_fn; [apply _|]. move=>/= [α β]??[b[]]. simpl_subst.
     iIntros (?[[v ξ][]]?) "#LFT TIME #PROPH #E Na L C /=[b _] #Obs".
@@ -152,7 +152,7 @@ Section iter.
   Lemma iter_shr_next_back_type {𝔄} (ty: type 𝔄) :
     typed_val (iter_next_back ty)
       ((fn<(α, β)>(∅; &uniq{β} (iter_shr α ty)) → option_ty (&shr{α} ty))
-        (λ π post '-[(al, i)], @read_proph i (listₛ _) π = removelast al → post (last_error al))) tt.
+        (λ π post '-[(al, ξ)], @read_proph ξ (listₛ _) π = removelast al → post (last_error al))) tt.
   Proof.
     eapply type_fn; [apply _|]. move=>/= [α β]??[b[]]. simpl_subst.
     iIntros (?[[v ξ][]]?) "#LFT TIME #PROPH #E Na L C /=[b _] #Obs".
@@ -208,8 +208,8 @@ Section iter.
   Lemma iter_uniq_next_back_type {𝔄} (ty: type 𝔄) :
     typed_val (iter_next_back ty)
       ((fn<(α, β)>(∅; &uniq{β} (iter_uniq α ty)) → option_ty (&uniq{α} ty))
-        (λ π post '-[(aal, i)],
-          @read_proph i (listₛ (𝔄 * proph_varₛ)) π = removelast aal → post (last_error aal))) tt.
+        (λ π post '-[(aal, ξ)],
+          @read_proph ξ (listₛ (𝔄 * proph_varₛ)) π = removelast aal → post (last_error aal))) tt.
   Proof.
     eapply type_fn; [apply _|]. move=>/= [α β]??[b[]]. simpl_subst.
     iIntros (?[[v ξ][]]?) "#LFT TIME #PROPH #E Na L C /=[b _] #Obs".

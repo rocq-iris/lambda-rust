@@ -30,8 +30,8 @@ Section slice_split.
     rewrite !tctx_hasty_val. iDestruct "s" as ([|d]) "[#⧖ box]"=>//.
     case s as [[|s|]|]=>//=. iDestruct "bi" as ([|]) "[_ boxi]"=>//.
     case bi as [[|bi|]|]=>//=. rewrite split_mt_shr_slice.
-    case d as [|]; [iDestruct "box" as "[>[] _]"|]. iDestruct "box" as "[(%&%& big) †s]".
-    iMod (bi.later_exist_except_0 with "big") as (al) "(>->& >↦s & ↦s' & tys)".
+    case d as [|]; [iDestruct "box" as "[>[] _]"|].
+    iDestruct "box" as "[(%&%& %al & >->& >↦s & ↦s' & tys) †s]".
     wp_read. wp_let. wp_op. wp_read. wp_let. rewrite !freeable_sz_full.
     wp_apply (wp_delete [_;_] with "[↦s ↦s' $†s]"); [done|..].
     { rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton. iFrame. }
@@ -71,8 +71,8 @@ Section slice_split.
     rewrite !tctx_hasty_val.
     iDestruct "s" as ([|]) "[#⧖ box]"=>//. case s as [[|s|]|]=>//=.
     iDestruct "bi" as ([|]) "[_ boxi]"=>//=. case bi as [[|bi|]|]=>//.
-    rewrite split_mt_uniq_slice. iDestruct "box" as "[(#In &%&%&%& big) †s]".
-    iMod (bi.later_exist_except_0 with "big") as (aξl) "(>[->%] & >↦s & ↦s' & uniqs)".
+    rewrite split_mt_uniq_slice.
+    iDestruct "box" as "[(#In &%&%&%& %aξl & >[->%] & >↦s & ↦s' & uniqs) †s]".
     wp_read. wp_let. wp_op. wp_read. wp_let. rewrite !freeable_sz_full.
     wp_apply (wp_delete [_;_] with "[↦s ↦s' $†s]"); [done|..].
     { rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton. iFrame. }

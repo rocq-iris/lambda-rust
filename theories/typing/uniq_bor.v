@@ -89,7 +89,7 @@ Section typing.
 
   Lemma uniq_read_proph_resolve {𝔄} E L κ (ty: type 𝔄) :
     lctx_lft_alive E L κ → resolve E L (&uniq{κ} ty)
-      (λ '(a, i) π, read_proph i π = a).
+      (λ '(a, ξ) π, read_proph ξ π = a).
   Proof.
     move=>/= ??? [v ξ] ?? vl ? /=. iIntros "LFT PROPH E L [In uniq]".
     case vl as [|[[]|][]]=>//. iDestruct "uniq" as (? Le) "uniq".
@@ -160,8 +160,8 @@ Section typing.
   Lemma tctx_uniq_mod_ty_out {𝔄 𝔅 ℭl} κ f ty (T: tctx ℭl) p E L
     `{!@Inj 𝔄 𝔅 (=) (=) f} : lctx_lft_alive E L κ →
     tctx_incl E L (p ◁ &uniq{κ} (<{f}> ty) +:: T) (p ◁ &uniq{κ} ty +:: T)
-      (λ π post '((b, i) -:: cl),
-        ∀a i', b = f a → f (read_proph i' π) = read_proph i π → post ((a, i') -:: cl)).
+      (λ π post '((b, ξ) -:: cl),
+        ∀a ζ, b = f a → f (read_proph ζ π) = read_proph ξ π → post ((a, ζ) -:: cl)).
   Proof.
     intros Alv. split.
     { intros ??????[[]]. set_solver. }
@@ -170,9 +170,8 @@ Section typing.
     iMod (Alv with "E L") as (?) "[κ ToL]"; [done|].
     iDestruct "p" as ([[]|]? Ev) "[_ [In uniq]]"=>//.
     iDestruct "uniq" as (????) "[ξVo Bor]".
-    iMod (bor_acc_cons with "LFT Bor κ") as "[(%&%& >#⧖ & ξPc &%& ↦ & ty') ToBor]"; [done|].
+    iMod (bor_acc_cons with "LFT Bor κ") as "[(%&%& >#⧖ & ξPc &%& ↦ & %a & >%Eq & ty) ToBor]"; [done|].
     iMod (uniq_strip_later with "ξVo ξPc") as (<-%const_inj <-) "[ξVo ξPc]".
-    iMod (bi.later_exist_except_0 with "ty'") as (a) "[>%Eq ty]".
     iMod (uniq_intro (const a) with "PROPH") as (ζ γ' ?) "[ζVo ζPc]"; [done|].
     iDestruct (uniq_proph_tok with "ζVo ζPc") as "(ζVo & ζ & ζPc)". simpl in *. subst.
     iMod (uniq_preresolve γ ξ [ζ] (λ π, f (read_proph ζ π)) with "PROPH ξVo ξPc [$ζ]") as
@@ -195,8 +194,8 @@ Section typing.
   Lemma tctx_uniq_eqtype {𝔄 𝔅 ℭl} κ (f: 𝔄 → 𝔅) g ty ty' (T: tctx ℭl) p E L :
     eqtype E L ty ty' f g → SemiIso g f → lctx_lft_alive E L κ →
     tctx_incl E L (p ◁ &uniq{κ} ty +:: T) (p ◁ &uniq{κ} ty' +:: T)
-      (λ π post '((a, i) -:: cl),
-        ∀ i', f (read_proph i π) = read_proph i' π → post ((f a, i') -:: cl)).
+      (λ π post '((a, ξ) -:: cl),
+        ∀ ζ, f (read_proph ξ π) = read_proph ζ π → post ((f a, ζ) -:: cl)).
   Proof.
     move=> [Sub Sub'] ? Alv. split.
     { intros ??????[[]]. set_solver. }
@@ -232,8 +231,8 @@ Section typing.
   Lemma tctx_extract_uniq_eqtype {𝔄 𝔅 ℭl} κ (f: 𝔅 → 𝔄) g ty ty' (T: tctx ℭl) p E L :
     lctx_lft_alive E L κ → eqtype E L ty' ty f g → SemiIso g f →
     tctx_extract_elt E L (p ◁ &uniq{κ} ty) (p ◁ &uniq{κ} ty' +:: T) T
-      (λ π post '((b, i) -:: cl),
-        ∀ i', f (read_proph i π) = read_proph i' π → post ((f b, i') -:: cl)).
+      (λ π post '((b, ξ) -:: cl),
+        ∀ ζ, f (read_proph ξ π) = read_proph ζ π → post ((f b, ζ) -:: cl)).
   Proof. move=> ???. by eapply tctx_uniq_eqtype. Qed.
 End typing.
 

@@ -210,7 +210,7 @@ Section mutexguard.
   Lemma mutexguard_deref_uniq_type {𝔄} Ψ (ty: type 𝔄) :
     typed_val mutexguard_deref
       ((fn<(α, β)>(∅; &uniq{α} (mutexguard β ty)) → &uniq{α} (!{Ψ} ty))
-        (λ π post '-[(Φ, i)], Φ ≡ Ψ ∧ ∀ i' (a: 𝔄), Φ a → @read_proph i (predₛ 𝔄) π = Φ → post (a, i'))) tt.
+        (λ π post '-[(Φ, ξ)], Φ ≡ Ψ ∧ ∀ ζ (a: 𝔄), Φ a → @read_proph ξ (predₛ 𝔄) π = Φ → post (a, ζ))) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= αβ ??[g[]]. case αβ=> α β. simpl_subst.
     iIntros (?[[v ξ][]]?) "#LFT TIME #PROPH E Na L C /=[g _] Obs".

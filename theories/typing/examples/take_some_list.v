@@ -23,13 +23,13 @@ Section take_some_list.
 
   Definition take_some_list_tr {𝔄} π
       : predl_trans'_map [listₛ 𝔄 * proph_varₛ]%ST (𝔄 * proph_varₛ)%ST :=
-    λ tr post '-[(al, i)],
-      let al' := @read_proph i (listₛ 𝔄) π in
+    λ tr post '-[(al, ξ)],
+      let al' := @read_proph ξ (listₛ 𝔄) π in
       match al, al' with
       | [], _ | _::_, [] => True
       | a :: al2, a' :: al2' =>
-          (al2' = al2 → (∀ i', read_proph i' π = a' → post (a, i'))) ∧
-            (∀ i', @read_proph i' (listₛ 𝔄) π = al2' → tr (λ b, a' = a → post b) -[(al2, i')])
+          (al2' = al2 → (∀ ζ, read_proph ζ π = a' → post (a, ζ))) ∧
+            (∀ ζ, @read_proph ζ (listₛ 𝔄) π = al2' → tr (λ b, a' = a → post b) -[(al2, ζ)])
       end.
 
   Global Instance take_some_list_tr_mono {𝔄} π : MonoTrans'Map (@take_some_list_tr 𝔄 π).
@@ -61,15 +61,15 @@ Section take_some_list.
             intro_subst. iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
           move=>/= ???. exact id. }
       move=>/= ???. exact id. }
-    move=>/= π ? [[][[[|??] i][gfp]]] //=.
+    move=>/= π ? [[][[[|??] ξ][gfp]]] //=.
     apply trans'_gfp_unfold in gfp; [|apply _].
     rewrite {1}/take_some_list_tr in gfp.
-    destruct (read_proph i π).
+    destruct (read_proph ξ π).
     { intros ? Hπ ? Heq; rewrite Heq in Hπ; inversion Hπ. }
 
     move: gfp=> [Imp Imp'].
-    move=> i'; destruct (read_proph i' π); [ inversion 1 |].
-    move=> <- i'' [=Heq]; destruct (read_proph i'' π).
+    move=> ζ; destruct (read_proph ζ π); [ inversion 1 |].
+    move=> <- δ [=Heq]; destruct (read_proph δ π).
     move=> [|]; simplify_eq.
     - move=> ??. by apply Imp; simplify_eq.
     - move=> ? . simplify_eq. by apply Imp'.

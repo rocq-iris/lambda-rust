@@ -66,7 +66,7 @@ Section slice_basic.
   Lemma uniq_slice_resolve {𝔄} κ (ty: type 𝔄) E L :
     lctx_lft_alive E L κ →
     resolve E L (uniq_slice κ ty)
-      (λ pl π, lforall (λ '(a, i), read_proph i π = a) pl).
+      (λ pl π, lforall (λ '(a, ξ), read_proph ξ π = a) pl).
   Proof.
     iIntros "%* LFT PROPH E L (In &%&%&%& %aξl &(->&->&%)& uniqs)".
     iMod (resolve_big_sepL_uniq_body with "LFT PROPH In E L uniqs") as "Upd"; [done..|].
