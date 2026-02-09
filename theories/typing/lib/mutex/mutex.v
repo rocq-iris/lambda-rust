@@ -220,12 +220,12 @@ Section mutex.
     iMod (lctx_lft_alive_tok α with "E L") as (?) "(α & L & ToL)"; [solve_typing..|].
     iMod (bor_acc_cons with "LFT Bor α") as "[big ToBor]"; [done|]. wp_let.
     iDestruct "big" as (??) "(_& Pc &%&%a& % & ↦b &%& #⧖ & ↦ty)".
-    iDestruct (uniq_agree with "Vo Pc") as %[<-%const_inj _]. wp_op. wp_bind (_ <- _)%E.
+    iDestruct (uniq_agree with "Vo Pc") as %[<-_]. wp_op. wp_bind (_ <- _)%E.
     iApply (wp_persistent_time_receipt with "TIME ⧖"); [done|].
     wp_write. iIntros "#⧖S". do 3 wp_seq.
     iMod (uniq_preresolve (𝔄 := predₛ _) γ ξ [] (const (const True)) 1%Qp with "PROPH Vo Pc []")
       as "(Obs' &_& ToPc)"; [done..|]. iCombine "Obs' Obs" as "#Obs"=>/=.
-    iMod (uniq_intro (const a) with "PROPH") as (ζ γ' ?) "[Vo' Pc']"; [done|].
+    iMod (uniq_intro a with "PROPH") as (ζ γ' ?) "[Vo' Pc']"; [done|].
     iMod ("ToBor" with "[↦b ToPc] [↦ty Pc']") as "[Bor α]"; last first.
     - rewrite cctx_interp_singleton. iMod ("ToL" with "α L") as "L".
       iApply ("C" $! [# #_] -[(a, ζ)] with "Na L [-] []"); last first.

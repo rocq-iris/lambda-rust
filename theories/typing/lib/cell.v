@@ -240,8 +240,8 @@ Section cell.
     iMod (lctx_lft_alive_tok α with "E L") as (?) "(α & L & ToL)"; [solve_typing..|].
     iMod (bor_acc_cons with "LFT Bor α") as
       "[(%&%& >#⧖' & Pc &%& >↦' & ty) ToBor]"; [done|].
-    iMod (uniq_strip_later with "Vo Pc") as (<-%const_inj <-) "[Vo Pc]".
-    iMod (uniq_intro (const (Φ: predₛ 𝔄)) with "PROPH") as (ζ γ' ?) "[Vo' Pc']"; [done|].
+    iMod (uniq_strip_later with "Vo Pc") as (<-<-) "[Vo Pc]".
+    iMod (uniq_intro (Φ: predₛ 𝔄) with "PROPH") as (ζ γ' ?) "[Vo' Pc']"; [done|].
     iMod ("ToBor" with "[Vo Pc] [↦' ty Pc']") as "[Bor α]"; last first.
     - iMod ("ToL" with "α L") as "L". rewrite cctx_interp_singleton. do 2 wp_seq.
       iApply ("C" $! [# #x] -[(_, ζ)] with "Na L [↦ † Vo' Bor] []"); last first.
@@ -274,11 +274,11 @@ Section cell.
       "[(%&%&_& Pc &%& >↦' & big) ToBor]"; [done|]. wp_seq.
     iDestruct "big" as (a ?) "(%Obs' & #⧖ & ty)".
     iMod (cumulative_persistent_time_receipt with "TIME ⧗ ⧖") as "#⧖S"; [done|].
-    iMod (uniq_strip_later with "Vo Pc") as (<-%const_inj <-) "[Vo Pc]".
+    iMod (uniq_strip_later with "Vo Pc") as (<-<-) "[Vo Pc]".
     iMod (uniq_preresolve (𝔄:=predₛ _) γ ξ [] (const Ψ) 1%Qp with "PROPH Vo Pc []")
       as "(#Obs' &_& ToPc)"; [done..|]. iCombine "Obs' Obs" as "#Obs''".
     iMod (proph_obs_sat with "PROPH Obs''") as (?) "[% %Imp]"; [ done |].
-    iMod (uniq_intro (const a) with "PROPH") as (ζ γ' ?) "[Vo' Pc']"; [done|].
+    iMod (uniq_intro a with "PROPH") as (ζ γ' ?) "[Vo' Pc']"; [done|].
     iMod ("ToBor" with "[ToPc] [↦' ty Pc']") as "[Bor α]"; last first.
     - iMod ("ToL" with "α L") as "L". rewrite cctx_interp_singleton. do 2 wp_seq.
       iApply ("C" $! [# #x] -[(_, ζ)] with "Na L [↦ † Vo' Bor] []"); last first.
@@ -327,8 +327,8 @@ Section cell.
     iMod (bor_acc with "LFT Bor α") as "[big Toα]"; [done|]. rewrite freeable_sz_full.
     wp_apply (wp_delete with "[$↦x $†x]"); [done|]. iIntros "_". do 3 wp_seq.
     iDestruct "big" as (??) "(_& Pc &%& ↦ &%&%& % & #⧖ & ty)".
-    iDestruct (uniq_agree with "Vo Pc") as %[<-%const_inj <-].
-    iMod (uniq_update γ ξ (const Φ) 1 with "Vo Pc") as "[Vo Pc]".
+    iDestruct (uniq_agree with "Vo Pc") as %[<-<-].
+    iMod (uniq_update γ ξ Φ 1 with "Vo Pc") as "[Vo Pc]".
     iMod (uniq_resolve with "PROPH Vo Pc") as "(Obs' & Pc)"; [done..|].
     iCombine "Obs Obs'" as "#Obs'".
     iMod ("Toα" with "[↦ ty Pc]") as "[_ α]".

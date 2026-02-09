@@ -222,9 +222,9 @@ Section typing.
     iDestruct "uniq" as (????) "[Vo Bor]".
     iMod (lctx_lft_alive_tok with "E L") as (?) "(κ & L & ToL)"; [done..|].
     iMod (bor_acc_cons with "LFT Bor κ") as "[(%&% & >#⧖ & Pc &%& >↦ & ty) ToBor]"; [done|].
-    iMod (uniq_strip_later with "Vo Pc") as (<-%const_inj <-) "[Vo Pc]". simpl.
+    iMod (uniq_strip_later with "Vo Pc") as (<-<-) "[Vo Pc]". simpl.
     iMod (proph_obs_sat with "PROPH Obs") as %[??]; [done|]. destruct v as [a|]=>//.
-    iMod (uniq_intro (const a) with "PROPH") as (ζ γ' ?) "[Vo' Pc']" ; [done|].
+    iMod (uniq_intro a with "PROPH") as (ζ γ' ?) "[Vo' Pc']" ; [done|].
     iDestruct (uniq_proph_tok with "Vo' Pc'") as "(Vo' & ζ & Pc')".
     iMod (uniq_preresolve (𝔄:=optionₛ _) γ ξ [ζ] (Some ∘ read_proph ζ) with "PROPH Vo Pc [$ζ //]")
       as "(Obs' & [ζ _] & ToPc)"; [done|done|apply proph_dep_constr, proph_dep_read_proph|].
@@ -262,9 +262,9 @@ Section typing.
     iMod (lctx_lft_alive_tok α with "E L") as (?) "(α & L & ToL)"; [solve_typing..|].
     iMod (bor_acc_cons with "LFT Bor α") as
       "[(%&%& ⧖' & Pc &%& >↦' & ty) ToBor]"; [done|]. wp_seq.
-    iDestruct (uniq_agree with "Vo Pc") as %[<-%const_inj <-].
+    iDestruct (uniq_agree with "Vo Pc") as %[<-<-].
     iMod (proph_obs_sat with "PROPH Obs") as %[? Hv]; [done|]. destruct v as [a|]=>//.
-    iMod (uniq_intro (const a) with "PROPH") as (ζ γ' ?) "[Vo' Pc']" ; [done|].
+    iMod (uniq_intro a with "PROPH") as (ζ γ' ?) "[Vo' Pc']" ; [done|].
     iDestruct (uniq_proph_tok with "Vo' Pc'") as "(Vo' & ζ & Pc')".
     iMod (uniq_preresolve (𝔄:=optionₛ _) γ ξ [ζ] (Some ∘ read_proph ζ) with "PROPH Vo Pc [$ζ //]")
       as "(Obs' & [ζ _] & ToPc)"; [done|done|apply proph_dep_constr, proph_dep_read_proph|].

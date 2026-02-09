@@ -198,7 +198,7 @@ Section product_split.
     iDestruct "p" as ([[]|]? Ev) "[_ [#In uniq]]"=>//.
     iDestruct "uniq" as (??? Htyξ) "[ξVo ξBor]". simpl in Htyξ.
     iMod (bor_acc_cons with "LFT ξBor κ") as "[(%&% & >#⧖ & ξPc & ↦ty) ToBor]"; [done|].
-    iMod (uniq_strip_later with "ξVo ξPc") as (<-%const_inj <-) "[ξVo ξPc]".
+    iMod (uniq_strip_later with "ξVo ξPc") as (<-<-) "[ξVo ξPc]".
     iMod (uniq_split 2 with "PROPH ξVo ξPc") as "[(%γl & (Vo1 & Pc1) & (Vo2 & Pc2) & _) ToξPc]"; [done|].
     iMod ("ToBor" with "[ToξPc] [↦ty Pc1 Pc2]") as "[Bor κ]"; last first.
     - iMod ("ToL" with "κ") as "$".
@@ -245,20 +245,20 @@ Section product_split.
     iDestruct "p" as ([[]|]? Ev) "[_ [#In uniq]]"=>//.
     iDestruct "uniq" as (??? Htyξ) "[ξVo ξBor]". simpl in Htyξ.
     iMod (bor_acc_cons with "LFT ξBor κ") as "[(%&% & >#⧖ & ξPc & ↦ty) ToBor]"; [done|].
-    iMod (uniq_strip_later with "ξVo ξPc") as (<-%const_inj <-) "[ξVo ξPc]".
+    iMod (uniq_strip_later with "ξVo ξPc") as (<-<-) "[ξVo ξPc]".
     iMod (uniq_split (length 𝔄l) with "PROPH ξVo ξPc") as "[[%γl VoPc] ToξPc]"; [done|].
     set off0 := 0. set i0 := 0.
     assert (Htyξi: forall i: fin _, pv_ty (Proj ξ (Nat.tail_add i0 i)) = 𝔄l !!ₗ i).
     { intros i. rewrite /= -Htyξ /= decide_True_pi; [apply fin_to_nat_lt|].
       intros ?. by rewrite nat_to_fin_to_nat. }
     iAssert ([∗ nat] i < length 𝔄l,
-         .VO[γl !!! i] (const (xl -!! i)) d' ∗ .PC[γl !!! i] (Proj ξ (Nat.tail_add i0 i)) (const (xl -!! i)) d')%I
+         .VO[γl !!! i] (xl -!! i) d' ∗ .PC[γl !!! i] (Proj ξ (Nat.tail_add i0 i)) (xl -!! i) d')%I
       with "[VoPc]" as "VoPc".
     { iApply (big_sepN_impl with "VoPc"). iIntros "!> %i /=".
       rewrite decide_True_pi; [apply fin_to_nat_lt|]=>?. rewrite nat_to_fin_to_nat. auto. }
     rewrite big_sepN_sep. iDestruct "VoPc" as "[Vo Pc]".
     change (ptr_offsets tyl 0) with (ptr_offsets tyl off0).
-    set InBor :=  ([∗ nat] i < length 𝔄l, ∃ v d, ⧖(S d) ∗ .PC[γl !!! i] (Proj ξ (Nat.tail_add i0 i)) (const v) d ∗
+    set InBor :=  ([∗ nat] i < length 𝔄l, ∃ v d, ⧖(S d) ∗ .PC[γl !!! i] (Proj ξ (Nat.tail_add i0 i)) v d ∗
                       (l +ₗ (ptr_offsets tyl off0) -!! i) ↦∗: ty_own (tyl +!! i) v d tid)%I.
     iMod ("ToBor" $! InBor with "[ToξPc] [↦ty Pc]") as "[Bor κ]"; last first.
     - iMod ("ToL" with "κ") as "$".

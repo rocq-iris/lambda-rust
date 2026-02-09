@@ -57,7 +57,7 @@ Section array_slice.
     iMod (bor_acc_cons with "LFT Bor α") as "[big ToBor]"; [done|]. wp_seq.
     iDestruct "big" as (v' ?) "(_ & Pc & ↦tys)". rewrite split_mt_array.
     wp_apply wp_new; [done..|]. iIntros (?) "[†r ↦r]". wp_let.
-    iDestruct (uniq_agree with "Vo Pc") as %[<-%const_inj <-].
+    iDestruct (uniq_agree with "Vo Pc") as %[<-<-].
     rewrite !heap_mapsto_vec_cons. iDestruct "↦r" as "(↦r & ↦r' &_)".
     wp_write. wp_op. wp_write. do 2 wp_seq.
     iMod (uniq_split n with "PROPH Vo Pc") as "[[%γl VoPcs] ToPcξ]"; [done|].

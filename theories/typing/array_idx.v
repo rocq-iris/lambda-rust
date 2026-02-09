@@ -158,19 +158,18 @@ Section array_idx.
     iDestruct "p" as ([[]|]? Ev) "[_ [#In uniq]]"=>//.
     iDestruct "uniq" as (??? Htyξ) "[ξVo ξBor]". simpl in Htyξ.
     iMod (bor_acc_cons with "LFT ξBor κ") as "[(%&% & >#⧖ & ξPc & ↦ty) ToBor]"; [done|].
-    iMod (uniq_strip_later with "ξVo ξPc") as (<-%const_inj <-) "[ξVo ξPc]".
+    iMod (uniq_strip_later with "ξVo ξPc") as (<-<-) "[ξVo ξPc]".
     iMod (uniq_split n with "PROPH ξVo ξPc") as "[[%γl VoPc] ToξPc]"; [done|].
     set i0 := 0%nat.
     assert (Htyξi: forall i: fin n, pv_ty (Proj ξ (Nat.tail_add i0 i)) = 𝔄).
     { intros i. rewrite /= -Htyξ /= decide_True_pi; [apply fin_to_nat_lt|done]. }
-    iAssert ([∗ nat] i < n,
-         .VO[γl !!! i] (const (xl !!! i)) d' ∗ .PC[γl !!! i] (Proj ξ (Nat.tail_add i0 i)) (const (xl !!! i)) d')%I
+    iAssert ([∗ nat] i < n, .VO[γl !!! i] (xl !!! i) d' ∗ .PC[γl !!! i] (Proj ξ (Nat.tail_add i0 i)) (xl !!! i) d')%I
       with "[VoPc]" as "VoPc".
     { iApply (big_sepN_impl with "VoPc"). iIntros "!> %i /=".
       rewrite decide_True_pi; [apply fin_to_nat_lt|]=>?. rewrite nat_to_fin_to_nat. auto. }
     rewrite big_sepN_sep. iDestruct "VoPc" as "[Vo Pc]".
     change (uniq_split_array_tctx p κ ty n 0) with (ptr_offsets tyl off0).
-    set InBor :=  ([∗ nat] i < n, ∃ v d, ⧖(S d) ∗ .PC[γl !!! i] (Proj ξ (Nat.tail_add i0 i)) (const v) d ∗
+    set InBor :=  ([∗ nat] i < n, ∃ v d, ⧖(S d) ∗ .PC[γl !!! i] (Proj ξ (Nat.tail_add i0 i)) v d ∗
                       (l +ₗ[ty] (Nat.tail_add i0 i)) ↦∗: ty_own ty v d tid)%I.
     iMod ("ToBor" $! InBor with "[ToξPc] [↦ty Pc]") as "[Bor κ]"; last first.
     - iMod ("ToL" with "κ") as "$".
@@ -261,15 +260,15 @@ Section array_idx.
     iApply wp_fupd. setoid_rewrite split_mt_array.
     iMod (bor_acc_cons with "LFT Bor κ") as "[big ToBor]"; [done|]. wp_op. wp_op.
     iDestruct "big" as (??) "(#⧖ & Pc & ↦tys)".
-    iDestruct (uniq_agree with "Vo Pc") as %[<-%const_inj <-].
+    iDestruct (uniq_agree with "Vo Pc") as %[<-<-].
     iMod (proph_obs_sat with "PROPH Obs") as %[_[k[->_]]]; [done|].
     iMod (uniq_split n with "PROPH Vo Pc") as "[[%γl VoPc'] ToξPc]"; [done|].
     set i0 := 0%nat.
     assert (Htyξi: forall i: fin n, pv_ty (Proj ξ (Nat.tail_add i0 i)) = 𝔄).
     { intros i. rewrite /= -Htyξ /= decide_True_pi; [apply fin_to_nat_lt|done]. }
-    iAssert (([∗ nat] i < n, ⌜Nat.tail_add i0 i ≠ k⌝ → .PC[γl !!! i] (Proj ξ (Nat.tail_add i0 i)) (const (xl !!! i)) d')
+    iAssert (([∗ nat] i < n, ⌜Nat.tail_add i0 i ≠ k⌝ → .PC[γl !!! i] (Proj ξ (Nat.tail_add i0 i)) (xl !!! i) d')
                ∗ (∀ i: fin n, ⌜(i0 + i)%nat = k⌝ -∗
-                    .VO[γl !!! i] (const (xl !!! i)) d' ∗ .PC[γl !!! i] (Proj ξ k) (const (xl !!! i)) d')
+                    .VO[γl !!! i] (xl !!! i) d' ∗ .PC[γl !!! i] (Proj ξ k) (xl !!! i) d')
                ∗ ⟨π, ∀ i: fin n, Nat.tail_add i0 i ≠ k → read_proph (Proj ξ (Nat.tail_add i0 i)) π = xl !!! i⟩)%I
       with "[> VoPc']" as "(Pcs & VoPck & #Obs')".
     { rewrite [in big_sepN _ _](eq_refl: Proj ξ = λ i, Proj ξ (Nat.tail_add i0 i)).

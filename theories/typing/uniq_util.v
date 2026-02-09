@@ -7,8 +7,8 @@ Section uniq_util.
   Context `{!typeG Σ}.
 
   Definition uniq_body {𝔄} (ty: type 𝔄) (v: 𝔄) ξ (d: nat) (κ: lft) (tid: thread_id) (l: loc) : iProp Σ :=
-    ∃ γ, ⌜𝔄 = pv_ty ξ⌝ ∗ .VO[γ] (const v) d ∗
-         &{κ} (∃v' d', ⧖(S d') ∗ .PC[γ] ξ (const v') d' ∗ l ↦∗: ty.(ty_own) v' d' tid).
+    ∃ γ, ⌜𝔄 = pv_ty ξ⌝ ∗ .VO[γ] v d ∗
+         &{κ} (∃v' d', ⧖(S d') ∗ .PC[γ] ξ v' d' ∗ l ↦∗: ty.(ty_own) v' d' tid).
 
   Lemma ty_share_uniq_body 𝔄 ξ (ty: type 𝔄) v d κ tid l κ' q E :
     ↑lftN ⊆ E → lft_ctx -∗ κ' ⊑ κ -∗ κ' ⊑ ty_lft ty -∗
@@ -27,7 +27,7 @@ Section uniq_util.
     iMod (bor_sep with "LFT Bor") as "[BorPc Borty]"; [done|].
     iMod (bor_combine with "LFT BorVo BorPc") as "Bor"; [done|].
     iMod (bor_acc with "LFT Bor κ'") as "[[Vo Pc] ToBor]"; [done|].
-    iMod (uniq_strip_later with "Vo Pc") as (<-%const_inj <-) "VoPc".
+    iMod (uniq_strip_later with "Vo Pc") as (<-<-) "VoPc".
     iMod ("ToBor" with "VoPc") as "[Bor κ']".
     iMod (ty_share with "LFT [] Borty κ'") as "Upd"; [done..|].
     iApply (step_fupdN_wand with "Upd"). by iIntros "!> >$".
@@ -42,7 +42,7 @@ Section uniq_util.
     iIntros (Alv ?) "#LFT PROPH In E L (% & % & Vo & Bor) /=".
     iMod (Alv with "E L") as (?) "[[κ κ₊] ToL]"; [solve_ndisj|].
     iMod (bor_acc with "LFT Bor κ") as "[(%&%& ⧖ & Pc &%& ↦ & ty) ToBor]"; [solve_ndisj|].
-    iIntros "!>!>!>". iDestruct (uniq_agree with "Vo Pc") as %[->%const_inj <-].
+    iIntros "!>!>!>". iDestruct (uniq_agree with "Vo Pc") as %[-><-].
     iMod (uniq_resolve with "PROPH Vo Pc") as "($ & Pc)"; [ set_solver | done.. |].
     iMod ("ToBor" with "[⧖ Pc ↦ ty]") as "[_ κ]".
     { iNext. iExists _, _. iSpecialize ("Pc" $! d). iFrame "⧖ Pc". iExists _. iFrame. }

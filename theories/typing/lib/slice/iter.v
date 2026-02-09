@@ -61,8 +61,8 @@ Section iter.
         iApply type_jump; [solve_typing|solve_extract|solve_typing].
       - rewrite/= !(tctx_hasty_val #_). iSplitL; [|done]. iExists _.
         iFrame "⧖' In'". iFrame. iPureIntro. split; [lia|done].
-      - iApply proph_obs_eq; [|done]=> π. move: (equal_f Eq1 π)=>/= ->. by inv_vec al. }
-    inv_vec al. move=> a al' /const_inj -> /=.
+      - iApply proph_obs_eq; [|done]=> π. subst. by inv_vec al. }
+    inv_vec al. move=> a al' -> /=.
     wp_read. wp_let. wp_op. wp_write. do 2 wp_op. wp_write.
     have ->: S len - 1 = len by lia.
     iDestruct "tys" as "[ty tys]". rewrite shift_loc_0.
@@ -110,7 +110,7 @@ Section iter.
     rewrite freeable_sz_full -heap_mapsto_vec_singleton.
     wp_apply (wp_delete with "[$↦b $†b]"); [done|]. iIntros "_". wp_seq.
     iDestruct "big" as (al [->?]) "(↦ & ↦' & uniqs)".
-    iDestruct (uniq_agree with "Vo Pc") as %[[=-> <-]%const_inj <-].
+    iDestruct (uniq_agree with "Vo Pc") as %[[=-><-]<-].
     wp_op. wp_read. wp_let. wp_op. wp_case. destruct al as [|a len al].
     { iMod ("ToBor" with "[Pc ↦ ↦' uniqs]") as "[Bor β]".
       { iNext. iExists _, _. rewrite split_mt_uniq_slice. iFrame "⧖ Pc In". by iFrame. }
@@ -127,7 +127,7 @@ Section iter.
       - iApply proph_obs_eq; [|done]=> π. done. }
     simpl. wp_read. wp_let. wp_op. wp_write. do 2 wp_op. wp_write.
     iDestruct "uniqs" as "[uniq uniqs]". rewrite shift_loc_0.
-    iMod (uniq_intro (𝔄:=vecₛ _ _) (const al) with "PROPH") as (ω γ' Eqtyω) "[Voω Pcω]"; [done|].
+    iMod (uniq_intro (𝔄:=vecₛ _ _) al with "PROPH") as (ω γ' Eqtyω) "[Voω Pcω]"; [done|].
     iMod (uniq_split len with "PROPH Voω Pcω") as "[[%γl VoPcsω] _]"; [done|].
     iDestruct (big_sepL_big_sepN with "uniqs") as "uniqs".
     iAssert (([∗ nat] i < len, uniq_body ty (al !!! i) (Proj ω i) _ α tid (l +ₗ[ty] S i) ∗
@@ -137,7 +137,7 @@ Section iter.
       iApply (big_sepN_fupd_frame with "[big] α"). iApply (big_sepN_impl with "big").
       iIntros "!> %i [(%γ'' & -> & Voζ & Bor) [Voω Pcω]] α".
       iMod (bor_acc_cons with "LFT Bor α") as "[(%&%& #? & Pcζ & ↦) ToBor]"; [done|].
-      iMod (uniq_strip_later with "[$Voζ] Pcζ") as (<-%const_inj <-) "[Voζ Pcζ]".
+      iMod (uniq_strip_later with "[$Voζ] Pcζ") as (<-<-) "[Voζ Pcζ]".
       iDestruct (uniq_proph_tok with "Voω Pcω") as "(Voω & ω & Pcω)".
       iMod (uniq_preresolve _ _ [Proj ω _] (read_proph (Proj ω _)) with "PROPH Voζ Pcζ [$ω //]")
         as "(#Obs' & [ω _] & ToPc)"; [done|done|by apply proph_dep_read_proph|].
@@ -208,7 +208,7 @@ Section iter.
     case d' as [|]=>//=. iDestruct "↦it" as (? len al->) "(↦ & ↦' & tys)".
     rewrite freeable_sz_full -heap_mapsto_vec_singleton.
     wp_apply (wp_delete with "[$↦b $†b]"); [done|]. iIntros "_". wp_seq.
-    iDestruct (uniq_agree with "Vo Pc") as %[->%const_inj ->]. wp_op. wp_read. wp_let.
+    iDestruct (uniq_agree with "Vo Pc") as %[->->]. wp_op. wp_read. wp_let.
     wp_op. wp_case. case len as [|]=>/=.
     { iMod ("ToBor" with "[Pc ↦ ↦' tys]") as "[Bor β]".
       { iNext. iExists _, _. rewrite split_mt_shr_slice. iFrame "⧖ Pc". by iFrame. }
@@ -271,7 +271,7 @@ Section iter.
     rewrite freeable_sz_full -heap_mapsto_vec_singleton.
     wp_apply (wp_delete with "[$↦b $†b]"); [done|]. iIntros "_". wp_seq.
     iDestruct "big" as (al [->?]) "(↦ & ↦' & uniqs)".
-    iDestruct (uniq_agree with "Vo Pc") as %[[=-> <-]%const_inj <-].
+    iDestruct (uniq_agree with "Vo Pc") as %[[=-><-]<-].
     wp_op. wp_read. wp_let. wp_op. wp_case. case len as [|]=>/=.
     { iMod ("ToBor" with "[Pc ↦ ↦' uniqs]") as "[Bor β]".
       { iNext. iExists _, _. rewrite split_mt_uniq_slice. iFrame "⧖ Pc In". by iFrame. }

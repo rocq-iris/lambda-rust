@@ -91,7 +91,7 @@ Section slice_split.
     have Eqi: inat = i by rewrite fin_to_nat_to_fin. clearbody i. subst inat.
     rewrite (big_sepL_vtakedrop i). iDestruct "uniqs" as "[uniqs uniqs']".
     iMod (lctx_lft_alive_tok α with "E L") as (?) "(α & L & ToL)"; [solve_typing..|].
-    iMod (uniq_intro (𝔄:=vecₛ _ _) (const (vdrop i al)) with "PROPH") as (ζ γ' Eqtyζ) "[Voζ Pcζ]"; [done|].
+    iMod (uniq_intro (𝔄:=vecₛ _ _) (vdrop i al) with "PROPH") as (ζ γ' Eqtyζ) "[Voζ Pcζ]"; [done|].
     iMod (uniq_split (n-i) with "PROPH Voζ Pcζ") as "[[%γl VoPcsζ] _]"; [done|].
     iDestruct (big_sepL_big_sepN with "uniqs'") as "uniqs'".
     iAssert (([∗ nat] j < n - i, uniq_body ty ((vdrop i al) !!! j) (Proj ζ j) _ α tid (l +ₗ[ty] (i + j)) ∗
@@ -101,7 +101,7 @@ Section slice_split.
       iApply (big_sepN_fupd_frame with "[big] α"). iApply (big_sepN_impl with "big").
       iIntros "!> %j [(%γ'' & -> & Voξ & Bor) [Voζ Pcζ]] α".
       iMod (bor_acc_cons with "LFT Bor α") as "[(%&%& #? & Pcξ & ↦) ToBor]"; [done|].
-      iMod (uniq_strip_later with "[$Voξ] Pcξ") as (<-%const_inj <-) "[Voξ Pcξ]".
+      iMod (uniq_strip_later with "[$Voξ] Pcξ") as (<-<-) "[Voξ Pcξ]".
       iDestruct (uniq_proph_tok with "Voζ Pcζ") as "(Voζ & ζ & Pcζ)".
       iMod (uniq_preresolve _ _ [Proj ζ _] (read_proph (Proj ζ _)) with "PROPH Voξ Pcξ [$ζ //]")
         as "(#Obs' & [ζ _] & ToPc)"; [done|done|by apply proph_dep_read_proph|].

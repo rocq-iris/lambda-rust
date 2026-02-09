@@ -223,11 +223,11 @@ Section mutexguard.
     iMod (bor_sep_persistent with "LFT Bor α") as "(_& Bor & α)"; [done|].
     iMod (bor_sep with "LFT Bor") as "[BorPc Bor]"; [done|].
     iMod (bor_acc with "LFT BorPc α₊") as "[Pc Toα₊]"; [done|]. wp_let.
-    iDestruct (uniq_agree with "Vo Pc") as %[->%const_inj <-]. rewrite split_mt_mutexguard.
+    iDestruct (uniq_agree with "Vo Pc") as %[-><-]. rewrite split_mt_mutexguard.
     iMod (bor_sep_persistent with "LFT Bor α") as "(>% & Bor & α)"; [done|].
     iMod (bor_exists with "LFT Bor") as (?) "Bor"; [done|].
     iMod (bor_exists with "LFT Bor") as (?) "Bor"; [done|].
-    iMod (uniq_resolve (𝔄 := predₛ 𝔄) γ ξ (const Φ) with "PROPH Vo Pc") as "(Obs' & Pc)"; [done..|].
+    iMod (uniq_resolve (𝔄 := predₛ 𝔄) γ ξ Φ with "PROPH Vo Pc") as "(Obs' & Pc)"; [done..|].
     iCombine "Obs' Obs" as "#Obs".
     iMod ("Toα₊" with "Pc") as "[_ α₊]". iCombine "α α₊" as "α".
     iMod (bor_sep with "LFT Bor") as "[Bor↦ Bor]"; [done|].
@@ -249,7 +249,7 @@ Section mutexguard.
     iApply (wp_persistent_time_receipt with "TIME ⧖"); [done|].
     rewrite -heap_mapsto_vec_singleton freeable_sz_full.
     iApply (wp_delete with "[$↦g $†g]"); [done|]. iIntros "!>_ #⧖S". do 3 wp_seq.
-    iMod (uniq_intro (const a) with "PROPH") as (ζ γ' ?) "[Vo' Pc']"; [done|].
+    iMod (uniq_intro a with "PROPH") as (ζ γ' ?) "[Vo' Pc']"; [done|].
     iMod ("ToBor" with "[] [Pc' ↦ ty]") as "[Bor κ']"; last first.
     - iMod ("Toα" with "κ'") as "α". iMod ("ToL" with "α L") as "L".
       rewrite cctx_interp_singleton.

@@ -237,10 +237,10 @@ Section type_sum.
     iMod (bor_acc_cons with "LFT Bor κ") as "[(%&%&>#⧖ & Pc & big) ToBor]" ; [done|].
     rewrite split_mt_sum. iMod (bi.later_exist_except_0 with "big") as (i w) "(>->& ↦ip &%& >↦ & ty)".
     change (v, ξ).1 with v.
-    iMod (uniq_strip_later with "Vo Pc") as (->%const_inj <-) "[Vo Pc]".
+    iMod (uniq_strip_later with "Vo Pc") as (-><-) "[Vo Pc]".
     iMod (proph_obs_sat with "PROPH Obs") as %[?[?[Eq _]]]; [done|].
     apply (pinj_inj i k w x0) in Eq. move: Eq=> [? _]. subst.
-    iMod (uniq_intro (const w) with "PROPH") as (ζ γ' ?) "[Vo' Pc']"; [done|].
+    iMod (uniq_intro w with "PROPH") as (ζ γ' ?) "[Vo' Pc']"; [done|].
     iDestruct (uniq_proph_tok with "Vo' Pc'") as "(Vo' & ζ & Pc')".
     iMod (uniq_preresolve γ ξ [ζ] (λ π, pinj k (read_proph ζ π): Σ!%ST _ _) with "PROPH Vo Pc [$ζ]")
       as "(Obs' &[ζ _]& ToPc)"; [done|done|by apply proph_dep_constr, proph_dep_read_proph|done|].
@@ -286,8 +286,7 @@ Section type_sum.
     { split; [lia|]. by rewrite Nat2Z.id -vlookup_lookup plistc_to_vec_lookup. }
     rewrite big_sepHL_2_lookup. iApply ("el" $! _ (v -:: _) with
       "LFT TIME PROPH E Na L C [-] []"); last first.
-    { iApply proph_obs_impl; [|done]=>/= π. move: (equal_f Eq π)=>/=.
-      case v=>/= ??->. by rewrite to_xsum_pinj. }
+    { iApply proph_obs_impl; [|done]=>/= π. destruct v. simpl in *. subst. by rewrite /= to_xsum_pinj. }
     iFrame "T". iExists _, _. iSplit; [done|]. iFrame "⧖ In". iExists _. by iFrame.
     Transparent length to_xsum.
   Qed.
