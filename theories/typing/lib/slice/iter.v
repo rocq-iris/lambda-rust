@@ -142,8 +142,8 @@ Section iter.
       iMod (uniq_preresolve _ _ [Proj ω _] (read_proph (Proj ω _)) with "PROPH Voζ Pcζ [$ω //]")
         as "(#Obs' & [ω _] & ToPc)"; [done|done|by apply proph_dep_read_proph|].
       iSpecialize ("Pcω" with "ω"). iMod ("ToBor" with "[ToPc] [↦ Pcω]") as "[$$]".
-      - revert ty. rewrite /compose /=. iIntros (ty) "!> (% & % & $ & Pcω & $) !>!>".
-        iDestruct (proph_ctrl_eqz with "PROPH Pcω") as "Eqz".
+      - revert ty. rewrite /compose /=. iIntros (ty) "!> (% & % & $ & Pcω & $)".
+        iMod (proph_ctrl_eqz with "PROPH Pcω") as "Eqz"; [|apply nclose_subseteq|].
         { rewrite /= Eqtyω /= decide_True //. apply fin_to_nat_lt. }
         iApply ("ToPc" with "Eqz").
       - iFrame "↦". iSplitR; [done|].

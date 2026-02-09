@@ -287,7 +287,7 @@ Section cell.
       rewrite split_mt_uniq_bor. iFrame "In". by iFrame.
     - iNext. iFrame "⧖ Pc' ↦' ty". iPureIntro. by apply Imp.
     - iIntros "!> (%&%&(#⧖' & _ &%& ↦ & >%Obs & ty)) !> !>".
-      iExists Ψ. iFrame "⧖' ↦ ty %". iApply "ToPc". iApply proph_eqz_refl.
+      iExists Ψ. iFrame "⧖' ↦ ty %". iApply "ToPc". by iApply proph_obs_true.
   Qed.
 
   (** Updating the Invariant *)

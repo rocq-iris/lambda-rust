@@ -235,10 +235,10 @@ Section typing.
       { iApply proph_obs_impl; [|done]=>/= ?[? Imp]. by apply Imp. }
       iExists _, _. iSplit; [done|]. iFrame "⧖". iSplit; [done|]. by iFrame.
     - iNext. iExists _, _. iFrame "⧖ Pc'". iExists _. iFrame.
-    - iIntros "!> big !>!>". iDestruct "big" as (??) "(⧖' & Pc' &%& ↦ & ty)".
-      iExists (Some v'), _. iFrame "⧖'". iFrame.
-      iDestruct (proph_ctrl_eqz with "PROPH Pc'") as "Eqz"; [done|].
-      iApply "ToPc". by iApply proph_eqz_constr.
+    - iIntros "!> big". iDestruct "big" as (??) "(⧖' & Pc' &%& ↦ & ty)".
+      iExists (Some v'), _. iFrame "⧖' ∗".
+      iMod (proph_ctrl_eqz with "PROPH Pc'") as "Eqz"; [done|apply nclose_subseteq|].
+      iApply "ToPc". iApply (proph_obs_impl with "Eqz"). by intros ? <-.
   Qed.
 
   Definition maybe_assume_uninit_uniq: val := fn: ["x"] := return: ["x"].
@@ -276,9 +276,9 @@ Section typing.
       iSplit; [|done]. rewrite tctx_hasty_val. iExists _. iFrame "⧖ †". iNext.
       rewrite split_mt_uniq_bor. iFrame "In". by iFrame.
     - iFrame.
-    - iIntros "!> (%v'' & % & ⧖' & Pc' &%& ↦ & ty) !>!>". iExists (Some v''). iFrame.
-      iDestruct (proph_ctrl_eqz with "PROPH Pc'") as "Eqz"; [done|].
-      iApply "ToPc". by iApply proph_eqz_constr.
+    - iIntros "!> (%v'' & % & ⧖' & Pc' &%& ↦ & ty)". iExists (Some v''). iFrame.
+      iMod (proph_ctrl_eqz with "PROPH Pc'") as "Eqz"; [done|apply nclose_subseteq|].
+      iApply "ToPc". iApply (proph_obs_impl with "Eqz"). by intros ? <-.
   Qed.
 End typing.
 

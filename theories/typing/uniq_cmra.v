@@ -35,7 +35,7 @@ Definition val_obs {𝔄} γ (v: 𝔄) (d: nat) : iProp Σ :=
 Local Definition val_obs2 {𝔄} γ (v: 𝔄) d : iProp Σ := own_uniq γ 1 v d.
 Definition proph_ctrl {𝔄} γ (ξ: proph_var) (v: 𝔄) (d: nat) : iProp Σ :=
   (val_obs γ v d ∗ 1:[ξ]) ∨
-  ((∃ (v': 𝔄) d', val_obs2 γ v' d') ∗ read_proph ξ :== const v).
+  ((∃ (v': 𝔄) d', val_obs2 γ v' d') ∗ ⟨π, read_proph ξ π = v⟩).
 End defs.
 
 Notation ".VO[ γ ]" := (val_obs γ) (at level 5, format ".VO[ γ ]") : bi_scope.
@@ -141,31 +141,35 @@ Lemma uniq_resolve γ ξ v d v' d' E : ↑prophN ⊆ E →
 Proof.
   iIntros (??) "PROPH Vo Pc". iDestruct (vo_pc with "Vo Pc") as (<- <-) "[? ξ]". subst.
   iMod (proph_resolve _ _ (const v) _ 1 with "PROPH ξ []") as "[#? _]"; [ done.. |].
-  iModIntro. iSplitR; [done|]. iIntros. iRight. iSplitL; [by iExists v, d|].
-  by iApply proph_eqz_obs.
+  iModIntro. iSplitR; [done|]. iIntros. iRight. by iFrame.
 Qed.
 
 Lemma uniq_preresolve γ ξ ζl uπ q v d v'' d'' E :
   pv_ty ξ =  𝔄 →
   ↑prophN ⊆ E → uπ ./ ζl →
   proph_ctx -∗ .VO[γ] v d -∗ .PC[γ] ξ v'' d'' -∗ q:+[ζl] ={E}=∗
-    ⟨π, read_proph ξ π = uπ π⟩ ∗ q:+[ζl] ∗ ∀v' d', uπ :== const v' -∗ .PC[γ] ξ v' d'.
+    ⟨π, read_proph ξ π = uπ π⟩ ∗ q:+[ζl] ∗ ∀v' d',  ⟨π, uπ π = v'⟩ -∗ .PC[γ] ξ v' d'.
 Proof.
   iIntros (???) "PROPH Vo Pc ζl". iDestruct (vo_pc with "Vo Pc") as (-><-) "[? ξ]". subst.
   iMod (proph_resolve with "PROPH ξ ζl") as "[#Obs $]"; [done|done|].
   iModIntro. iSplitR; [done|]. iIntros (??) "Eqz". iRight.
-  iFrame. by iDestruct (proph_eqz_modify with "Obs Eqz") as "?".
+  iFrame. iCombine "Obs Eqz" as "Obs'". iApply (proph_obs_impl with "Obs'"). intros ? [??]. congruence.
 Qed.
 
-Lemma proph_ctrl_eqz γ ξ v d : pv_ty ξ =  𝔄 →proph_ctx -∗ .PC[γ] ξ v d -∗ read_proph ξ :== const v.
-Proof. iIntros (<-) "#? [[_ ?]|[_ ?]]"; by [iApply proph_eqz_token|]. Qed.
+Lemma proph_ctrl_eqz γ ξ v d E : pv_ty ξ =  𝔄 → ↑prophN ⊆ E →
+  proph_ctx -∗ ▷ .PC[γ] ξ v d ={E}=∗ ⟨π, read_proph ξ π = v⟩.
+Proof.
+  iIntros (<- ?) "#PROPH [[_ >ξ]|[_ >$]]"; [|done].
+  iMod (proph_resolve _ _ _ [] 1 with "PROPH ξ []") as "[$ _]"; [done| |done|done].
+  apply proph_dep_const.
+Qed.
 End lemmas.
 
 Lemma uniq_split `{!invGS Σ, !prophG Σ, !uniqG Σ} {𝔄} n γ ξ (v: 𝔄) d (v': 𝔄) d' E :
   ↑prophN ⊆ E →
   proph_ctx -∗ .VO[γ] v d -∗ .PC[γ] ξ v' d' ={E}=∗
   (∃ γl: vec _ n, [∗ nat] i < n, .VO[γl !!! i] (get_proj i v) d ∗ .PC[γl !!! i] (Proj ξ i) (get_proj i v') d')
-  ∗ ∀ (v'': 𝔄) d'', read_proph ξ :== const v'' -∗ .PC[γ] ξ v'' d''.
+  ∗ ∀ (v'': 𝔄) d'', ⟨π, read_proph ξ π = v''⟩ -∗ .PC[γ] ξ v'' d''.
 Proof.
   iIntros (?) "#PROPH Vo Pc". iDestruct (vo_pc with "Vo Pc") as (-><-) "[Vo2 ξ]".
   iSplitR "Vo2"; last first.

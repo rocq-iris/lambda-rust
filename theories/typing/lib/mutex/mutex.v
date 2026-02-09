@@ -235,7 +235,7 @@ Section mutex.
       iFrame "In". by iFrame.
     - iNext. iExists _, _. by iFrame.
     - iIntros "!> big !>!>". iDestruct "big" as (??) "(⧖' &_& $)". iFrame "⧖ ⧖' ↦b".
-      iApply "ToPc". iApply proph_eqz_refl.
+      iApply "ToPc". by iApply proph_obs_true.
   Qed.
 End mutex.
 

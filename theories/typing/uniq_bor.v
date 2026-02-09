@@ -181,10 +181,9 @@ Section typing.
         move: Eq =>/=. move=>/= ? [Imp ?]. by apply Imp. }
       iExists #l, (S d'). iSplit; [done|]. iFrame "⧖ In". iExists d'. by iFrame.
     - iNext. iExists _, _. iFrame "⧖ ζPc". iExists _. iFrame.
-    - iIntros "!> (%&%& ⧖' & ζPc &%& ↦ & ty) !>!>". iExists _, _. iFrame "⧖'".
-      iSplitR "↦ ty".
-      2: { iExists _. iFrame "↦". iExists _. by iFrame. }
-      iApply "ToξPc". iApply proph_eqz_constr. by iApply proph_ctrl_eqz.
+    - iIntros "!> (%&%& ⧖' & ζPc &%& ↦ & ty)". iExists _, _. iFrame "⧖' ∗". iSplitL; [|done].
+      iApply "ToξPc". iMod (proph_ctrl_eqz with "PROPH ζPc") as "Obs"; [done|by apply nclose_subseteq|].
+      iApply (proph_obs_impl with "Obs"). simpl. congruence.
   Qed.
 
   Lemma tctx_uniq_eqtype {𝔄 𝔅 ℭl} κ (f: 𝔄 → 𝔅) g ty ty' (T: tctx ℭl) p E L :
@@ -218,10 +217,9 @@ Section typing.
       iExists _, _. iSplit; [done|]. iFrame "⧖".
       iSplit; [by iApply lft_incl_trans|]. iExists _. by iFrame.
     - iNext. iExists _, _. iFrame "⧖ ζPc". iExists _. iFrame "↦". by iApply "InOwn".
-    - iIntros "!> (%&%& ⧖' & ζPc &%& ↦ & ty) !>!>". iExists _, _. iFrame "⧖'".
-      iSplitR "↦ ty".
-      2: { iExists _. iFrame "↦". by iApply "InOwn'". }
-      iApply "ToξPc". iApply proph_eqz_constr. by iApply proph_ctrl_eqz.
+    - iIntros "!> (%&%& ⧖' & ζPc &%& ↦ & ty)". iFrame "⧖' ∗". iDestruct ("InOwn'" with "ty") as "$".
+      iApply "ToξPc". iMod (proph_ctrl_eqz with "PROPH ζPc") as "Obs"; [done|apply nclose_subseteq|].
+      iApply (proph_obs_impl with "Obs"). simpl. congruence.
   Qed.
 
   Lemma tctx_extract_uniq_eqtype {𝔄 𝔅 ℭl} κ (f: 𝔅 → 𝔄) g ty ty' (T: tctx ℭl) p E L :

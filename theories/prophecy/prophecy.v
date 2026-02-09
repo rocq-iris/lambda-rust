@@ -277,6 +277,9 @@ Proof.
   move=> Dep. split; [|split]; move=> ?? /Dep/= Eq; apply (inj3 f) in Eq; tauto.
 Qed.
 
+Lemma proph_dep_const {A} (v: A) : const v ./ [].
+Proof. by intros ???. Qed.
+
 Lemma proph_dep_singleton {A} (vπ: proph A) :
   (∀ u v : A, u = v) → vπ ./ [].
 Proof. by intros ????. Qed.
@@ -413,7 +416,7 @@ Class prophG Σ := ProphG { proph_inG :: prophPreG Σ; proph_name: gname }.
 Global Instance subG_prophPreG Σ : subG prophΣ Σ → prophPreG Σ.
 Proof. solve_inG. Qed.
 
-Definition prophN: namespace := nroot .@ "proph".
+Definition prophN: namespace := nroot .@ "lft_usr" .@ "proph".
 
 (** * Iris Propositions *)
 
@@ -786,88 +789,3 @@ Qed.
 End proph.
 
 Global Opaque proph_ctx proph_tok proph_obs.
-
-(** * Prophecy Equalizer *)
-
-Definition proph_eqz `{!invGS Σ, !prophG Σ} {A} (uπ vπ: proph A) : iProp Σ :=
-  ∀E ξl q, ⌜↑prophN ⊆ E ∧ vπ ./ ξl⌝ -∗ q:+[ξl] ={E}=∗ ⟨π, uπ π = vπ π⟩ ∗ q:+[ξl].
-Notation "uπ :== vπ" := (proph_eqz uπ vπ) (at level 70, format "uπ  :==  vπ") : bi_scope.
-
-Section proph_eqz.
-Context `{!invGS Σ, !prophG Σ}.
-
-(** ** Constructing Prophecy Equalizers *)
-
-Lemma proph_eqz_token ξ (vπ: proph (pv_ty ξ)) : proph_ctx -∗ 1:[ξ] -∗ read_proph ξ :== vπ.
-Proof.
-  iIntros "PROPH ξ" (???[??]) "ξl". by iMod (proph_resolve with "PROPH ξ ξl").
-Qed.
-
-Lemma proph_eqz_obs {A} (uπ vπ: proph A) : ⟨π, uπ π = vπ π⟩ -∗ uπ :== vπ.
-Proof. iIntros "?" (???[??]) "? !>". iFrame. Qed.
-
-Lemma proph_eqz_refl {A} (vπ: proph A) : ⊢ vπ :== vπ.
-Proof. iApply proph_eqz_obs. by iApply proph_obs_true. Qed.
-
-Lemma proph_eqz_modify {A} (uπ uπ' vπ: proph A) :
-  ⟨π, uπ' π = uπ π⟩ -∗ uπ :== vπ -∗ uπ' :== vπ.
-Proof.
-  iIntros "Obs Eqz" (???[??]) "ξl". iMod ("Eqz" with "[%//] ξl") as "[Obs' $]".
-  iModIntro. iCombine "Obs Obs'" as "?". by iApply proph_obs_impl; [|done]=> ?[->].
-Qed.
-
-Lemma proph_eqz_constr {A B} f `{!@Inj A B (=) (=) f} uπ vπ :
-  uπ :== vπ -∗ f ∘ uπ :== f ∘ vπ.
-Proof.
-  iIntros "Eqz" (???[? Dep]) "ξl". move/proph_dep_destr in Dep.
-  iMod ("Eqz" with "[%//] ξl") as "[Obs $]". iModIntro.
-  iApply proph_obs_impl; [|by iApply "Obs"]=> ??/=. by f_equal.
-Qed.
-
-Lemma proph_eqz_constr2 {A B C} f `{!@Inj2 A B C (=) (=) (=) f} uπ uπ' vπ vπ' :
-  uπ :== vπ -∗ uπ' :== vπ' -∗ f ∘ uπ ⊛ uπ' :== f ∘ vπ ⊛ vπ'.
-Proof.
-  iIntros "Eqz Eqz'" (???[? Dep]) "ξl". move: Dep=> /proph_dep_destr2[??].
-  iMod ("Eqz" with "[%//] ξl") as "[Obs ξl]".
-  iMod ("Eqz'" with "[%//] ξl") as "[Obs' $]". iModIntro.
-  iCombine "Obs Obs'" as "?". by iApply proph_obs_impl; [|done]=>/= ?[->->].
-Qed.
-
-Lemma proph_eqz_constr3 {A B C D} f `{!@Inj3 A B C D (=) (=) (=) (=) f}
-    uπ₀ uπ₁ uπ₂ vπ₀ vπ₁ vπ₂ :
-  uπ₀ :== vπ₀ -∗ uπ₁ :== vπ₁ -∗ uπ₂ :== vπ₂ -∗
-  f ∘ uπ₀ ⊛ uπ₁ ⊛ uπ₂ :== f ∘ vπ₀ ⊛ vπ₁ ⊛ vπ₂.
-Proof.
-  iIntros "Eqz₀ Eqz₁ Eqz₂" (???[? Dep]) "ξl". move: Dep=> /proph_dep_destr3[?[??]].
-  iMod ("Eqz₀" with "[%//] ξl") as "[Obs ξl]".
-  iMod ("Eqz₁" with "[%//] ξl") as "[Obs' ξl]". iCombine "Obs Obs'" as "Obs".
-  iMod ("Eqz₂" with "[%//] ξl") as "[Obs' $]". iCombine "Obs Obs'" as "?".
-  by iApply proph_obs_impl; [|done]=>/= ?[[->->]->].
-Qed.
-
-Lemma proph_eqz_eq {A} (uπ uπ' vπ vπ': proph A) :
-  uπ = uπ' → vπ = vπ' → uπ :== vπ -∗ uπ' :== vπ'.
-Proof. iIntros (->->) "$". Qed.
-
-Lemma proph_eqz_prod {A B} (uπ vπ: proph (A * B)) :
-  fst ∘ uπ :== fst ∘ vπ -∗ snd ∘ uπ :== snd ∘ vπ -∗ uπ :== vπ.
-Proof.
-  iIntros "Eqz Eqz'". iDestruct (proph_eqz_constr2 with "Eqz Eqz'") as "?".
-  by rewrite -!surjective_pairing_fun.
-Qed.
-
-Lemma proph_eqz_vinsert {A n} xπ yπ (zπl: vec (proph A) n) i :
-  xπ :== yπ -∗ vapply (vinsert i xπ zπl) :== vapply (vinsert i yπ zπl).
-Proof.
-  iIntros "Eqz". rewrite !vapply_insert_backmid.
-  iApply (proph_eqz_constr3 with "[] Eqz []"); iApply proph_eqz_refl.
-Qed.
-
-Lemma proph_eqz_vinsert_left {A n} xπ yπ (zπl: vec A n) i :
-  xπ :== (const yπ) -∗ (λ π, vinsert i (xπ π) zπl) :== const (vinsert i yπ zπl).
-Proof.
-  iIntros "Eqz". rewrite vinsert_backmid vinsert_backmid_funext.
-  iApply (proph_eqz_constr3 with "[] Eqz []"); iApply proph_eqz_refl.
-Qed.
-
-End proph_eqz.

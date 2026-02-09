@@ -106,8 +106,8 @@ Section slice_split.
       iMod (uniq_preresolve _ _ [Proj ζ _] (read_proph (Proj ζ _)) with "PROPH Voξ Pcξ [$ζ //]")
         as "(#Obs' & [ζ _] & ToPc)"; [done|done|by apply proph_dep_read_proph|].
       iSpecialize ("Pcζ" with "ζ"). iMod ("ToBor" with "[ToPc] [↦ Pcζ]") as "[$$]".
-      - revert ty. rewrite /compose /=. iIntros (ty) "!> (% & % & $ & Pcζ & $) !>!>".
-        iDestruct (proph_ctrl_eqz with "PROPH Pcζ") as "Eqz".
+      - revert ty. rewrite /compose /=. iIntros (ty) "!> (% & % & $ & Pcζ & $)".
+        iMod (proph_ctrl_eqz with "PROPH Pcζ") as "Eqz"; [|apply nclose_subseteq|].
         { rewrite /= Eqtyζ /= decide_True //. apply fin_to_nat_lt. }
         iApply ("ToPc" with "Eqz").
       - iFrame "↦". iSplitR; [done|].

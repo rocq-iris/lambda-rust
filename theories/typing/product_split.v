@@ -214,17 +214,18 @@ Section product_split.
     - iNext. iDestruct "↦ty" as (?) "(↦ &%&%&->& ty & ty')".
       rewrite heap_mapsto_vec_app. iDestruct "↦" as "[↦ ↦']".
       iDestruct (ty_size_eq with "ty") as %->. auto with iFrame.
-    - iClear "⧖". iIntros "!> [(%&% & ⧖ & Pc1 & ↦ty) (%&% & ⧖' & Pc2 & ↦ty')] !>!>".
+    - iClear "⧖". iIntros "!> [(%&% & ⧖ & Pc1 & ↦ty) (%&% & ⧖' & Pc2 & ↦ty')]".
       iCombine "⧖ ⧖'" as "⧖"=>/=. iFrame. iExists (_, _). iSplitR "↦ty ↦ty'".
-      { iApply "ToξPc". iApply (proph_eqz_prod with "[Pc1] [Pc2]").
-        - iDestruct (proph_ctrl_eqz with "PROPH Pc1") as "?". by rewrite /= -Htyξ.
-          by rewrite (read_proph_get_proj (𝔄 * 𝔅)).
-        - iDestruct (proph_ctrl_eqz with "PROPH Pc2") as "?". by rewrite /= -Htyξ.
-          by rewrite (read_proph_get_proj (𝔄 * 𝔅) _ 1). }
+      { iApply "ToξPc".
+        iMod (proph_ctrl_eqz with "PROPH Pc1") as "Obs1"; [by rewrite /= -Htyξ|apply nclose_subseteq|].
+        iMod (proph_ctrl_eqz with "PROPH Pc2") as "Obs2"; [by rewrite /= -Htyξ|apply nclose_subseteq|].
+        iCombine "Obs1 Obs2" as "Obs'". iApply (proph_obs_impl with "Obs'")=>π.
+        rewrite !(read_proph_get_proj (𝔄 * 𝔅)) // /compose.
+        destruct read_proph; simpl; intros [->->]. done. }
       iDestruct "↦ty" as (?) "[↦ ty]". iDestruct "↦ty'" as (?) "[↦' ty']".
       iExists (_ ++ _). rewrite heap_mapsto_vec_app.
-      iDestruct (ty_size_eq with "ty") as %->. iFrame "↦ ↦'". iExists _, _.
-      iSplit; [done|]. iSplitL "ty"; (iApply ty_own_depth_mono; [|done]); lia.
+      iDestruct (ty_size_eq with "ty") as "#>->". iFrame "↦ ↦'". iExists _, _.
+      iSplitR; [done|]. iSplitL "ty"; (iApply ty_own_depth_mono; [|done]); lia.
   Qed.
 
   Definition uniq_split_xprod_tctx {𝔄l} p κ (tyl: typel 𝔄l) :=
@@ -287,44 +288,38 @@ Section product_split.
       destruct v' as [v1 v2]; inversion_clear Hv'; subst. simpl.
       iFrame "⧖". iDestruct "Pc" as "[$ Pc]". rewrite shift_loc_assoc_nat.
       iApply ("IH" $! _ _ _ (S _) with "[$↦ $tyl] Pc").
-    - iIntros "!> Bor !>!>".
-      iAssert (∃ (yl:  Π!%ST 𝔄l) (d: nat),
+    - iIntros "!> Bor".
+      iAssert (▷ ∃ (yl:  Π!%ST 𝔄l) (d: nat),
                   ⧖(S d) ∗ (l +ₗ off0) ↦∗: ty_own (Π! tyl) yl d tid ∗
-                  ([∗ nat] i < length 𝔄l, read_proph (Proj ξ (Nat.tail_add i0 i)) :== const (yl -!! i)))%I
-          with "[Bor]" as (yl d'') "($ & tyl & Eqz)".
+                  ([∗ nat] i < length 𝔄l,  ⟨π, read_proph (Proj ξ (Nat.tail_add i0 i)) π = yl -!! i⟩))%I
+          with "[>Bor]" as (yl d'') "($ & tyl & Eqz)".
       { iClear (γ post Htyξ) "In". clearbody i0 off0. subst InBor. clear xl.
         iInduction 𝔄l as [|𝔄 𝔄l] "IH" forall (i0 off0 Htyξi); inv_hlist tyl; [|intros ty tyl].
         { iFrame "⧖". iExists -[]. iSplitL; [iExists []; rewrite heap_mapsto_vec_nil=>//|done]. }
         simpl in γl. inv_vec γl=>γ γl.
-        iDestruct "Bor" as "[(%y & %d1 & ⧖1 & Pc & %wl1 & ↦1 & ty) Bors]".
-        iDestruct ("IH" $! tyl γl (S i0) _ with "[%] Bors") as (yl d2) "(⧖2 & (%wl2 & ↦2 & tyl) & Eqz)".
+        iDestruct "Bor" as "[(%y & %d1 & >⧖1 & Pc & %wl1 & >↦1 & ty) Bors]".
+        iMod ("IH" $! tyl γl (S i0) _ with "[%] Bors") as (yl d2) "(>⧖2 & (%wl2 & >↦2 & tyl) & Eqz)".
         { intros i. apply (Htyξi (FS i)). }
-        iClear "IH". iCombine "↦1 ↦2" as "↦". iDestruct (ty_size_eq with "ty") as %EQw1.
+        iClear "IH". iCombine "↦1 ↦2" as "↦". iDestruct (ty_size_eq with "ty") as "#>%EQw1".
         rewrite -EQw1 -shift_loc_assoc_nat -heap_mapsto_vec_app. iFrame "↦".
         iExists (_ -:: _), (d1 `max` d2). iCombine "⧖1 ⧖2" as "$". iSplitL "ty tyl".
         - simpl. iExists ((_, _)).
           iDestruct (ty_own_depth_mono with "ty") as "$"; [lia|].
           iDestruct (ty_own_depth_mono with "tyl") as "$"; [lia|].
           by eauto.
-        - iFrame. iApply (proph_ctrl_eqz with "PROPH Pc"). apply (Htyξi Fin.F1). }
+        - iFrame. iMod (proph_ctrl_eqz with "PROPH Pc"); [apply (Htyξi Fin.F1)|apply nclose_subseteq|done]. }
       rewrite shift_loc_0 /=. iFrame "tyl". iApply "ToξPc". subst i0 off0.
       rewrite /read_proph /=. generalize (get ξ). rewrite -Htyξ /proj_syn_type=>read.
       rewrite decide_True_pi. simpl eq_rect. iClear "In ⧖". clear. iInduction 𝔄l as [|𝔄 𝔄l] "IH".
-      { destruct yl. iApply proph_eqz_eq; [done| |iApply proph_eqz_refl]. fun_ext=>?. by destruct read. }
-      destruct yl as [y yl]. iDestruct "Eqz" as "[Eqz1 Eqz2]".
-      assert (∀ A B, @Inj2 A B _ eq eq eq cons_pair).
-      { intros ?????? [= -> ->]. auto. }
-      iApply proph_eqz_eq; [|done|iApply (proph_eqz_constr2 cons_pair (phd ∘ read) (ptl ∘ read) with "[Eqz1] [Eqz2]")].
-      { fun_ext=>?. unfold compose, s_comb. by destruct read. }
-      + rewrite /= decide_True_pi /=. iApply proph_eqz_eq; [|done|iFrame].
-        fun_ext=>π. unfold compose. by destruct (read π).
-      + iApply "IH". iClear "IH". iApply (big_sepN_impl with "Eqz2"). fold (length 𝔄l). iIntros (i) "!> H".
-        iApply proph_eqz_eq; [|done..]. fun_ext=>π.
-        pose proof (fin_to_nat_lt i).
-        rewrite (decide_True_pi (P:=FS i < length (𝔄 :: 𝔄l))); [simpl; lia|]. intros ?.
-        rewrite (decide_True_pi (P:=i < length 𝔄l)) nat_to_fin_to_nat (decide_True_pi eq_refl) /=
-          nat_to_fin_to_nat (decide_True_pi eq_refl) /=.
-        by destruct (read π).
+      { destruct yl. iApply proph_obs_true=>π. by destruct read. }
+      destruct yl as [y yl]. simpl. iDestruct "Eqz" as "[>Eqz1 Eqz2]".
+      iMod ("IH" $! yl (ptl ∘ read) with "[Eqz2]") as ">Eqz2"; iClear "IH".
+      { iNext. iApply (big_sepN_impl with "Eqz2"). iIntros "!>" (i). iApply proph_obs_impl=>π.
+        rewrite (decide_True_pi (fin_to_nat_lt i)) (decide_True_pi (fin_to_nat_lt (FS i)))
+               !nat_to_fin_to_nat (decide_True_pi eq_refl) /=.
+        by destruct (read π). }
+      iCombine ("Eqz1 Eqz2") as "Eqz". iApply (proph_obs_impl with "Eqz"). intros π.
+      rewrite (decide_True_pi eq_refl) /=. intros [<- <-]. by destruct (read π).
   Qed.
 
   (** * Splitting with [tctx_extract_elt]. *)

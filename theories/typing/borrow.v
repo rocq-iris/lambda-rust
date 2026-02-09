@@ -37,18 +37,13 @@ Section borrow.
 
     iExists -[(v, ξ); (λ π, read_proph ξ π)].
     rewrite/= right_id. iFrame "L". iModIntro.
-    iSplitR "Obs".
-    2: { iApply proph_obs_impl; [| done ]. by intros. }
+    iSplitR "Obs"; [|iApply proph_obs_impl; [|done]; by auto].
 
     iSplitL "Vo Bor".
     - iExists _, _. do 2 (iSplit; [done|]). iFrame "#". iExists _. by iFrame.
     - iExists _. iSplit; [done|]. iIntros "†κ".
       iMod ("Toty" with "†κ") as (??) "(>⧖' & Pc & ↦ty)". iExists _.
-      iFrame "⧖' ↦ty †". iIntros "!>!>".
-      iDestruct (proph_ctrl_eqz with "PROPH Pc") as "Eqz"; [done|].
-      iMod ("Eqz" $! _ _ q with "[] [//]") as "[Eqz _]".
-      { by iPureIntro; split. }
-      by iApply proph_obs_impl; [| done ].
+      iFrame "⧖' ↦ty †". by iMod (proph_ctrl_eqz with "PROPH Pc") as "$".
   Qed.
 
   Lemma tctx_extract_hasty_borrow {𝔄 𝔅 ℭl} E L p n
@@ -144,12 +139,9 @@ Section borrow.
         iSplitR; [done|]. iSplitR; [done|]. by iApply bor_fake.
       - iModIntro. iSplitL; [|done]. iExists _. iSplit; [done|]. iIntros "_!>".
         iExists _, _. iFrame "⧖". iSplitL "ζPc"; last first.
-        { iFrame "In". iExists _. auto with iFrame.  }
-        iNext. iDestruct (proph_ctrl_eqz with "PROPH ζPc") as "Eqz"; [done|].
-        iMod ("Eqz" $! _ _ q with "[] [//]") as "[Eqz _]".
-        { by iPureIntro; split. }
-        iApply proph_obs_impl; [| done ].
-        simpl. intros ? ->. by f_equal. }
+        { iFrame "In". iExists _. auto with iFrame. }
+        iNext. iMod (proph_ctrl_eqz with "PROPH ζPc") as "Eqz"; [done..|].
+        iApply proph_obs_impl; [| done ]. congruence. }
     iDestruct "ξBig" as (??) "(>#⧖ & ξPc & ↦ty)".
     iDestruct "ζBig" as (??) "(>ξVo & _ & ζPc)".
     iMod (uniq_strip_later with "ξVo ξPc") as (-><-) "[ξVo ξPc]".
@@ -165,11 +157,8 @@ Section borrow.
     iExists _. iSplit; [done|]. iIntros "#†κ'". iMod ("ToξBor" with "†κ'") as "ξBor".
     iMod ("ToζBig" with "†κ'") as (v'' ?) "(>ξVo & >⧖' & ζPc)". iModIntro.
     iExists (v'', ξ), _. iFrame "⧖' In". iSplitL "ζPc".
-    - iNext. iDestruct (proph_ctrl_eqz with "PROPH ζPc") as "Eqz"; [done|].
-      iMod ("Eqz" $! _ _ q with "[] [//]") as "[Eqz _]".
-      { by iPureIntro; split. }
-      iApply proph_obs_impl; [| done ].
-      intros ??. by f_equal.
+    - iNext. iMod (proph_ctrl_eqz with "PROPH ζPc") as "Eqz"; [done..|].
+      iApply proph_obs_impl; [| done ]. congruence.
     - by iFrame.
   Qed.
 
@@ -315,9 +304,9 @@ Section borrow.
     - iIntros "!> (%&%& >#Hd' & ζPc1 & $)".
       iMod (uniq_update with "ξVo ξPc") as "[$$]". iFrame "Hd'".
       iMod (cumulative_persistent_time_receipt with "TIME Ht Hd'") as "$"; [solve_ndisj|].
-      iApply "ToζPc". iDestruct (proph_ctrl_eqz with "PROPH ζPc1") as "Eqz"; [by rewrite /= -vEqζ|].
-      iApply proph_eqz_modify; [|iApply (proph_eqz_constr2 with "Eqz []"); iApply proph_eqz_refl].
-      iApply (proph_obs_impl with "Obs'"). simpl. intros ?<-.
+      iApply "ToζPc".
+      iMod (proph_ctrl_eqz with "PROPH ζPc1") as "Eqz"; [by rewrite /= -vEqζ|apply nclose_subseteq|].
+      iCombine "Eqz Obs'" as "Eqz". iApply (proph_obs_impl with "Eqz"). simpl. intros π [<-<-].
       rewrite !(read_proph_get_proj ((𝔄*proph_varₛ)%ST)) //. unfold compose. by destruct (read_proph ζ π).
   Qed.
 

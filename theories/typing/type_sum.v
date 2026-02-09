@@ -254,11 +254,11 @@ Section type_sum.
       iApply proph_obs_impl; [|done]=>/= ?[Eq[?[Eq' All]]]. apply (pinj_Inj k) in Eq'.
       subst. apply All. done.
     - iNext. iExists _, _. iFrame "⧖ Pc'". iExists _. iFrame.
-    - iIntros "!> big !>!>". iDestruct "big" as (??) "(⧖' & Pc' &%& ↦ & ty)".
+    - iIntros "!> big". iDestruct "big" as (??) "(⧖' & Pc' &%& ↦ & ty)".
       iExists (pinj k v'), _. iFrame "⧖'". iSplitL "Pc' ToPc".
-      { iApply "ToPc". iApply proph_eqz_constr. by iApply proph_ctrl_eqz. }
-      rewrite split_mt_sum. iExists _, _. iSplit; [done|]. iFrame "↦ip".
-      iExists _. iFrame.
+      { iApply "ToPc". iMod (proph_ctrl_eqz with "PROPH Pc'") as "Eqz"; [done|apply nclose_subseteq|].
+        iApply (proph_obs_impl with "Eqz"). simpl snd. intros ?. congruence. }
+      rewrite split_mt_sum. by iFrame.
   Qed.
 
   Lemma type_case_uniq_outer {𝔄 𝔄l 𝔅bl ℭl 𝔇} (tyl: typel (𝔄 :: 𝔄l)) trl (T: tctx 𝔅bl)

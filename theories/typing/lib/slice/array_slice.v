@@ -79,25 +79,29 @@ Section array_slice.
       iApply (big_sepN_impl with "↦tysPcs"). iIntros "!> %i [$ ?]".
       rewrite vlookup_zip_with /= (decide_True_pi (fin_to_nat_lt i)) nat_to_fin_to_nat. iFrame.
       iApply persistent_time_receipt_mono; [|done]. lia.
-    - iIntros "!> big !>!>". rewrite exists_big_sepL. iDestruct "big" as (vl) "big". iExists vl.
+    - iIntros "!> big". rewrite exists_big_sepL. iDestruct "big" as (vl) "big". iExists vl.
       rewrite exists_big_sepL. iDestruct "big" as (dl) "big". iExists (list_max dl).
       rewrite !big_sepL_sep. iDestruct "big" as "(⧖s & Pcs & ↦tys)".
       iSplitL "⧖s"; [|iSplitL "Pcs ToPcξ"].
       + clear Htyξ. iInduction dl as [|] "IH"; inv_vec vl; inv_vec γl; inv_vec al; [|move => ?????? /=].
         { iApply persistent_time_receipt_mono; [|done]. simpl. lia. }
-        iDestruct "⧖s" as "[⧖1 ⧖s]". iDestruct ("IH" with "⧖s") as "⧖2". iCombine "⧖1 ⧖2" as "$".
-      + iApply "ToPcξ". iApply (proph_eqz_eq (λ π, fun_to_vec (λ k, read_proph (Proj ξ k) π))); [|done|].
-        { fun_ext=>π. apply vec_eq=>i. rewrite lookup_fun_to_vec read_proph_vlookup //.  }
+        iDestruct "⧖s" as "[⧖1 ⧖s]". iDestruct ("IH" with "⧖s") as ">⧖2". by iCombine "⧖1 ⧖2" as "$".
+      + iApply "ToPcξ". rewrite big_sepL_big_sepN. repeat setoid_rewrite vlookup_zip_with. simpl.
+        rewrite (_ : read_proph (𝔄 := vecₛ _ _) ξ = λ π, fun_to_vec (λ k, read_proph (Proj ξ k) π)); last first.
+        { fun_ext=>π. apply vec_eq=>i. rewrite lookup_fun_to_vec read_proph_vlookup //. }
         simpl. pose (i0 := 0%nat). change (Proj ξ) with (Proj ξ ∘ Nat.tail_add i0).
         assert (Htyξi: ∀ i: fin n, pv_ty (Proj ξ (Nat.tail_add i0 i)) = 𝔄).
         { intros ?. rewrite /= -Htyξ /= decide_True //. apply fin_to_nat_lt. }
-        clearbody i0. clear Htyξ.
-        iInduction dl as [|] "IH" forall (i0 Htyξi); inv_vec vl; inv_vec γl; inv_vec al; [|move => ?????? /=].
-        { iApply proph_eqz_refl. }
-        iDestruct "Pcs" as "[Pc Pcs]". iDestruct (proph_ctrl_eqz with "PROPH Pc") as "Eqz"; [apply (Htyξi Fin.F1)|].
-        iApply (proph_eqz_constr2 (λ h, vcons h) with "Eqz").
-        iApply ("IH" $! _ _ _ (S _) with "[] Pcs"). iPureIntro=>?. apply (Htyξi (Fin.FS _)).
-      + rewrite split_mt_array !big_sepL_big_sepN. iApply (big_sepN_impl with "↦tys"). iIntros (i) "!> H".
+        clearbody i0. clear Htyξ al.
+        iInduction dl as [|] "IH" forall (i0 Htyξi); inv_vec vl; inv_vec γl; [|move => ???? /=].
+        { by iApply proph_obs_true. }
+        iDestruct "Pcs" as "[Pc Pcs]".
+        iMod (proph_ctrl_eqz with "PROPH Pc") as "Eqz"; [apply (Htyξi Fin.F1)|apply nclose_subseteq|].
+        iMod ("IH" $! _ _ (S _) with "[] Pcs") as ">Obs"; iClear "IH".
+        { iPureIntro=>?. apply (Htyξi (Fin.FS _)). }
+        iCombine "Eqz Obs" as "Eqz". iApply (proph_obs_impl with "Eqz"). intros π [<- <-]. done.
+      + iIntros "!>!>". rewrite split_mt_array !big_sepL_big_sepN.
+        iApply (big_sepN_impl with "↦tys"). iIntros (i) "!> H".
         rewrite !vlookup_zip_with /=. iClear "#". iStopProof. do 3 f_equiv.
         apply ty_own_depth_mono. clear. induction i as [|n i IH]; inv_vec dl=>/=; [lia|].
         intros ? dl. specialize (IH dl). lia.
