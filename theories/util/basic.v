@@ -72,10 +72,6 @@ Proof. move=> ? /(.$ inhabitant) ?. by apply absurd. Qed.
 Global Instance void_iso `{!Void A, !Void B} : Iso absurd absurd.
 Proof. split; fun_ext=> ?; by apply absurd. Qed.
 
-(** * Utility for Iris *)
-
-Notation big_sepL := (big_opL bi_sep) (only parsing).
-
 (** * Utility for Natural Numbers *)
 
 Lemma succ_le m n : S m ≤ n ↔ ∃n', n = S n' ∧ m ≤ n'.
@@ -135,10 +131,6 @@ Definition lapply {A B} (fl: list (B → A)) (x: B) : list A := (.$ x) <$> fl.
 Lemma lapply_app {A B} (fl gl: list (B → A)) x :
   lapply (fl ++ gl) x = lapply fl x ++ lapply gl x.
 Proof. by elim fl; [done|]=>/= ??->. Qed.
-
-(** Fixpoint version of [List.Forall]: *)
-Fixpoint lforall {A} (Φ: A → Prop) (xl: list A) : Prop :=
-  match xl with [] => True | x :: xl' => Φ x ∧ lforall Φ xl' end.
 
 Section forall2b. Context {A B} (f: A → B → bool).
 Fixpoint forall2b (xl: list A) (yl: list B) :=
@@ -208,4 +200,17 @@ Lemma big_sepN_sep {PROP: bi} n (Φ Ψ: fin n → PROP) :
 Proof.
   revert Φ Ψ. induction n as [|n IH]=>/= Φ Ψ; [by rewrite right_id|].
   rewrite IH. iSplit; iIntros "[[$$][$$]]".
+Qed.
+
+Lemma big_sepN_fupd `{BiFUpd PROP} n E (Φ: fin n → PROP) :
+  ([∗ nat] i < n, |={E}=> Φ i) ⊢ |={E}=> ([∗ nat] i < n, Φ i).
+Proof.
+  revert Φ. induction n as [|n IH]=>/= Φ; [by auto|]. iIntros "[>$ ?]". by iApply IH.
+Qed.
+
+Lemma big_sepN_fupd_frame `{BiFUpd PROP} n E (Φ: fin n → PROP) (P: PROP) :
+  ([∗ nat] i < n, P ={E}=∗ Φ i ∗ P) ⊢ P ={E}=∗ ([∗ nat] i < n, Φ i) ∗ P.
+Proof.
+  revert Φ. induction n as [|n IH]=>/= Φ; [by auto|]. iIntros "[H0 Hn] HP".
+  iMod ("H0" with "HP") as "[$ HP]". iApply (IH with "Hn HP").
 Qed.

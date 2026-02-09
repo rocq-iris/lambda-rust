@@ -159,17 +159,14 @@ Section array_idx.
     iDestruct "uniq" as (??? Htyξ) "[ξVo ξBor]". simpl in Htyξ.
     iMod (bor_acc_cons with "LFT ξBor κ") as "[(%&% & >#⧖ & ξPc & ↦ty) ToBor]"; [done|].
     iMod (uniq_strip_later with "ξVo ξPc") as (<-%const_inj <-) "[ξVo ξPc]".
-    iMod (uniq_split n with "PROPH ξVo ξPc") as "[VoPc ToξPc]"; [done|].
+    iMod (uniq_split n with "PROPH ξVo ξPc") as "[[%γl VoPc] ToξPc]"; [done|].
     set i0 := 0%nat.
     assert (Htyξi: forall i: fin n, pv_ty (Proj ξ (Nat.tail_add i0 i)) = 𝔄).
     { intros i. rewrite /= -Htyξ /= decide_True_pi; [apply fin_to_nat_lt|done]. }
-    iAssert (∃ γl, [∗ nat] i < n,
+    iAssert ([∗ nat] i < n,
          .VO[γl !!! i] (const (xl !!! i)) d' ∗ .PC[γl !!! i] (Proj ξ (Nat.tail_add i0 i)) (const (xl !!! i)) d')%I
-      with "[VoPc]" as (γl) "VoPc".
-    { rewrite -(vec_to_list_to_vec (replicate _ ())) exists_big_sepL.
-      iDestruct "VoPc" as (γl) "VoPc". rewrite big_sepL_big_sepN.
-      setoid_rewrite vlookup_zip_with. simpl fst. revert γl. rewrite length_replicate=>γl.
-      iExists γl. iApply (big_sepN_impl with "VoPc"). iIntros "!> %i /=".
+      with "[VoPc]" as "VoPc".
+    { iApply (big_sepN_impl with "VoPc"). iIntros "!> %i /=".
       rewrite decide_True_pi; [apply fin_to_nat_lt|]=>?. rewrite nat_to_fin_to_nat. auto. }
     rewrite big_sepN_sep. iDestruct "VoPc" as "[Vo Pc]".
     change (uniq_split_array_tctx p κ ty n 0) with (ptr_offsets tyl off0).
@@ -266,27 +263,27 @@ Section array_idx.
     iDestruct "big" as (??) "(#⧖ & Pc & ↦tys)".
     iDestruct (uniq_agree with "Vo Pc") as %[<-%const_inj <-].
     iMod (proph_obs_sat with "PROPH Obs") as %[_[k[->_]]]; [done|].
-    iMod (uniq_split n with "PROPH Vo Pc") as "[VoPc' ToξPc]"; [done|].
+    iMod (uniq_split n with "PROPH Vo Pc") as "[[%γl VoPc'] ToξPc]"; [done|].
     set i0 := 0%nat.
     assert (Htyξi: forall i: fin n, pv_ty (Proj ξ (Nat.tail_add i0 i)) = 𝔄).
     { intros i. rewrite /= -Htyξ /= decide_True_pi; [apply fin_to_nat_lt|done]. }
-    iAssert (∃ γl: vec _ _,
-               ([∗ nat] i < n, ⌜Nat.tail_add i0 i ≠ k⌝ → .PC[γl !!! i] (Proj ξ (Nat.tail_add i0 i)) (const (xl !!! i)) d')
-                 ∗ (∀ i: fin n, ⌜(i0 + i)%nat = k⌝ -∗
-                      .VO[γl !!! i] (const (xl !!! i)) d' ∗ .PC[γl !!! i] (Proj ξ k) (const (xl !!! i)) d')
-                 ∗ ⟨π, ∀ i: fin n, Nat.tail_add i0 i ≠ k → read_proph (Proj ξ (Nat.tail_add i0 i)) π = xl !!! i⟩)%I
-      with "[> VoPc']" as (γl) "(Pcs & VoPck & #Obs')".
-    { rewrite [in big_sepL _ _](eq_refl: Proj ξ = λ i, Proj ξ (Nat.tail_add i0 i)).
+    iAssert (([∗ nat] i < n, ⌜Nat.tail_add i0 i ≠ k⌝ → .PC[γl !!! i] (Proj ξ (Nat.tail_add i0 i)) (const (xl !!! i)) d')
+               ∗ (∀ i: fin n, ⌜(i0 + i)%nat = k⌝ -∗
+                    .VO[γl !!! i] (const (xl !!! i)) d' ∗ .PC[γl !!! i] (Proj ξ k) (const (xl !!! i)) d')
+               ∗ ⟨π, ∀ i: fin n, Nat.tail_add i0 i ≠ k → read_proph (Proj ξ (Nat.tail_add i0 i)) π = xl !!! i⟩)%I
+      with "[> VoPc']" as "(Pcs & VoPck & #Obs')".
+    { rewrite [in big_sepN _ _](eq_refl: Proj ξ = λ i, Proj ξ (Nat.tail_add i0 i)).
       generalize (fin_to_nat k). clear k. intros k. clearbody i0. iClear (Htyξ γ) "Obs".
       iInduction n as [|n] "IH" forall (xl i0 Htyξi).
-      - iModIntro. iExists [# ]. iSplit; [done|]. iSplit; [iIntros (i); inv_fin i|].
+      - iModIntro. iSplit; [done|]. iSplit; [iIntros (i); inv_fin i|].
         iApply proph_obs_true. iIntros (? i). inv_fin i.
-      - inv_vec xl=>x xl. simpl. iDestruct "VoPc'" as "[(%γ & Vo & Pc) VoPc']".
-        iMod ("IH" $! xl (S i0) with "[%] [VoPc']") as (γl) "(Pcs & VoPck & Obs)".
+      - inv_vec xl=>x xl. inv_vec γl=>γ γl. simpl. iDestruct "VoPc'" as "[(Vo & Pc) VoPc']".
+        iMod ("IH" $! γl xl (S i0) with "[%] [VoPc']") as "($ & VoPck & Obs)".
         { intros i. apply (Htyξi (FS i)). }
-        { iApply (big_sepL_impl with "VoPc'"). setoid_rewrite lookup_replicate. iIntros (i ? [-> ?]) "!> H".
+        { iApply (big_sepN_impl with "VoPc'"). iIntros (i) "!> H".
+          pose proof (fin_to_nat_lt i).
           rewrite !decide_True_pi; [lia|]=>?. rewrite Fin.of_nat_ext. iApply "H". }
-        iExists (γ ::: γl). iFrame "Pcs". destruct (decide (i0 = k)) as [->|].
+        destruct (decide (i0 = k)) as [->|].
         + iSplitR; [|iSplitL "Vo Pc"].
           * rewrite Nat.tail_add_spec. iIntros "!>" (Hk). lia.
           * iIntros "!>" (i). inv_fin i; [|simpl; iIntros (i Hi); lia]. iFrame "Vo".

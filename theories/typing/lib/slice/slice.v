@@ -1,5 +1,5 @@
 From lrust.typing Require Export type.
-From lrust.typing Require Import typing uniq_array_util.
+From lrust.typing Require Import typing array_util.
 Set Default Proof Using "Type".
 
 Implicit Type (𝔄 𝔅: syn_type).
@@ -54,10 +54,10 @@ Section slice.
 
   Lemma split_mt_uniq_slice {A} P Ψ Φ l' q :
     (l' ↦∗{q}: (λ vl, P ∗
-      ∃(l: loc) (n d': nat) (aξl: A n),
-        ⌜vl = [ #l; #n] ∧ Ψ n aξl d'⌝ ∗ Φ l n d' aξl)) ⊣⊢
-    P ∗ ∃(l: loc) (n d': nat) aξl,
-      ⌜Ψ n aξl d'⌝ ∗ l' ↦{q} #l ∗ (l' +ₗ 1) ↦{q} #n ∗ Φ l n d' aξl.
+      ∃(l: loc) (n d': nat) (al: A n),
+        ⌜vl = [ #l; #n] ∧ Ψ n al d'⌝ ∗ Φ l n d' al)) ⊣⊢
+    P ∗ ∃(l: loc) (n d': nat) al,
+      ⌜Ψ n al d'⌝ ∗ l' ↦{q} #l ∗ (l' +ₗ 1) ↦{q} #n ∗ Φ l n d' al.
   Proof.
     iSplit.
     - iIntros "(%& ↦ &$&%&%&%&%&[->%]& Φ)". iExists _, _, _, _. iSplit; [done|].
@@ -68,52 +68,54 @@ Section slice.
   Qed.
 
   (* Rust's &'a mut [T] *)
-  Program Definition uniq_slice {𝔄} (κ: lft) (ty: type 𝔄) : type (listₛ (𝔄 * proph_varₛ)) := {|
+  Program Definition uniq_slice {𝔄} (κ: lft) (ty: type 𝔄) : type (listₛ 𝔄 * proph_varₛ) := {|
     ty_size := 2;  ty_lfts := κ :: ty.(ty_lfts);  ty_E := ty.(ty_E) ++ ty_outlives_E ty κ;
 
     ty_own v d tid vl := κ ⊑ ty_lft ty ∗
-      ∃(l: loc) (n d': nat) (aξl: vec (𝔄 * proph_var) n),
-        ⌜vl = [ #l; #n] ∧ v = aξl ∧ (S d' ≤ d)%nat⌝ ∗
-        [∗ list] i ↦ aξ ∈ aξl, uniq_body ty aξ.1 aξ.2 d' κ tid (l +ₗ[ty] i);
+      ∃(l: loc) (n d': nat) (al: vec 𝔄 n),
+        ⌜vl = [ #l; #n] ∧ v.1 = al ∧ (S d' ≤ d)%nat⌝ ∗
+        [∗ list] i ↦ a ∈ al, uniq_body ty a (Proj v.2 i) d' κ tid (l +ₗ[ty] i);
 
     ty_shr v d κ' tid l' := [S(d') := d]
-      ∃(l: loc) (n: nat) (al: vec 𝔄 n) ξl,
-        ⌜map fst v = al⌝ ∗
-        &frac{κ'} (λ q, l' ↦{q} #l ∗ (l' +ₗ 1) ↦{q} #n) ∗ &frac{κ'} (λ q, q:+[ξl]) ∗
+      ∃(l: loc) (n: nat) (al: vec 𝔄 n),
+        ⌜v.1 = al⌝ ∗
+        &frac{κ'} (λ q, l' ↦{q} #l ∗ (l' +ₗ 1) ↦{q} #n) ∗
         ▷ [∗ list] i ↦ a ∈ al, ty.(ty_shr) a d' κ' tid (l +ₗ[ty] i);
   |}%I.
   Next Obligation. by iIntros "* (_&%&%&%&%&[->?]&_)". Qed.
   Next Obligation. move=>/= *. by do 14 f_equiv. Qed.
   Next Obligation.
-    move=> ???[|?][|?]*/=; try (by iIntros); [lia|]. do 15 f_equiv.
+    move=> ???[|?][|?]*/=; try (by iIntros); [lia|]. do 12 f_equiv.
     apply ty_shr_depth_mono. lia.
   Qed.
   Next Obligation.
-    move=> ??????[|?]*; [by iIntros|]. iIntros "#? (%&%&%&%&%&#?&#?& #All)".
-    iExists _, _, _, _. iSplit; [done|].
-    do 2 (iSplitL; [by iApply frac_bor_shorten|]). iNext. rewrite !big_sepL_forall.
+    move=> ??????[|?]*; [by iIntros|]. iIntros "#? (%&%&%&%&#?& #All)".
+    iExists _, _, _. iSplit; [done|].
+    iSplitL; [by iApply frac_bor_shorten|]. iNext. rewrite !big_sepL_forall.
     iIntros (???). iApply ty_shr_lft_mono; [done|]. by iApply "All".
   Qed.
   Next Obligation.
-    iIntros (????? d) "*% #LFT #In Bor κ'". rewrite split_mt_uniq_slice.
+    iIntros (????[vl ξ] d) "*% #LFT #In Bor κ'". simpl. rewrite split_mt_uniq_slice.
     iMod (bor_sep with "LFT Bor") as "[_ Bor]"; [done|].
     do 3 (iMod (bor_exists with "LFT Bor") as (?) "Bor"; [done|]).
-    iMod (bor_exists_tok with "LFT Bor κ'") as (aξl) "[Bor κ']"; [done|].
+    iMod (bor_exists_tok with "LFT Bor κ'") as (al) "[Bor κ']"; [done|].
     iMod (bor_sep_persistent with "LFT Bor κ'") as "(>[->%] & Bor & κ')"; [done|].
     rewrite assoc. iMod (bor_sep with "LFT Bor") as "[Bor↦ Bor]"; [done|].
     iMod (bor_fracture (λ q, _ ↦{q} _ ∗ _ ↦{q} _)%I with "LFT Bor↦") as "Bor↦"; [done|].
-    iMod (ty_share_big_sepL_uniq_body with "LFT [] [] Bor κ'") as "Upd"; [done|..].
+    destruct d as [|d]; [lia|]. iFrame "Bor↦".
+    iMod (bor_big_sepL with "LFT Bor") as "Bors"; [done|].
+    pose (i0:=0%nat). rewrite (eq_refl: big_opL bi_sep = λ Φ, big_opL bi_sep (Φ ∘ (Nat.tail_add i0))).
+    clearbody i0. iInduction al as [|] "IH" forall (i0 q); simpl.
+    { iApply step_fupdN_full_intro. iFrame "κ'". iExists [#]. auto 10. }
+    iDestruct "Bors" as "[Bor Bors]". iDestruct "κ'" as "[κ' κ'₊]".
+    iMod (ty_share_uniq_body with "LFT [In] [In] Bor κ'") as "> Upd"; [done|..].
     { iApply lft_incl_trans; [done|]. iApply lft_intersect_incl_l. }
     { iApply lft_incl_trans; [done|]. iApply lft_intersect_incl_r. }
-    iApply step_fupdN_nmono; [done|]. iApply (step_fupdN_wand with "Upd").
-    iIntros "!> >(Borξl & tys &$)". set ξl := vmap _ _.
-    iMod (bor_fracture (λ q, q:+[_])%I with "LFT Borξl") as "Borξl"; [done|].
-    iModIntro. case d as [|]; [lia|]. iExists _, _, _, _. iFrame "Bor↦ Borξl".
-    iSplit; last first.
-    { iClear "#". iNext. iStopProof. do 3 f_equiv; [|done].
-      iApply ty_shr_depth_mono. lia. }
-    iPureIntro. Set Printing Coercions.
-    by elim aξl; [ done |] => /= ???->.
+    iMod ("IH" $! (S _) with "κ'₊ Bors") as ">Upd'".
+    iIntros "!>!>!>". iMod "Upd". iMod "Upd'". iCombine "Upd Upd'" as "Upd". iModIntro.
+    replace (x1 `max` d)%nat with d by lia. iApply (step_fupdN_wand with "Upd").
+    iIntros "[>[ξ $] >[(% & <- & ξl) $]]". iExists (_:::_). iSplitR; [done|]. iFrame.
+    iApply (ty_shr_depth_mono with "ξ"). lia.
   Qed.
 
   Global Instance uniq_slice_ne {𝔄} κ : NonExpansive (@uniq_slice 𝔄 κ).

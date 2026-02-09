@@ -13,7 +13,7 @@ Section uniq_util.
   Lemma ty_share_uniq_body 𝔄 ξ (ty: type 𝔄) v d κ tid l κ' q E :
     ↑lftN ⊆ E → lft_ctx -∗ κ' ⊑ κ -∗ κ' ⊑ ty_lft ty -∗
     &{κ'} (uniq_body ty v ξ d κ tid l) -∗ q.[κ'] ={E}=∗ |={E}▷=>^(S d) |={E}=>
-      &{κ'} 1:[ξ] ∗ ty.(ty_shr) v d κ' tid l ∗ q.[κ'].
+       ty.(ty_shr) v d κ' tid l ∗ q.[κ'].
   Proof.
     iIntros (?) "#LFT #In #In' Bor κ'".
     iMod (bor_exists with "LFT Bor") as (γ) "Bor"; [done|].
@@ -26,11 +26,9 @@ Section uniq_util.
     iMod (bor_sep with "LFT Bor") as "[_ Bor]"; [done|].
     iMod (bor_sep with "LFT Bor") as "[BorPc Borty]"; [done|].
     iMod (bor_combine with "LFT BorVo BorPc") as "Bor"; [done|].
-    iMod (bor_acc_cons with "LFT Bor κ'") as "[[Vo Pc] ToBor]"; [done|].
-    iMod (uniq_strip_later with "Vo Pc") as (<-%const_inj <-) "[Vo Pc]".
-    iDestruct (uniq_proph_tok with "Vo Pc") as "(Vo & ξ & ToPc)".
-    iMod ("ToBor" with "[Vo ToPc] ξ") as "[Borξ κ']".
-    { iIntros "!> >ξ !>!>". iFrame "Vo". by iApply "ToPc". }
+    iMod (bor_acc with "LFT Bor κ'") as "[[Vo Pc] ToBor]"; [done|].
+    iMod (uniq_strip_later with "Vo Pc") as (<-%const_inj <-) "VoPc".
+    iMod ("ToBor" with "VoPc") as "[Bor κ']".
     iMod (ty_share with "LFT [] Borty κ'") as "Upd"; [done..|].
     iApply (step_fupdN_wand with "Upd"). by iIntros "!> >$".
   Qed.

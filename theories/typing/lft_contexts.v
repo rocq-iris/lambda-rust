@@ -23,14 +23,15 @@ Notation llctx := (list llctx_elt).
 
 Notation "κ ⊑ₗ κl" := (@pair lft (list lft) κ κl) (at level 55).
 
-(* External lifetime context. *)
-Definition elctx_elt_interp `{!invGS Σ, !lftGS Σ} (x : elctx_elt) : iProp Σ :=
-  (x.1 ⊑ x.2)%I.
-Notation elctx_interp := (big_sepL (λ _, elctx_elt_interp)).
-
 Section lft_contexts.
   Context `{!invGS Σ, !lftGS Σ}.
   Implicit Type (κ: lft).
+
+  (* External lifetime context. *)
+  Definition elctx_elt_interp `{!invGS Σ, !lftGS Σ} (x : elctx_elt) : iProp Σ :=
+    (x.1 ⊑ x.2)%I.
+  Definition elctx_interp (E : elctx) : iProp Σ :=
+    ([∗ list] x ∈ E, elctx_elt_interp x)%I.
 
   Global Instance elctx_interp_permut :
     Proper ((≡ₚ) ==> (⊣⊢)) elctx_interp.
@@ -148,7 +149,8 @@ Section lft_contexts.
 
   Lemma lctx_lft_incl_external κ κ' : κ ⊑ₑ κ' ∈ E → lctx_lft_incl κ κ'.
   Proof.
-    iIntros (??) "_!>?". by rewrite /elctx_elt_interp big_sepL_elem_of //.
+    iIntros (??) "_ !> #HE".
+    rewrite /elctx_interp /elctx_elt_interp big_sepL_elem_of //. done.
   Qed.
 
   Lemma lctx_lft_incl_external' κ κ' κ'' :
@@ -291,7 +293,7 @@ Section lft_contexts.
     ∀ qL, llctx_interp L qL -∗ □ (elctx_interp E -∗ elctx_interp E').
 
   Lemma elctx_sat_nil : elctx_sat [].
-  Proof. by iIntros (?) "_!>_". Qed.
+  Proof. iIntros (?) "_ !> _". by rewrite /elctx_interp /=. Qed.
 
   Lemma elctx_sat_lft_incl E' κ κ' :
     lctx_lft_incl κ κ' → elctx_sat E' → elctx_sat (κ ⊑ₑ κ' :: E').
@@ -319,13 +321,13 @@ Section lft_contexts.
   Lemma elctx_sat_head E' κ κ' :
     elctx_sat (κ ⊑ₑ κ' :: E') → lctx_lft_incl κ κ'.
   Proof.
-    iIntros (InE' ?) "L". iDestruct (InE' with "L") as "#InE'"=>/=.
+    iIntros (InE' ?) "L". iDestruct (InE' with "L") as "#InE'". rewrite /elctx_interp /=.
     iIntros "!> #E". iDestruct ("InE'" with "E") as "[$ _]".
   Qed.
   Lemma elctx_sat_tail E' e :
     elctx_sat (e :: E') → elctx_sat E'.
   Proof.
-    iIntros (eE' ?) "L". iDestruct (eE' with "L") as "#eE'"=>/=.
+    iIntros (eE' ?) "L". iDestruct (eE' with "L") as "#eE'"=>/=. rewrite /elctx_interp /=.
     iIntros "!> #E". iDestruct ("eE'" with "E") as "[_ $]".
   Qed.
 

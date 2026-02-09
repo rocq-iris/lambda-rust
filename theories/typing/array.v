@@ -85,7 +85,7 @@ Section typing.
   Proof. move=> >/=. by do 3 f_equiv. Qed.
 
   Lemma array_resolve {𝔄} (ty: type 𝔄) n Φ E L :
-    resolve E L ty Φ → resolve E L [ty;^ n] (λ al π, lforall (λ x, Φ x π) al).
+    resolve E L ty Φ → resolve E L [ty;^ n] (λ al π, Forall (λ x, Φ x π) al).
   Proof.
     iIntros "% * LFT PROPH E L (%&->& tys)".
     by iMod (resolve_big_sepL_ty_own with "LFT PROPH E L tys").

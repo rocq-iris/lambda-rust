@@ -28,19 +28,17 @@ Section uniq_bor.
       κ ⊑ ty_lft ty ∗ [loc[l] := vl] ∃d', ⌜(S d' ≤ d)%nat⌝ ∗ uniq_body ty v.1 ξ d' κ tid l;
 
     ty_shr v d κ' tid l := [S(d') := d] ∃(l': loc),
-      &frac{κ'} (λ q, l ↦{q} #l') ∗ &frac{κ'} (λ q, q:[v.2]) ∗
-      ▷ ty.(ty_shr) v.1 d' κ' tid l';
+      &frac{κ'} (λ q, l ↦{q} #l') ∗▷ ty.(ty_shr) v.1 d' κ' tid l';
   |}%I.
   Next Obligation. move=>/= *. rewrite by_just_loc_ex. by iIntros "[_ [%[->?]]]". Qed.
   Next Obligation. move=>/= > H. by setoid_rewrite H. Qed.
   Next Obligation.
-    move=> ???[|?][|?]*/=; try (by iIntros); [lia|]. do 5 f_equiv.
+    move=> ???[|?][|?]*/=; try (by iIntros); [lia|]. do 4 f_equiv.
     apply ty_shr_depth_mono. lia.
   Qed.
   Next Obligation.
-    move=> ??????[|?]*; [by iIntros|]. iIntros "#In (%l &?&?&?)".
-    iExists l. do 2 (iSplit; [by iApply frac_bor_shorten|]).
-    by iApply ty_shr_lft_mono.
+    move=> ??????[|?]*; [by iIntros|]. iIntros "#In (%l &?&?)".
+    iExists l. iSplit; [by iApply frac_bor_shorten|]. by iApply ty_shr_lft_mono.
   Qed.
   Next Obligation.
     move=> 𝔄 ? ty ? [v ξ] d * /=. iIntros "#LFT #? Bor κ'". rewrite split_mt_uniq_bor.
@@ -49,13 +47,11 @@ Section uniq_bor.
     iMod (bor_sep_persistent with "LFT Bor κ'") as "(>% & Bor & κ')"; [done|].
     case d as [|]; [lia|]. iApply step_fupdN_nmono; [done|].
     iMod (bor_sep with "LFT Bor") as "[Bor↦ Bor]"; [done|].
-    iMod (bor_fracture (λ q, _ ↦{q} _)%I with "LFT Bor↦") as "Bor↦"; [done|].
+    iMod (bor_fracture (λ q, _ ↦{q} _)%I with "LFT Bor↦") as "$"; [done|].
     iMod (ty_share_uniq_body with "LFT [] [] Bor κ'") as "Upd"; [done|..].
     { iApply lft_incl_trans; [done|]. iApply lft_intersect_incl_l. }
     { iApply lft_incl_trans; [done|]. iApply lft_intersect_incl_r. }
-    iApply (step_fupdN_wand with "Upd"). iIntros "!> >(Borξ & ty &$)".
-    iMod (bor_fracture (λ q', q':[_])%I with "LFT Borξ") as "Borξ"; [done|].
-    iModIntro. iExists _. iFrame "Bor↦ Borξ".
+    iApply (step_fupdN_wand with "Upd"). iIntros "!> >(Borξ & $)".
     iApply ty_shr_depth_mono; [|done]. lia.
   Qed.
 
@@ -75,14 +71,14 @@ Section typing.
       + apply equiv_dist. iDestruct Hl as "#[??]".
         iSplit; iIntros "#H"; (iApply lft_incl_trans; [iApply "H"|done]).
       + rewrite /uniq_body. do 19 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
-    - move=> */=. do 7 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
+    - move=> */=. do 6 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
   Qed.
 
   Global Instance uniq_send {𝔄} κ (ty: type 𝔄) : Send ty → Send (&uniq{κ} ty).
   Proof. move=> >/=. rewrite /uniq_body. by do 20 (f_equiv || move=>?). Qed.
 
   Global Instance uniq_sync {𝔄} κ (ty: type 𝔄) : Sync ty → Sync (&uniq{κ} ty).
-  Proof. move=> >/=. by do 7 (f_equiv || move=>?). Qed.
+  Proof. move=> >/=. by do 6 (f_equiv || move=>?). Qed.
 
   Global Instance uniq_just_loc {𝔄} κ (ty: type 𝔄) : JustLoc (&uniq{κ} ty).
   Proof. iIntros (???[|[[]|][]]) "[_ ?] //". by iExists _. Qed.
@@ -111,8 +107,8 @@ Section typing.
       iSplitR. { iApply lft_incl_trans; [|done]. by iApply lft_incl_trans. }
       iDestruct "Big" as (??) "uniq". iExists _. iSplit; [done|].
       by iApply incl_uniq_body.
-    - iIntros (?[|?]???); [by iIntros|]. iDestruct 1 as (l') "(?&?&?)".
-      iExists l'. do 2 (iSplit; [done|]). by iApply "EqShr".
+    - iIntros (?[|?]???); [by iIntros|]. iDestruct 1 as (l') "(?&?)".
+      iExists l'. iSplit; [done|]. by iApply "EqShr".
   Qed.
 
   Lemma uniq_eqtype {𝔄} E L κ κ' (ty ty': type 𝔄) :

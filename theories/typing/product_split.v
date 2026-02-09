@@ -199,7 +199,7 @@ Section product_split.
     iDestruct "uniq" as (??? Htyξ) "[ξVo ξBor]". simpl in Htyξ.
     iMod (bor_acc_cons with "LFT ξBor κ") as "[(%&% & >#⧖ & ξPc & ↦ty) ToBor]"; [done|].
     iMod (uniq_strip_later with "ξVo ξPc") as (<-%const_inj <-) "[ξVo ξPc]".
-    iMod (uniq_split 2 with "PROPH ξVo ξPc") as "[((%γ1 & Vo1 & Pc1) & (%γ2 & Vo2 & Pc2) & _) ToξPc]"; [done|].
+    iMod (uniq_split 2 with "PROPH ξVo ξPc") as "[(%γl & (Vo1 & Pc1) & (Vo2 & Pc2) & _) ToξPc]"; [done|].
     iMod ("ToBor" with "[ToξPc] [↦ty Pc1 Pc2]") as "[Bor κ]"; last first.
     - iMod ("ToL" with "κ") as "$".
       iMod (bor_sep with "LFT Bor") as "[Bor1 Bor2]"; [done|]. iModIntro.
@@ -246,18 +246,15 @@ Section product_split.
     iDestruct "uniq" as (??? Htyξ) "[ξVo ξBor]". simpl in Htyξ.
     iMod (bor_acc_cons with "LFT ξBor κ") as "[(%&% & >#⧖ & ξPc & ↦ty) ToBor]"; [done|].
     iMod (uniq_strip_later with "ξVo ξPc") as (<-%const_inj <-) "[ξVo ξPc]".
-    iMod (uniq_split (length 𝔄l) with "PROPH ξVo ξPc") as "[VoPc ToξPc]"; [done|].
+    iMod (uniq_split (length 𝔄l) with "PROPH ξVo ξPc") as "[[%γl VoPc] ToξPc]"; [done|].
     set off0 := 0. set i0 := 0.
     assert (Htyξi: forall i: fin _, pv_ty (Proj ξ (Nat.tail_add i0 i)) = 𝔄l !!ₗ i).
     { intros i. rewrite /= -Htyξ /= decide_True_pi; [apply fin_to_nat_lt|].
       intros ?. by rewrite nat_to_fin_to_nat. }
-    iAssert (∃ γl, [∗ nat] i < length 𝔄l,
+    iAssert ([∗ nat] i < length 𝔄l,
          .VO[γl !!! i] (const (xl -!! i)) d' ∗ .PC[γl !!! i] (Proj ξ (Nat.tail_add i0 i)) (const (xl -!! i)) d')%I
-      with "[VoPc]" as (γl) "VoPc".
-    { rewrite -(vec_to_list_to_vec (replicate _ ())) exists_big_sepL.
-      iDestruct "VoPc" as (γl) "VoPc". rewrite big_sepL_big_sepN.
-      setoid_rewrite vlookup_zip_with. simpl fst. revert γl. rewrite length_replicate=>γl.
-      iExists γl. iApply (big_sepN_impl with "VoPc"). iIntros "!> %i /=".
+      with "[VoPc]" as "VoPc".
+    { iApply (big_sepN_impl with "VoPc"). iIntros "!> %i /=".
       rewrite decide_True_pi; [apply fin_to_nat_lt|]=>?. rewrite nat_to_fin_to_nat. auto. }
     rewrite big_sepN_sep. iDestruct "VoPc" as "[Vo Pc]".
     change (ptr_offsets tyl 0) with (ptr_offsets tyl off0).

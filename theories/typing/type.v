@@ -106,7 +106,7 @@ Qed.
 Lemma elctx_interp_ty_outlives_E `{!typeG Σ} {𝔄} (ty: type 𝔄) α :
   elctx_interp (ty_outlives_E ty α) ⊣⊢ α ⊑ ty_lft ty.
 Proof.
-  rewrite /ty_outlives_E /elctx_elt_interp big_sepL_fmap /=.
+  rewrite /elctx_interp /ty_outlives_E /elctx_elt_interp big_sepL_fmap /=.
   elim ty.(ty_lfts)=>/= [|κ l ->].
   { iSplit; iIntros "_"; [|done]. iApply lft_incl_static. }
   iSplit.
@@ -440,7 +440,7 @@ Lemma type_lft_morphism_id_like {𝔄 𝔅} (T: type 𝔄 → type 𝔅) :
 Proof.
   move=> EqLfts EqE. apply (type_lft_morphism_add _ static [] [])=> ?.
   + rewrite left_id EqLfts. apply lft_equiv_refl.
-  + by rewrite/= left_id right_id EqE.
+  + by rewrite /elctx_interp /= left_id right_id EqE.
 Qed.
 
 Lemma type_lft_morphism_add_one {𝔄 𝔅} κ (T: type 𝔄 → type 𝔅) :
@@ -450,7 +450,7 @@ Lemma type_lft_morphism_add_one {𝔄 𝔅} κ (T: type 𝔄 → type 𝔅) :
 Proof.
   move=> EqLfts EqE. apply (type_lft_morphism_add _ κ [κ] [])=> ?.
   + rewrite EqLfts. apply lft_equiv_refl.
-  + by rewrite EqE elctx_interp_app elctx_interp_ty_outlives_E /= left_id right_id.
+  + by rewrite EqE elctx_interp_app elctx_interp_ty_outlives_E /elctx_interp /= left_id right_id.
 Qed.
 
 Global Instance type_lft_morphism_compose {𝔄 𝔅 ℭ}
@@ -464,19 +464,19 @@ Proof.
       iApply lft_intersect_equiv_proper; [iApply lft_equiv_refl|iApply HUα].
     + rewrite HTE HUE !elctx_interp_app big_sepL_app -!assoc.
       setoid_rewrite (lft_incl_equiv_proper_r _ _ _ (HUα _)). iSplit.
-      * iIntros "($ & $ & $ & $ & H)". rewrite big_sepL_fmap.
+      * iIntros "($ & $ & $ & $ & H)". rewrite /elctx_interp big_sepL_fmap.
         iSplit; iApply (big_sepL_impl with "H"); iIntros "!> * _ #H";
         (iApply lft_incl_trans; [done|]);
         [iApply lft_intersect_incl_l|iApply lft_intersect_incl_r].
       * iIntros "($ & $ & H1 & $ & H2 & $)".
-        rewrite big_sepL_fmap. iCombine "H1 H2" as "H".
+        rewrite /elctx_interp big_sepL_fmap. iCombine "H1 H2" as "H".
         rewrite -big_sepL_sep. iApply (big_sepL_impl with "H").
         iIntros "!> * _ #[??]". by iApply lft_incl_glb.
   - apply (type_lft_morphism_const _ (αT ⊓ αU)
             (ET ++ EU ++ ((λ β, β ⊑ₑ αU) <$> βst)))=>ty.
     + iApply lft_equiv_trans. iApply HTα.
       iApply lft_intersect_equiv_proper; [iApply lft_equiv_refl|iApply HUα].
-    + rewrite HTE HUE !elctx_interp_app big_sepL_fmap.
+    + rewrite HTE HUE !elctx_interp_app /elctx_interp big_sepL_fmap.
       do 5 f_equiv. by apply lft_incl_equiv_proper_r.
   - apply (type_lft_morphism_const _ αT ET)=>//=.
   - apply (type_lft_morphism_const _ αT ET)=>//=.

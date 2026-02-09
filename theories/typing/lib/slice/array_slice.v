@@ -1,5 +1,5 @@
 From lrust.typing Require Export type.
-From lrust.typing Require Import uniq_array_util typing.
+From lrust.typing Require Import array_util typing.
 From lrust.typing.lib Require Import slice.slice.
 Set Default Proof Using "Type".
 
@@ -43,16 +43,14 @@ Section array_slice.
     typed_val (array_as_slice n)
       ((fn<α>(∅; &uniq{α} [ty;^ n]) → uniq_slice α ty)
         (λ π post '-[(al, ξ)],
-          ∀ (ξl: vec proph_var n),
-           (∀ (k: fin n),
-              @read_proph ξ (vecₛ 𝔄 n) π !!! k = read_proph (ξl !!! k) π) →
-           length ξl = length al → post (zip al ξl))) tt.
+           (∀ (k: fin n), @read_proph ξ (vecₛ 𝔄 n) π !!! k = read_proph (Proj ξ k) π) →
+           post (vec_to_list al, ξ))) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[ba[]]. simpl_subst.
-    iIntros (?([v ξ]&[])?) "#LFT #TIME #PROPH E Na L C /=[ba _] Obs".
+    iIntros (?([al ξ]&[])?) "#LFT #TIME #PROPH E Na L C /=[ba _] Obs".
     rewrite tctx_hasty_val. iDestruct "ba" as ([|]) "[#⧖ box]"=>//.
     case ba as [[|ba|]|]=>//=. rewrite split_mt_uniq_bor.
-    iDestruct "box" as "[(#In & %ζ &%&>%& >↦ba &%&>%& >Vo & Bor) †ba]".
+    iDestruct "box" as "[(#In & %l &%&>%& >↦ba &%& >%Htyξ & >Vo & Bor) †ba]".
     wp_read. wp_let. rewrite freeable_sz_full -heap_mapsto_vec_singleton.
     wp_apply (wp_delete with "[$↦ba $†ba]"); [done|]. iIntros "_".
     iMod (lctx_lft_alive_tok α with "E L") as (?) "(α & L & ToL)"; [solve_typing..|].
@@ -62,30 +60,46 @@ Section array_slice.
     iDestruct (uniq_agree with "Vo Pc") as %[<-%const_inj <-].
     rewrite !heap_mapsto_vec_cons. iDestruct "↦r" as "(↦r & ↦r' &_)".
     wp_write. wp_op. wp_write. do 2 wp_seq.
-    iMod (uniq_intro_vec' v with "PROPH") as (ζl γl ?) "VoPcs"; [done|].
-    iDestruct (uniq_tok_vec with "VoPcs") as "[ζl VoPcs]".
-    set aζl := vzip v ζl. set γaζl := vzip γl aζl.  set aπl' := vmap (λ ζ, read_proph (𝔄:=𝔄) ζ) ζl.
-    iMod (uniq_preresolve (𝔄:=vecₛ _ _) γ ξ ζl (vapply aπl') with "PROPH Vo Pc ζl")
-      as "(Obs' & ζl & ToPc)"; [done|done|apply proph_dep_prvars|].
-    iCombine "Obs' Obs" as "#?". iSpecialize ("VoPcs" with "ζl").
-    iDestruct (big_sepL_sep with "VoPcs") as "[Vos Pcs]".
-    iMod ("ToBor" $! (big_sepL _ γaζl) with "[ToPc] [↦tys Pcs]") as "[Bor α]"; last first.
+    iMod (uniq_split n with "PROPH Vo Pc") as "[[%γl VoPcs] ToPcξ]"; [done|].
+    iDestruct (big_sepN_sep with "VoPcs") as "[Vos Pcs]".
+    iMod ("ToBor" with "[ToPcξ] [↦tys Pcs]") as "[Bor α]"; last first.
     - iMod ("ToL" with "α L") as "L". rewrite cctx_interp_singleton.
       iMod (bor_big_sepL with "LFT Bor") as "Bors"; [done|].
-      iApply ("C" $! [# #_] -[vec_to_list aζl] with "Na L [-]").
+      iApply ("C" $! [# #_] -[(vec_to_list al, ξ)] with "Na L [-Obs]").
       + rewrite/= right_id (tctx_hasty_val #_) -freeable_sz_full. iExists _.
         iFrame "⧖ †r". iNext. rewrite split_mt_uniq_slice. iFrame "In ∗".
         iExists _, _. iSplitR; [done|]. rewrite exists_big_sepL. iExists γl.
-        rewrite !big_sepL_sep. iFrame. iPureIntro=>? [?[??]] /=. rewrite -vlookup_lookup'=>- []?.
-        rewrite !vlookup_zip_with=>[=] ???. subst. auto.
-      + iApply proph_obs_impl; [|done]=>/= π [Eq Imp].
-        rewrite vec_to_list_zip_with. apply Imp; [|by rewrite !length_vec_to_list].
-        intros. by rewrite Eq !vlookup_map.
-    - iNext. iApply (merge_big_sepL_proph_ctrl_mt_ty_own with "[] Pcs ↦tys").
+        rewrite !big_sepL_sep. iFrame. rewrite -big_sepL_sep big_sepL_big_sepN.
+        iApply (big_sepN_impl with "Vos"). iIntros "!> %i".
+        rewrite /= -Htyξ /= (decide_True_pi (fin_to_nat_lt i)) vlookup_zip_with nat_to_fin_to_nat.
+        auto.
+      + iApply (proph_obs_impl with "Obs")=>/= π Imp. apply Imp=>k.
+        by rewrite read_proph_vlookup.
+    - iNext. rewrite !big_sepL_big_sepN. iCombine "↦tys Pcs" as "↦tysPcs". rewrite -big_sepN_sep.
+      iApply (big_sepN_impl with "↦tysPcs"). iIntros "!> %i [$ ?]".
+      rewrite vlookup_zip_with /= (decide_True_pi (fin_to_nat_lt i)) nat_to_fin_to_nat. iFrame.
       iApply persistent_time_receipt_mono; [|done]. lia.
-    - iIntros "!> big !>!>".
-      iDestruct (split_big_sepL_proph_ctrl_mt_ty_own with "PROPH ⧖ big")
-        as (wl ?) "($ & Eqzs & ↦tys)"=>//.
-      setoid_rewrite split_mt_array. iFrame. iApply "ToPc". iApply (proph_eqz_prvars with "Eqzs").
+    - iIntros "!> big !>!>". rewrite exists_big_sepL. iDestruct "big" as (vl) "big". iExists vl.
+      rewrite exists_big_sepL. iDestruct "big" as (dl) "big". iExists (list_max dl).
+      rewrite !big_sepL_sep. iDestruct "big" as "(⧖s & Pcs & ↦tys)".
+      iSplitL "⧖s"; [|iSplitL "Pcs ToPcξ"].
+      + clear Htyξ. iInduction dl as [|] "IH"; inv_vec vl; inv_vec γl; inv_vec al; [|move => ?????? /=].
+        { iApply persistent_time_receipt_mono; [|done]. simpl. lia. }
+        iDestruct "⧖s" as "[⧖1 ⧖s]". iDestruct ("IH" with "⧖s") as "⧖2". iCombine "⧖1 ⧖2" as "$".
+      + iApply "ToPcξ". iApply (proph_eqz_eq (λ π, fun_to_vec (λ k, read_proph (Proj ξ k) π))); [|done|].
+        { fun_ext=>π. apply vec_eq=>i. rewrite lookup_fun_to_vec read_proph_vlookup //.  }
+        simpl. pose (i0 := 0%nat). change (Proj ξ) with (Proj ξ ∘ Nat.tail_add i0).
+        assert (Htyξi: ∀ i: fin n, pv_ty (Proj ξ (Nat.tail_add i0 i)) = 𝔄).
+        { intros ?. rewrite /= -Htyξ /= decide_True //. apply fin_to_nat_lt. }
+        clearbody i0. clear Htyξ.
+        iInduction dl as [|] "IH" forall (i0 Htyξi); inv_vec vl; inv_vec γl; inv_vec al; [|move => ?????? /=].
+        { iApply proph_eqz_refl. }
+        iDestruct "Pcs" as "[Pc Pcs]". iDestruct (proph_ctrl_eqz with "PROPH Pc") as "Eqz"; [apply (Htyξi Fin.F1)|].
+        iApply (proph_eqz_constr2 (λ h, vcons h) with "Eqz").
+        iApply ("IH" $! _ _ _ (S _) with "[] Pcs"). iPureIntro=>?. apply (Htyξi (Fin.FS _)).
+      + rewrite split_mt_array !big_sepL_big_sepN. iApply (big_sepN_impl with "↦tys"). iIntros (i) "!> H".
+        rewrite !vlookup_zip_with /=. iClear "#". iStopProof. do 3 f_equiv.
+        apply ty_own_depth_mono. clear. induction i as [|n i IH]; inv_vec dl=>/=; [lia|].
+        intros ? dl. specialize (IH dl). lia.
   Qed.
 End array_slice.

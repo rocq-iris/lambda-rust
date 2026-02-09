@@ -70,7 +70,7 @@ Section array_util.
     resolve E L ty Φ → ↑lftN ∪ ↑prophN ⊆ F →
     lft_ctx -∗ proph_ctx -∗ elctx_interp E -∗ llctx_interp L q -∗
     ([∗ list] i ↦ awl ∈ vzip al wll, ty.(ty_own) awl.1 d tid awl.2)
-      ={F}=∗ |={F}▷=>^d |={F}=> ⟨π, lforall (λ x, Φ x π) al⟩ ∗ llctx_interp L q.
+      ={F}=∗ |={F}▷=>^d |={F}=> ⟨π, Forall (λ x, Φ x π) al⟩ ∗ llctx_interp L q.
   Proof.
     iIntros (Rslv ?) "#LFT #PROPH #E L tys".
     iInduction al as [|] "IH" forall (q).
@@ -78,8 +78,9 @@ Section array_util.
     inv_vec wll=>/= ??. iDestruct "tys" as "[ty tys]". iDestruct "L" as "[L L₊]".
     iMod (Rslv with "LFT PROPH E L ty") as "Upd"; [done|].
     iMod ("IH" with "L₊ tys") as "Upd'". iCombine "Upd Upd'" as "Upd".
-    iApply (step_fupdN_wand with "Upd"). iIntros "!> [>[#? $] >[#? $]]".
-    by iApply proph_obs_and.
+    iApply (step_fupdN_wand with "Upd"). iIntros "!> [>[#Obs1 $] >[#Obs2 $]]".
+    iCombine "Obs1 Obs2" as "Obs". iApply (proph_obs_impl with "Obs").
+    constructor; intuition.
   Qed.
 
   Lemma real_big_sepL_ty_own {𝔄 𝔅} (ty: type 𝔄) (f: 𝔄 → 𝔅) n

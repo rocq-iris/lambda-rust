@@ -639,7 +639,7 @@ Proof.
 Qed.
 
 Lemma proph_tok_split E ξ n: ↑prophN ⊆ E →
-  proph_ctx -∗ 1:[ξ] ={E}=∗ [∗ list] i↦_ ∈ replicate n (), 1:[Proj ξ i].
+  proph_ctx -∗ 1:[ξ] ={E}=∗ [∗ nat] i < n, 1:[Proj ξ i].
 Proof.
   iIntros (?) "? ξ". destruct (decide (n = 0)) as [->|Hn]; [by auto|].
   iInv prophN as (S) ">((%L & % & %Sim) & %Hind & %Hm & ●S)".
@@ -667,6 +667,8 @@ Proof.
   { apply auth_update, discrete_fun_singleton_local_update_any.
     apply delete_option_local_update, _. }
 
+  rewrite -(big_sepL_big_sepN (vreplicate n ()) (λ k _, 1:[Proj ξ k])%I).
+
   rewrite -big_opL_own; [|by destruct n]. clear Hn. rewrite -big_opL_auth_frag.
 
   set (S' := (λ ζ, if decide (ξ = ζ) then ε
@@ -686,9 +688,9 @@ Proof.
     { rewrite HS'op -(right_id _ op (_ ⋅ R)). apply op_local_update_discrete.
       rewrite -HS'op /S'=>_ ζ. destruct decide=>//. destruct ζ; [done|]. by destruct decide. }
 
-    rewrite (_:([^op list] k↦_ ∈ replicate n (), line (Proj ξ k) (fitem 1)) ≡
+    rewrite (_:([^op list] k↦_ ∈ vreplicate n (), line (Proj ξ k) (fitem 1)) ≡
                  λ ζ, match ζ with Proj ξ' i => if decide (ξ' = ξ ∧ i < n) then fitem 1 else ε | _ => ε end); last first.
-    { induction n as [|n IH].
+    { rewrite vec_to_list_replicate. induction n as [|n IH].
       - move=> [|ζ n]//. simpl. destruct decide=>//. intuition lia.
       - replace (Datatypes.S n) with (n+1) by lia. rewrite replicate_add big_opL_app IH /line=>ζ /=.
         rewrite !discrete_fun_lookup_op. destruct ζ as [|ζ n']; [by rewrite discrete_fun_lookup_singleton_ne|].

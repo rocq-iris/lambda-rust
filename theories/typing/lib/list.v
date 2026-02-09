@@ -30,9 +30,10 @@ Section typing.
   Context `{!typeG Σ}.
 
   Lemma list_resolve {𝔄} E L (ty: type 𝔄) Φ :
-    resolve E L ty (λ x _, Φ x) → resolve E L (list_ty ty) (λ x _, lforall Φ x).
+    resolve E L ty (λ x _, Φ x) → resolve E L (list_ty ty) (λ x _, Forall Φ x).
   Proof.
-    move=> ?. apply fix_resolve=> ??. eapply resolve_impl; [solve_typing|]. by case.
+    move=> ?. apply fix_resolve=> ??. eapply resolve_impl; [solve_typing|].
+    case=>/=; constructor; intuition.
   Qed.
 
   Lemma list_resolve_just {𝔄} E L (ty: type 𝔄) :

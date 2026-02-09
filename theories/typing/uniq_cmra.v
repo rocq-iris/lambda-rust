@@ -165,15 +165,21 @@ End lemmas.
 Lemma uniq_split `{!invGS Σ, !prophG Σ, !uniqG Σ} {𝔄} n γ ξ (vπ: proph 𝔄) d (vπ': proph 𝔄) d' E :
   ↑prophN ⊆ E →
   proph_ctx -∗ .VO[γ] vπ d -∗ .PC[γ] ξ vπ' d' ={E}=∗
-  ([∗ list] i ↦ _ ∈ replicate n (), ∃ γ, .VO[γ] (get_proj i ∘ vπ) d ∗ .PC[γ] (Proj ξ i) (get_proj i ∘ vπ') d')
+  (∃ γl: vec _ n, [∗ nat] i < n, .VO[γl !!! i] (get_proj i ∘ vπ) d ∗ .PC[γl !!! i] (Proj ξ i) (get_proj i ∘ vπ') d')
   ∗ ∀ (vπ': proph 𝔄) d'', read_proph ξ :== vπ' -∗ .PC[γ] ξ vπ' d''.
 Proof.
   iIntros (?) "#PROPH Vo Pc". iDestruct (vo_pc with "Vo Pc") as (<-<-) "[Vo2 ξ]".
   iSplitR "Vo2"; last first.
   { iIntros "!> %% Eqz". iRight. by iFrame. }
-  iMod (proph_tok_split with "PROPH ξ") as "ξ"=>//. iApply big_sepL_fupd.
-  iApply (big_sepL_wand with "ξ"). iApply big_sepL_intro. iIntros "!> %k % _ ξ".
-  iMod (own_alloc (tok 1 (get_proj k ∘ vπ) d)) as (γ') "Vo2"; [done|].
+  iMod (proph_tok_split _ _ n with "PROPH ξ") as "ξ"=>//.
+  set (i0 := 0).
+  change ([∗ nat] i < n, 1:[Proj ξ i])%I with ([∗ nat] i < n, 1:[Proj ξ (Nat.tail_add i0 i)])%I.
+  change (∃ γl, [∗ nat] i < n, .VO[γl !!! i] (get_proj i ∘ vπ) d ∗ .PC[γl !!! i] (Proj ξ i) (get_proj i ∘ vπ) d)%I
+  with (∃ γl: vec _ n, [∗ nat] i < n, .VO[γl !!! i] (get_proj (Nat.tail_add i0 i) ∘ vπ) d ∗
+                       .PC[γl !!! i] (Proj ξ (Nat.tail_add i0 i)) (get_proj (Nat.tail_add i0 i) ∘ vπ) d)%I.
+  clearbody i0. iInduction n as [|n] "IH" forall (i0); [iExists [#]; by eauto|simpl].
+  iDestruct "ξ" as "[ξ0 ξ]". iMod ("IH" $! (S _) with "ξ") as (γl) "?".
+  iMod (own_alloc (tok 1 _ _)) as (γ0) "Vo2"; [done|]. iExists (γ0:::γl). simpl. iFrame.
   iDestruct (vo_vo2 with "Vo2") as "[$ ?]". iLeft. by iFrame.
 Qed.
 
