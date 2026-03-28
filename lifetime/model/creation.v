@@ -64,21 +64,22 @@ Lemma lfts_kill (A : gmap atomic_lft _) (I : gmap lft lft_names) (K K' : gset lf
   Iinv K' -∗ ([∗ set] κ ∈ K, lft_inv A κ ∗ [†κ])
     ={userE ∪ ↑borN ∪ ↑inhN}=∗ Iinv K' ∗ [∗ set] κ ∈ K, lft_inv_dead κ.
 Proof.
-  intros Iinv. revert K'.
-  induction (set_wf K) as [K _ IH]=> K' HKK' HK HK'.
-  iIntros "[HI Halive] HK".
+  iIntros (Iinv HKK' HK HK') "[HI Halive] HK".
+  iInduction (set_wf K) as [K _ IH] forall (K' HKK' HK HK').
   pose (Kalive := filter (lft_alive_in A) K).
   destruct (decide (Kalive = ∅)) as [HKalive|].
   { iModIntro. rewrite /Iinv. iFrame.
     iApply (@big_sepS_impl with "[$HK]"); iModIntro.
-    rewrite /lft_inv. iIntros (κ Hκ) "[[[_ %]|[$ _]] _]". set_solver. }
+    rewrite /lft_inv. iIntros (κ Hκ) "[[[_ %]|[$ _]] _]".
+    exfalso. time set_solver. }
   destruct (minimal_exists_elem_of_L (⊂) Kalive)
     as (κ & [Hκalive HκK]%elem_of_filter & Hκmin); first done.
   iDestruct (@big_sepS_delete with "HK") as "[[Hκinv Hκ] HK]"; first done.
   iDestruct (lft_inv_alive_in with "Hκinv") as "Hκalive"; first done.
   assert (κ ∉ K') as HκK' by set_solver +HκK HKK'.
-  ospecialize (IH (K ∖ {[ κ ]}) _); [set_solver +HκK|].
-  iMod (IH ({[ κ ]} ∪ K') with "[HI Halive Hκalive] HK") as "[[HI Halive] Hdead]".
+  iSpecialize ("IH" $! (K ∖ {[ κ ]}) with "[%]"); [set_solver +HκK|].
+  iMod ("IH" $! ({[ κ ]} ∪ K') with "[%] [%] [%] HI [Halive Hκalive] HK")
+    as "[[HI Halive] Hdead]".
   { set_solver +HKK'. }
   { intros κ' κ''.
     rewrite !elem_of_difference !elem_of_singleton=> -[? Hneq] ??.
