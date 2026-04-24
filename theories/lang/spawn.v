@@ -159,7 +159,7 @@ Proof.
   (* actual read *)
   iApply (AtomicSeen_acquire_read_vj with "[$Pts $R $sV0]"); [solve_ndisj|..].
   iIntros "!>" (t' v' V' V'' ζ'') "(HF & #SV' & SN' & Pts)".
-  iDestruct "HF" as %([Sub1 Sub2] & Eqt' & MAX' & LeV'').
+  iDestruct "HF" as %([Sub1 Sub2] & Eqt' & MAX' & ? & LeV'').
 
   case (decide (t' = t0)) => [?|NEqt'].
   + subst t'.
