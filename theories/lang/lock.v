@@ -124,7 +124,7 @@ Section proof.
                 (λ t _, lock_interp R0 false l γ t () #false)
                 (λ _ _, R0)%I (λ _ _ _, True)%I
       with "[$LFT $PP $Htok]");
-      [done|done|solve_ndisj|done|by left|by right|by left|..].
+      [done|done|solve_ndisj|done|..].
     { iSplitL ""; [iNext; iModIntro..|].
       - iIntros (??? _). by iApply lock_interp_comparable.
       - simpl. iFrame "rTrue". rewrite /= -(bi.True_sep' (∀ _, _)%I).
@@ -166,7 +166,7 @@ Section proof.
     iDestruct "Hproto" as (R0) "[#Eq Hproto]".
     iDestruct "Hproto" as (t v) "PP".
     iApply (GPS_aPP_Write N (lock_interp R0) l κ q _ t _ #(Z_of_bool false) _ ()
-              with "[$LFT $Htok $PP HR]"); [by move => []|done..|by right| |].
+              with "[$LFT $Htok $PP HR]"); [by move => []|done..| |].
     { simpl. iIntros "!>" (t' Ext') "PP' !>". iExists false.
       iSplit; [done|by iApply "Eq"]. }
     iIntros "!>" (t') "[PP' Htok]". by iApply "HΦ".

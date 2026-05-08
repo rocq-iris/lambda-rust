@@ -180,7 +180,7 @@ Section rwlock_functions.
     wp_bind (!ʳˡˣ(LitV lx))%E.
     iApply (GPS_aSP_Read rwlockN _ _ _ β _
               (λ _ _ v, ∃ st, ⌜v = #(Z_of_rwlock_st st)⌝)%I
-              with "[$LFT $Hβtok1 $R]"); [solve_ndisj|done..|by left| |].
+              with "[$LFT $Hβtok1 $R]"); [solve_ndisj|done..| |].
     { iIntros "!>" (t' [] v [_ Ext']) "!>". iSplit; last iSplit.
       - iDestruct 1 as (st Eqvs) "F".
         iIntros "!>". iSplitR ""; iExists st; [by iFrame "F"|done].
@@ -218,7 +218,7 @@ Section rwlock_functions.
                 rwlock_noCAS _ β _ _ _ _ (Z_of_rwlock_st st') #(Z_of_rwlock_st st' + 1)
                 t' () _ _ P Q Q1 Q2 R _ (⊤ ∖ ↑rwlockN)
                 with "[$LFT $Hβtok1 $R' Hβtok2 rTrue]");
-        [solve_ndisj|done..|by left|by right|by left|iSplitL ""|].
+        [solve_ndisj|done..|iSplitL ""|].
       { iIntros "!> !>" (?? v1 ?) "[F|[F|F]]".
         - iApply rwlock_interp_comparable. by iLeft.
         - iApply rwlock_interp_comparable. by iRight.
@@ -359,7 +359,7 @@ Section rwlock_functions.
               (rwlock_interp γs β tyO tyS) rwlock_noCAS _ β qβ _ _ _
               0 #(-1) tP () _ _ True%I Q Q1 Q2 (λ _ _ _, True)%I _ (⊤ ∖ ↑rwlockN)
               with "[$LFT $Hβtok $R rTrue]");
-      [solve_ndisj|done..|by left|by right|by left|iSplitL ""|].
+      [solve_ndisj|done..|iSplitL ""|].
     { iIntros "!> !>" (?? v1 ?) "[F|[F|F]]".
         - iApply rwlock_interp_comparable. by iLeft.
         - iApply rwlock_interp_comparable. by iRight.

@@ -82,7 +82,7 @@ Section rwlockreadguard_functions.
     wp_bind (!ʳˡˣ#lx')%E.
     iApply (GPS_aSP_Read rwlockN _ _ _ β qβ
             (λ _ _ v, ∃ st, ⌜v = #(Z_of_rwlock_st st)⌝)%I with "[$LFT $Hβ $R']");
-      [solve_ndisj|done..|by left| |].
+      [solve_ndisj|done..| |].
     { iIntros "!>" (t' [] v [_ Ext']) "!>". iSplit; last iSplit.
       - iDestruct 1 as (st Eqvs) "F".
         iIntros "!>". iSplitR ""; iExists st; [by iFrame "F"|done].
@@ -104,7 +104,7 @@ Section rwlockreadguard_functions.
               (rwlock_interp γs β tyO tyS) rwlock_noCAS _ β qβ q true _ _ _ _
               #(Z_of_rwlock_st st2 - 1) tR () _ _ P Q Q1 Q2 R _ ∅ with
               "[$LFT $Hβ $R H◯ Hν]");
-      [solve_ndisj|done|done|done|set_solver|by left|by left|by right|..].
+      [solve_ndisj|done|done|done|set_solver|..].
     { iDestruct "R'" as "[R' AT]". iSplitL""; first by iFrame "AT". iSplitL"".
       { iIntros "!> !>" (????). by iApply rwlock_interp_comparable. }
       { simpl. iSplitR "H◯ Hν"; last by iFrame "∗".

@@ -51,7 +51,7 @@ Qed.
 
 Lemma GPS_aSP_Read IP IPC l κ q R (o: memOrder) t s v γ tid E
   (DISJ: histN ## N) (SUB1: ↑lftN ⊆ E) (SUB2: ↑histN ⊆ E) (SUB3: ↑N ⊆ E)
-  (RLX: o = Relaxed ∨ o = AcqRel) :
+  (RLX: TCOr (TCEq o Relaxed) (TCEq o AcqRel)) :
   {{{ ⎡ lft_ctx ⎤ ∗ (q).[κ] ∗ GPS_aSP_Reader IP IPC l κ t s v γ
       ∗ (▷ ∀ t' s' v', ⌜s ⊑ s' ∧ t ⊑ t'⌝ -∗
            <obj> ((IP false l γ t' s' v' ={E ∖ ↑N}=∗
@@ -68,7 +68,7 @@ Proof.
   iIntros (Φ) "(#LFT & Htok & #[Hlc Hshr] & VS) Post".
   iMod (at_bor_acc with "LFT Hshr Htok") as (Vb) "[Hproto Hclose]"; [done..|].
   iApply (GPS_SWRaw_Read IP l IPC R o t s v γ tid Vb
-          with "[$Hlc $Hproto $VS]"); [solve_ndisj|done|..].
+          with "[$Hlc $Hproto $VS]"); [solve_ndisj|..].
   iNext. iIntros (t' s' v') "(Ext & Hlc' & Hproto & R)".
   iMod ("Hclose" with "Hproto") as "Htok".
   iApply ("Post" $! t' s' v' with "[$Ext $Hlc' $Hshr $Htok $R]").
@@ -76,7 +76,7 @@ Qed.
 
 Lemma GPS_aSP_SWWrite IP IPC l κ q R o t s s' v v' γ tid E
   (DISJ: histN ## N) (SUB1: ↑lftN ⊆ E) (SUB2: ↑histN ⊆ E) (SUB3: ↑N ⊆ E)
-  (RLX: o = Relaxed ∨ o = AcqRel) (Exts: s ⊑ s') :
+  (RLX: TCOr (TCEq o Relaxed) (TCEq o AcqRel)) (Exts: s ⊑ s') :
   let WVS: vProp :=
   (∀ t', ⌜(t < t')%positive⌝ ={E ∖ ↑N}=∗ IP true l γ t' s' v')%I in
   {{{ ⎡ lft_ctx ⎤ ∗ (q).[κ] ∗ GPS_aSP_Writer IP IPC l κ t s v γ
@@ -89,7 +89,7 @@ Proof.
   iIntros (VS Φ) "(#LFT & Htok & [W #Hshr] & VS) Post".
   iMod (at_bor_acc with "LFT Hshr Htok") as (Vb) "[Hproto Hclose]"; [done..|].
   iApply (GPS_SWRaw_SWWrite IP l IPC R o t s s' v v' γ tid Vb
-          with "[$W $Hproto $VS]"); [done|solve_ndisj|done|..].
+          with "[$W $Hproto $VS]"); [done|solve_ndisj|..].
   iNext. iIntros (t') "(Ext & W & Hproto & R)".
   iMod ("Hclose" with "Hproto") as "Htok".
   iApply ("Post" $! t' with "[$Ext $W $Hshr $Htok $R]").
@@ -120,8 +120,8 @@ Qed.
 Lemma GPS_aSP_SharedWriter_CAS_int_weak
   IP IPC l κ q orf or ow (vr: Z) (vw: val) t s v γ P Q Q1 Q2 R E E' tid
   (DISJ: histN ## N) (SUB1: ↑lftN ⊆ E) (SUB2: ↑histN ⊆ E) (SUB3: ↑N ⊆ E)
-  (SUBE: E' ⊆ E ∖ ↑N) (RLXF: orf = Relaxed ∨ orf = AcqRel)
-  (RLXR: or = Relaxed ∨ or = AcqRel) (RLXW: ow = Relaxed ∨ ow = AcqRel) :
+  (SUBE: E' ⊆ E ∖ ↑N) (RLXF: TCOr (TCEq orf Relaxed) (TCEq orf AcqRel))
+  (RLXR: TCOr (TCEq or Relaxed) (TCEq or AcqRel)) (RLXW: TCOr (TCEq ow Relaxed) (TCEq ow AcqRel)) :
   let VSC : vProp :=
     (<obj> ∀ t' s' v', ⌜s ⊑ s' ∧ t ⊑ t'⌝ -∗
             (IP true l γ t' s' v' ∨ IP false l γ t' s' v' ∨ IPC l γ t' s' v') -∗
@@ -160,7 +160,7 @@ Proof.
   iMod (at_bor_acc with "LFT Hshr Htok") as (Vb) "[Hproto Hclose]"; [done..|].
   iApply (GPS_SWRaw_SharedWriter_CAS_int_weak IP l IPC orf or ow vr vw t s v γ
             P Q Q1 Q2 R tid Vb with "[$Hlc $Hproto $VSC $VS $P]");
-    [done|solve_ndisj|done|done|done|..].
+    [done|solve_ndisj|..].
   iIntros "!>" (b t' s' v') "(Hproto & Ext & CASE)".
   iMod ("Hclose" with "Hproto") as "Htok".
   iApply ("Post" $! b t' s' v' with "[-$Htok $Ext]").
@@ -171,8 +171,8 @@ Lemma GPS_aSP_SharedWriter_CAS_int_strong
   IP IPC l κ q qs (dropR: bool) orf or ow (vr: Z) (vw: val) t s v γ
   P Q Q1 Q2 R E E' tid
   (DISJ: histN ## N) (SUB1: ↑lftN ⊆ E) (SUB2: ↑histN ⊆ E) (SUB3: ↑N ⊆ E)
-  (SUBE: E' ⊆ E ∖ ↑N) (RLXF: orf = Relaxed ∨ orf = AcqRel)
-  (RLXR: or = Relaxed ∨ or = AcqRel) (RLXW: ow = Relaxed ∨ ow = AcqRel) :
+  (SUBE: E' ⊆ E ∖ ↑N) (RLXF: TCOr (TCEq orf Relaxed) (TCEq orf AcqRel))
+  (RLXR: TCOr (TCEq or Relaxed) (TCEq or AcqRel)) (RLXW: TCOr (TCEq ow Relaxed) (TCEq ow AcqRel)) :
   let VSC : vProp :=
     (<obj> ∀ t' s' v', ⌜s ⊑ s' ∧ t ⊑ t'⌝ -∗
             (IP true l γ t' s' v' ∨ IP false l γ t' s' v') -∗
@@ -209,7 +209,7 @@ Proof.
   iMod (at_bor_acc with "LFT Hshr Htok") as (Vb) "[Hproto Hclose]"; [done..|].
   iApply (GPS_SWRaw_SharedWriter_CAS_int_strong IP l IPC dropR orf or ow vr vw
             t s v qs γ P Q Q1 Q2 R tid Vb with "[$Hlc $Hproto $VS $VSC $P]");
-    [done|solve_ndisj|done|done|done|..].
+    [done|solve_ndisj|..].
   iIntros "!>" (b t' s' v') "(Hproto & Ext & CASE)".
   iMod ("Hclose" with "Hproto") as "Htok".
   iApply ("Post" $! b t' s' v' with "[-$Htok $Ext]").
@@ -277,7 +277,7 @@ Qed.
 
 Lemma GPS_aPP_Read IP l κ q R (o: memOrder) t s v γ tid E
   (DISJ: histN ## N) (SUB1: ↑lftN ⊆ E) (SUB2: ↑histN ⊆ E) (SUB3: ↑N ⊆ E)
-  (RLX: o = Relaxed ∨ o = AcqRel) :
+  (RLX: TCOr (TCEq o Relaxed) (TCEq o AcqRel)) :
   {{{ ⎡ lft_ctx ⎤ ∗ (q).[κ] ∗ GPS_aPP IP l κ t s v γ
       ∗ (▷ ∀ t' s' v', ⌜s ⊑ s' ∧ t ⊑ t'⌝ -∗
              <obj> ((IP false l γ t' s' v' ={E ∖ ↑N}=∗
@@ -291,7 +291,7 @@ Proof.
   iIntros (Φ) "(#LFT & Htok & #[Hlc Hshr] & VS) Post".
   iMod (at_bor_acc with "LFT Hshr Htok") as (Vb) "[Hproto Hclose1]"; [done..|].
   iApply (GPS_PPRaw_Read IP l R o t s v γ tid Vb
-          with "[$Hlc $Hproto $VS]"); [solve_ndisj|done|..].
+          with "[$Hlc $Hproto $VS]"); [solve_ndisj|..].
   iNext. iIntros (t' s' v') "(Ext & Hlc' & Hproto & R)".
   iMod ("Hclose1" with "Hproto") as "Htok".
   iApply ("Post" $! t' s' v' with "[$Ext $Hlc' $Hshr $Htok $R]").
@@ -300,7 +300,7 @@ Qed.
 Lemma GPS_aPP_Write IP l κ q (o: memOrder) t v v' s s' γ tid E
   (FIN: final_st s') (DISJ: histN ## N)
   (SUB1: ↑lftN ⊆ E) (SUB2: ↑histN ⊆ E) (SUB3: ↑N ⊆ E)
-  (RLX: o = Relaxed ∨ o = AcqRel) :
+  (RLX: TCOr (TCEq o Relaxed) (TCEq o AcqRel)) :
   let VS : vProp :=
     (∀ t' : time, ⌜(t < t')%positive⌝ -∗
           GPS_Reader l t' s' v' γ ={E ∖ ↑N}=∗ IP true l γ t' s' v')%I in
@@ -312,7 +312,7 @@ Proof.
   iIntros (VS Φ) "(#LFT & Htok & #[Hlc Hshr] & VS) Post".
   iMod (at_bor_acc with "LFT Hshr Htok") as (Vb) "[Hproto Hclose1]"; [done..|].
   iApply (GPS_PPRaw_Write IP l o t v v' s s' γ Vb tid _ FIN
-          with "[$Hlc $Hproto $VS]"); [solve_ndisj|done|..].
+          with "[$Hlc $Hproto $VS]"); [solve_ndisj|..].
   iNext. iIntros (t') "[Hlc' Hproto]".
   iMod ("Hclose1" with "Hproto") as "Htok".
   iApply ("Post" $! t' with "[$Hlc' $Hshr $Htok]").
@@ -321,8 +321,8 @@ Qed.
 Lemma GPS_aPP_CAS_int_simple IP l κ q t s v (vr: Z) (vw: val) orf or ow γ
   P Q Q1 Q2 R tid E
   (DISJ: histN ## N) (SUB1: ↑lftN ⊆ E) (SUB2: ↑histN ⊆ E ∖ ↑N) (SUB3: ↑N ⊆ E)
-  (ORF: orf = Relaxed ∨ orf = AcqRel)
-  (OR: or = Relaxed ∨ or = AcqRel) (OW: ow = Relaxed ∨ ow = AcqRel):
+  (ORF: TCOr (TCEq orf Relaxed) (TCEq orf AcqRel))
+  (OR: TCOr (TCEq or Relaxed) (TCEq or AcqRel)) (OW: TCOr (TCEq ow Relaxed) (TCEq ow AcqRel)):
   let VSC : vProp :=
     (<obj> ∀ t' s' v', ⌜s ⊑ s' ∧ t ⊑ t'⌝ -∗
                   (IP true l γ t' s' v' ∨ IP false l γ t' s' v') -∗

@@ -725,7 +725,7 @@ Section arc.
       (λ t' _ v', (∃ z : Z, ⌜v' = #z ∧ 0 < z⌝) ∗
             StrongTok γsw q ∗ StrongMoveAuth γsw Mt )%I.
     iApply (GPS_SWRaw_SharedReader_Read (strong_interp P1 (l >> 1) γi γw γsw) _
-              strong_noCAS R with "[$SR1 $IS St SMA]"); [done|by right|..].
+              strong_noCAS R with "[$SR1 $IS St SMA]"); [done|..].
     { iIntros "!>" (t' [] v' [_ Ext']). rewrite /StrongTok. iIntros "!>". iSplit.
       - iIntros "#SI !>". iFrame "SI SMA". rewrite /StrongTok. iFrame "St".
         iDestruct "SI" as (st) "[% Eq]". subst v'. iExists (Z_of_arcstrong_st st).
@@ -771,7 +771,7 @@ Section arc.
     set R : time → unitProtocol → val → vProp :=
       (λ _ _ v', ∃ z : Z, ⌜v' = #z ∧ -1 ≤ z⌝)%I.
     iApply (GPS_SWRaw_Read (weak_interp P2 l γi γs γsw) _
-              (weak_noCAS γsw) R with "[$RR $IW]"); [done|by right|..].
+              (weak_noCAS γsw) R with "[$RR $IW]"); [done|..].
     { iIntros "!>" (t' [] v' [_ Ext']) "!>". iSplit; last iSplit.
       - iIntros "#WI !>". iFrame "WI". iDestruct "WI" as (st) "[Eq1 Eq2]".
         iDestruct "Eq1" as %?. subst v'. iExists (Z_of_arcweak_st st).
@@ -839,7 +839,7 @@ Section arc.
     set R : time → unitProtocol → val → vProp := (λ t' _ v', ∃ z : Z, ⌜v' = #z⌝)%I.
     (* actual read *)
     iApply (GPS_SWRaw_SharedReader_Read (strong_interp P1 (l >> 1) γi γw γsw) _
-              strong_noCAS R with "[$SR1 $IS]"); [done|by left|..].
+              strong_noCAS R with "[$SR1 $IS]"); [done|..].
     { iIntros "!>" (t' [] v' [_ Ext']) "!>". iSplit.
       - iIntros "#SI !>". iFrame "SI". iDestruct "SI" as (st) "[Eq1 _]".
         iDestruct "Eq1" as %?. subst v'. by iExists _.
@@ -896,7 +896,7 @@ Section arc.
     iApply (GPS_SWRaw_SharedWriter_CAS_int_strong (strong_interp P1 (l >> 1) γi γw γsw)
             _ strong_noCAS false Relaxed Relaxed Relaxed z #(z+1) _ _ _ (q/2) _
             True%I Q Q1 Q2 R _ Vb _ (↑histN) with "[$SR1 $IS St SMA SM $rTrue]");
-      [done|done|by left|by left|by left|..].
+      [done|done|..].
     { iSplitL "". { iIntros "!>!>" (??? _). by iApply arc_strong_interp_comparable. }
       rewrite /= -(bi.True_sep' (∀ _ (_ : unitProtocol), _)%I).
       iApply (rel_sep_objectively with "[$rTrue St SMA SM]").
@@ -1053,7 +1053,7 @@ Section arc.
     set R : time → unitProtocol → val → vProp :=
       (λ t' _ v', ∃ z : Z, ⌜v' = #z ∧ -1 ≤ z⌝)%I.
     iApply (GPS_SWRaw_Read (weak_interp P2 l γi γs γsw) _
-              (weak_noCAS γsw) R with "[$WR $IW]"); [done|by left|..].
+              (weak_noCAS γsw) R with "[$WR $IW]"); [done|..].
     { iIntros "!>" (t' [] v' [_ Ext']) "!>". iSplit; last iSplit.
       - iIntros "#WI !>". iFrame "WI". iDestruct "WI" as (st) "[Eq1 _]".
         iDestruct "Eq1" as %?. subst v'.
@@ -1108,7 +1108,7 @@ Section arc.
     iApply (GPS_SWRaw_SharedWriter_CAS_int_weak (weak_interp P2 l γi γs γsw) _
             (weak_noCAS γsw) _ _ _ z #(z+1) _ _ _ _ True%I Q Q1 Q2 R _ Vb
             _ (↑histN) with "[$WR $IW SDA SD oW rTrue]");
-      [done|done|by left|by right|by left|..].
+      [done|done|..].
     { simpl. iFrame "rTrue". iSplitL "".
       { iIntros "!>!>" (??? _). by iApply arc_weak_interp_comparable_2. }
       rewrite /= -(bi.True_sep' (∀ _ (_ : unitProtocol), _)%I).
@@ -1220,7 +1220,7 @@ Section arc.
 
     set R : time → unitProtocol → val → vProp := (λ t' _ v', ∃ z : Z, ⌜v' = #z⌝)%I.
     iApply (GPS_SWRaw_Read (weak_interp P2 l γi γs γsw) _
-              (weak_noCAS γsw) R with "[$WR $IW]"); [done|by left|..].
+              (weak_noCAS γsw) R with "[$WR $IW]"); [done|..].
     { iIntros "!>" (t' [] v' [_ Ext']) "!>". iSplit; last iSplit.
       - iIntros "#WI !>". iFrame "WI". iDestruct "WI" as (st) "[Eq1 _]".
         iDestruct "Eq1" as %?. subst v'. by iExists _.
@@ -1274,7 +1274,7 @@ Section arc.
     iApply (GPS_SWRaw_SharedWriter_CAS_int_strong (weak_interp P2 l γi γs γsw) _
             (weak_noCAS γsw) false Relaxed Relaxed Relaxed z #(z+1) _ _ _ _ _
             True%I Q Q1 Q2 R _ Vb _ (↑histN) with "[$WR1 $IW Wt SDA $rTrue]");
-      [done|done|by left|by left|by left|..].
+      [done|done|..].
     { iSplitL "". { iIntros "!>!>" (??? _). by iApply arc_weak_interp_comparable. }
       rewrite /= -(bi.True_sep' (∀ _ (_ : unitProtocol), _)%I).
       iApply (rel_sep_objectively with "[$rTrue Wt SDA]").
@@ -1406,7 +1406,7 @@ Section arc.
 
     set R : time → unitProtocol → val → vProp := (λ t' _ v', ∃ z : Z, ⌜v' = #z⌝)%I.
     iApply (GPS_SWRaw_Read (strong_interp P1 (l >> 1) γi γw γsw) _
-              strong_noCAS R with "[$RR $IS]"); [done|by left|..].
+              strong_noCAS R with "[$RR $IS]"); [done|..].
     { iIntros "!>" (t' [] v' [_ Ext']) "!>". iSplit; last iSplit.
       - iIntros "#SI !>". iFrame "SI". iDestruct "SI" as (st) "[Eq1 _]".
         iDestruct "Eq1" as %?. subst v'. by iExists _.
@@ -1458,7 +1458,7 @@ Section arc.
     iApply (GPS_SWRaw_SharedWriter_CAS_int_weak (strong_interp P1 (l >> 1) γi γw γsw) _
             strong_noCAS Relaxed Relaxed Relaxed z #(z+1) _ _ _ _
             True%I Q Q1 Q2 R _ Vb _ (↑histN) with "[$RR $IS WUA WU $rTrue]");
-      [done|done|by left|by left|by left|..].
+      [done|done|..].
     { iSplitL "". { iIntros "!>!>" (??? _). by iApply arc_strong_interp_comparable_2. }
       rewrite /= -(bi.True_sep' (∀ _ (_ : unitProtocol), _)%I).
       iApply (rel_sep_objectively with "[$rTrue WUA WU]"). rewrite /WkUps.
@@ -1562,7 +1562,7 @@ Section arc.
 
     set R : time → unitProtocol → val → vProp := (λ t' _ v', ∃ z : Z, ⌜v' = #z⌝)%I.
     iApply (GPS_SWRaw_SharedReader_Read (weak_interp P2 l γi γs γsw) _
-              (weak_noCAS γsw) R with "[$WR $IW]"); [solve_ndisj|by left|..].
+              (weak_noCAS γsw) R with "[$WR $IW]"); [solve_ndisj|..].
     { iIntros "!>" (t' [] v' [_ Ext']) "!>". iSplit.
       - iIntros "#WI !>". iFrame "WI". iDestruct "WI" as (st) "[% _]".
         subst v'. by iExists _.
@@ -1610,7 +1610,7 @@ Section arc.
     iApply (GPS_SWRaw_SharedWriter_CAS_int_view_strong (weak_interp P2 l γi γs γsw)
               _ (weak_noCAS γsw) true _ _ z #(z-1) _ _ _ _ _ P P' Q
               (λ _ _ _, True)%I _ Vb with "[$WR $IW $IS Wt WU SDA tok]");
-      [solve_ndisj|by left|by left|..].
+      [solve_ndisj|..].
     { iSplitL "".  { iIntros "!>!>" (??? _). by iApply arc_weak_interp_comparable. }
       iSplitR "Wt WU SDA tok"; [|iSplitL""]; [..|by iFrame]; last first.
       { iIntros (????) "!> !>". by iSplit; iIntros "$". }
@@ -1816,7 +1816,7 @@ Section arc.
     set R : time → unitProtocol → val → vProp :=
       (λ t' _ v', ∃ z : Z, ⌜v' = #z ∧ -1 ≤ z⌝)%I.
     iApply (GPS_SWRaw_Read (weak_interp P2 l γi γs γsw) _
-              (weak_noCAS γsw) R with "[$WR $IW]"); [solve_ndisj|by left|..].
+              (weak_noCAS γsw) R with "[$WR $IW]"); [solve_ndisj|..].
     { iIntros "!>" (t' [] v' [_ Ext']) "!>". iSplit; last iSplit.
       - iIntros "#WI !>". iFrame "WI". iDestruct "WI" as (st) "[Eq1 _]".
         iDestruct "Eq1" as %?. subst v'.
@@ -1875,7 +1875,7 @@ Section arc.
     iApply (GPS_SWRaw_SharedWriter_CAS_int_view_weak (weak_interp P2 l γi γs γsw) _
             (weak_noCAS γsw) _ _ z #(z-1) _ _ _ _ P P' Q (λ _ _ _, True)%I _ Vb
             with "[$WR $IW $IS SDA HP2 SW SM SD oW tok]");
-      [solve_ndisj|by left|by left|..].
+      [solve_ndisj|..].
     { iSplitL "".  { iIntros "!>!>" (??? _). by iApply arc_weak_interp_comparable_2. }
       iSplitR "HP2 SW SM SD oW SDA tok"; [|iSplitL""]; [..|by iFrame]; last first.
       { iIntros (t2 [] [_ Ext2]). iSplit.
@@ -2028,7 +2028,7 @@ Section arc.
 
     set R : time → unitProtocol → val → vProp := (λ t' _ v', ∃ z : Z, ⌜v' = #z⌝)%I.
     iApply (GPS_SWRaw_SharedReader_Read (strong_interp P1 (l >> 1) γi γw γsw) _
-              strong_noCAS R with "[$SR $IS]"); [solve_ndisj|by left|..].
+              strong_noCAS R with "[$SR $IS]"); [solve_ndisj|..].
     { iIntros "!>" (t' [] v' [_ Ext']) "!>". iSplit.
       - iIntros "#SI !>". iFrame "SI". iDestruct "SI" as (st) "[% _]".
         subst v'. by iExists _.
@@ -2077,7 +2077,7 @@ Section arc.
             (strong_interp P1 (l >> 1) γi γw γsw) _
             strong_noCAS true _ _ z #(z-1) _ _ _ _ _ P P' Q (λ _ _ _, True)%I _ Vb
             with "[$SR $IS $IW St SM SD SMA HP1 oW tok]");
-      [solve_ndisj|by left|by left|..].
+      [solve_ndisj|..].
     { iSplitL "". { iIntros "!>!>" (??? _). by iApply arc_strong_interp_comparable. }
       iSplitR "HP1 St SM SD oW SMA tok"; [|iSplitL""]; [..|by iFrame]; last first.
       { iIntros (????) "!> !>". by iSplit; iIntros "$". }
@@ -2261,7 +2261,7 @@ Section arc.
     iApply (GPS_SWRaw_SharedWriter_CAS_int_strong (strong_interp P1 (l >> 1) γi γw γsw)
             _ strong_noCAS true _ _ _ 1 #0 _ _ _ _ _ P Q Q1 Q2 R _ Vb
             _ (↑histN) with "[$SR $IS St SM SD SMA HP1 oW]");
-      [solve_ndisj|solve_ndisj|by left|by left|by right|..].
+      [solve_ndisj|solve_ndisj|..].
     { iSplitL "". { iIntros "!>!>" (??? _). by iApply arc_strong_interp_comparable. }
       iSplitR "HP1 St SM SD oW"; [|by iFrame]. simpl.
       iIntros (t1 [] [_ Ext1]). iSplit; last first.
@@ -2387,7 +2387,7 @@ Section arc.
     iApply (GPS_SWRaw_SharedWriter_CAS_int_weak (weak_interp P2 l γi γs γsw) _
             (weak_noCAS γsw) _ _ _ 1 #(-1) _ _ _ _ True%I Q Q1 Q2 R _ Vb
             _ (↑histN) with "[$WR $IW SDA SD oW rTrue]");
-      [solve_ndisj|solve_ndisj|by left|by right|by left|..].
+      [solve_ndisj|solve_ndisj|..].
     { simpl. iFrame "rTrue".
       iSplitL "". { iIntros "!>!>" (??? _). by iApply arc_weak_interp_comparable_2. }
       rewrite /= -(bi.True_sep' (∀ _ (_ : unitProtocol), _)%I).
@@ -2622,7 +2622,7 @@ Section arc.
     iApply (GPS_SWRaw_SharedWriter_CAS_int_strong (strong_interp P1 (l >> 1) γi γw γsw) _
             strong_noCAS false _ _ _ 1 #0 _ _ _ q _
             True%I Q Q1 Q2 R _ Vb _ (↑histN) with "[$SR $IS St SMA SM rTrue]");
-      [solve_ndisj|solve_ndisj|by left|by right|by left|..].
+      [solve_ndisj|solve_ndisj|..].
     { iSplitL "". { iIntros "!>!>" (??? _). by iApply arc_strong_interp_comparable. }
       iFrame "rTrue". rewrite /= -(bi.True_sep' (∀ _ (_ : unitProtocol), _)%I).
       iApply (rel_sep_objectively with "[$rTrue St SMA SM]").
