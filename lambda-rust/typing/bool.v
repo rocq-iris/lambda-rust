@@ -18,7 +18,7 @@ Section bool.
   Global Instance bool_wf : TyWf bool := { ty_lfts := []; ty_wf_E := [] }.
 
   Global Instance bool_send : Send bool.
-  Proof. done. Qed.
+  Proof. rewrite /Send /=. auto. Qed.
 End bool.
 
 Section typing.

@@ -18,7 +18,7 @@ Section int.
   Global Instance int_wf : TyWf int := { ty_lfts := []; ty_wf_E := [] }.
 
   Global Instance int_send : Send int.
-  Proof. done. Qed.
+  Proof. rewrite /Send. auto. Qed.
 End int.
 
 Section typing.

@@ -333,7 +333,7 @@ Proof.
 Qed.
 
 Lemma lft_tok_static q : ⊢ q.[static].
-Proof. by rewrite /lft_tok big_sepMS_empty. Qed.
+Proof. rewrite /lft_tok big_sepMS_empty. auto. Qed.
 
 Lemma lft_dead_static : [† static] -∗ False.
 Proof. rewrite /lft_dead. iDestruct 1 as (Λ) "[% H']". set_solver. Qed.

@@ -153,7 +153,7 @@ Section type_context.
     sendc_change_tid tid1 tid2 : tctx_interp tid1 T ⊢ tctx_interp tid2 T.
 
   Global Instance tctx_nil_send : SendC [].
-  Proof. done. Qed.
+  Proof. rewrite /SendC /=. auto. Qed.
 
   Global Instance tctx_ty_send T p ty :
     SendC T → Send ty → SendC ((p ◁ ty) :: T).

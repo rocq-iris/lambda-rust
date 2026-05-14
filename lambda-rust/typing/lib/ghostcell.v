@@ -154,11 +154,11 @@ Section ghostcell.
 
   Global Instance ghosttoken_send α :
     Send (ghosttoken α).
-  Proof. done. Qed.
+  Proof. rewrite /Send. auto. Qed.
 
   Global Instance ghosttoken_sync α :
     Sync (ghosttoken α).
-  Proof. done. Qed.
+  Proof. rewrite /Sync. auto. Qed.
 
   Global Instance ghosttoken_mono E L :
     Proper (lctx_lft_eq E L ==> subtype E L) ghosttoken.
