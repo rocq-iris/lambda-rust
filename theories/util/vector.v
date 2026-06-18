@@ -125,10 +125,10 @@ Lemma vec_to_list_init {A n} (xl: vec A (S n)) :
   vec_to_list (vinit xl) = removelast xl.
 Proof. inv_vec xl=>/= + xl. by elim xl; [done|]=>/= ???->. Qed.
 
-(** [vinsert] *)
+(** [insert] *)
 
 Lemma vapply_insert {A B n} (fl: vec (B → A) n) i g :
-  vapply (vinsert i g fl) = λ x, vinsert i (g x) (vapply fl x).
+  vapply (<[i:=g]> fl) = λ x, <[i:=g x]> (vapply fl x).
 Proof.
   fun_ext=> ?. move: fl. elim i; [move=> ? fl; by inv_vec fl|]=> ?? IH fl.
   inv_vec fl=>/= ??. by rewrite IH.
@@ -154,19 +154,19 @@ Proof.
     by inv_vec xl'=>/= ?? /vcons_inj[->/IH[->?]].
 Qed.
 
-Lemma vinsert_backmid {A n} (xl: vec A n) i y :
-  vinsert i y xl = vbackmid (vtake i xl) y (vdrop' i xl).
+Lemma insert_backmid {A n} (xl: vec A n) i y :
+  <[i:=y]> xl = vbackmid (vtake i xl) y (vdrop' i xl).
 Proof.
   move: xl. elim i; [move=> ? xl; by inv_vec xl|]=> ?? IH xl.
   inv_vec xl=>/= ??. f_equiv. apply IH.
 Qed.
 
-Lemma vinsert_backmid_funext {A B n} (xl: vec A n) i (f: B → A) :
-  (λ π, vinsert i (f π) xl) = (λ π, vbackmid (vtake i xl) (f π) (vdrop' i xl)).
-Proof. fun_ext => ?. apply vinsert_backmid. Qed.
+Lemma insert_backmid_funext {A B n} (xl: vec A n) i (f: B → A) :
+  (λ π,  <[i:=f π]> xl) = (λ π, vbackmid (vtake i xl) (f π) (vdrop' i xl)).
+Proof. fun_ext => ?. apply insert_backmid. Qed.
 
 Lemma vapply_insert_backmid {A B n} (fl: vec (B → A) n) i g :
-  vapply (vinsert i g fl) =
+  vapply (<[i:=g]> fl) =
     vbackmid ∘ vapply (vtake i fl) ⊛ g ⊛ vapply (vdrop' i fl).
 Proof.
   fun_ext. move: fl. elim i; [move=> ? fl; by inv_vec fl|]=> ?? IH fl.

@@ -611,7 +611,7 @@ Proof.
   - rewrite /equiv /hlist_equiv HForallTwo_forall.
     split=> H; induction H; constructor=>//; by apply equiv_dist.
   - apply _.
-  - rewrite /dist /hlist_dist=>??. eapply HForallTwo_impl; [|done]=>/= ????. by eapply dist_lt.
+  - rewrite /dist /hlist_dist=>??. eapply HForallTwo_impl; [|done]=>/= ????. by eapply dist_le.
 Qed.
 
 Canonical Structure hlistO := Ofe (hlist F Xl) hlist_ofe_mixin.

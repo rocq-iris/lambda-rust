@@ -253,7 +253,7 @@ Section ofe.
     apply (iso_ofe_mixin type_unpack);
     (rewrite /type_unpack; split; [by move=> [->->->??]|]);
     move=> [[[[??]?]?]?]; simpl in *; constructor; try apply leibniz_equiv;
-    try done; by eapply (discrete_iff _ _).
+    try done; by eapply (discrete_iff _ _ _).
   Qed.
   Canonical Structure typeO 𝔄 : ofe := Ofe (type 𝔄) type_ofe_mixin.
   End type_ofe.
@@ -556,7 +556,7 @@ Section type_contractive.
     move=> HT. split; [by apply HT|move=> *; by apply HT| |].
     - move=> *. apply HT=>// *; by [apply dist_dist_later|apply dist_S].
     - move=> n ????? DIST *. apply HT=>// *; [|by apply dist_dist_later].
-      case n as [|[|]]=>//. apply DIST. lia.
+      case n as [|[|]]=>//. apply DIST. simpl. lia.
   Qed.
 
   Global Instance type_ne_ne_compose {𝔄 𝔅 ℭ} (T: type 𝔅 → type ℭ) (T': type 𝔄 → type 𝔅) :
@@ -571,7 +571,7 @@ Section type_contractive.
       + by iApply type_lft_morphism_lft_equiv_proper.
       + apply type_lft_morphism_elctx_interp_proper=>//; apply _.
       + intros. destruct n; [apply dist_later_0|]. apply dist_later_S, HT'=>// *.
-        eapply dist_later_dist_lt; [|done]. lia.
+        eapply dist_later_dist_lt; [|done]. simpl. lia.
   Qed.
 
   Global Instance type_contractive_compose_right {𝔄 𝔅 ℭ} (T: type 𝔅 → type ℭ) (T': type 𝔄 → type 𝔅) :
@@ -582,15 +582,15 @@ Section type_contractive.
       + by iApply type_lft_morphism_lft_equiv_proper.
       + apply type_lft_morphism_elctx_interp_proper=>//; apply _.
       + intros. destruct n; [apply dist_later_0|]. apply dist_later_S, HT'=>// *.
-        eapply dist_later_dist_lt; [|done]. lia.
+        eapply dist_later_dist_lt; [|done]. simpl. lia.
     - move=> n ????? DIST1 DIST2; apply HT; try (by apply HT').
       + by iApply type_lft_morphism_lft_equiv_proper.
       + apply type_lft_morphism_elctx_interp_proper=>//; apply _.
       + intros. destruct n as [|[]]=>//. apply HT'=>// *.
-        eapply dist_later_dist_lt; [|done]. lia.
+        eapply dist_later_dist_lt; [|done]. simpl. lia.
       + intros. destruct n as [| n ]; [apply dist_later_0|]; apply dist_later_S, HT'=>// *.
         * destruct n; [apply dist_later_0|]; apply dist_later_S=>//.
-        * eapply dist_later_dist_lt; [|done]. lia.
+        * eapply dist_later_dist_lt; [|done]. simpl. lia.
   Qed.
 
   Global Instance type_contractive_compose_left {𝔄 𝔅 ℭ}
@@ -602,14 +602,14 @@ Section type_contractive.
       + by iApply type_lft_morphism_lft_equiv_proper.
       + apply type_lft_morphism_elctx_interp_proper=>//; apply _.
       + intros. apply HT'=>// *.
-        * destruct n=>//. eapply dist_later_dist_lt; [|done]. lia.
+        * destruct n=>//. eapply dist_later_dist_lt; [|done]. simpl. lia.
         * by apply dist_later_S.
     - move=> n ????? DIST1 DIST2; apply HT; try (by apply HT').
       + by iApply type_lft_morphism_lft_equiv_proper.
       + apply type_lft_morphism_elctx_interp_proper=>//; apply _.
       + intros. destruct n as [| n ]; [apply dist_later_0|]. apply dist_later_S, HT'=>// *.
         * destruct n; [apply dist_later_0|]; apply dist_later_S=>//.
-        * eapply dist_later_dist_lt; [|done]. lia.
+        * eapply dist_later_dist_lt; [|done]. simpl. lia.
   Qed.
 
   Global Instance const_type_contractive {𝔄 𝔅} (ty: type 𝔄) :

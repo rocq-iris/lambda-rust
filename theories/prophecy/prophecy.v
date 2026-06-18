@@ -72,7 +72,7 @@ Local Definition upd_proj {𝔄} : ∀ n, proj_syn_type 𝔄 n → 𝔄 → 𝔄
   match 𝔄 return ∀ n, proj_syn_type 𝔄 n → 𝔄 → 𝔄 with
   | vecₛ 𝔄₀ n' => λ n,
       match decide (n < n') as d return (if d then 𝔄₀ else ()%ST) → vec 𝔄₀ n' → vec 𝔄₀ n' with
-      | left H => vinsert (Fin.of_nat_lt H)
+      | left H => insert (Fin.of_nat_lt H)
       | _ => λ _, id
       end
   | prodₛ 𝔄₀ 𝔄₁ => λ n,
@@ -92,7 +92,7 @@ Local Definition upd_proj {𝔄} : ∀ n, proj_syn_type 𝔄 n → 𝔄 → 𝔄
 Local Lemma get_upd_proj {𝔄} n x (y: 𝔄): get_proj n (upd_proj n x y) = x.
 Proof.
   destruct 𝔄; try by destruct x.
-  - revert x. simpl. destruct decide=>x; [|by destruct x]. apply vlookup_insert.
+  - revert x. simpl. destruct decide=>x; [|by destruct x]. apply vlookup_insert_eq.
   - destruct n as [|[|]]=>//. by destruct x.
   - revert x. simpl. destruct decide=>x; [|by destruct x]. rewrite pbyidx_plookup.
     by rewrite /= decide_True_pi.
@@ -304,9 +304,9 @@ Proof.
   move=> ??. rewrite (surjective_vcons_fun vπ). by apply proph_dep_constr2.
 Qed.
 
-Lemma proph_dep_vinsert {A n} (vπl: vec (proph A) n) i wπ ξ ζl ζl' :
+Lemma proph_dep_insert {A n} (vπl: vec (proph A) n) i wπ ξ ζl ζl' :
   vapply (vtake i vπl) ./ ζl → wπ ./ [ξ] → vapply (vdrop' i vπl) ./ ζl' →
-  vapply (vinsert i wπ vπl) ./ ζl ++ ξ :: ζl'.
+  vapply (<[i:=wπ]>vπl) ./ ζl ++ ξ :: ζl'.
 Proof.
   move=> ???. rewrite vapply_insert_backmid.
   have ->: ξ :: ζl' = [ξ] ++ ζl' by done. by apply proph_dep_constr3.
@@ -561,7 +561,7 @@ Local Lemma proph_tok_out S L ξ q :
 Proof.
   move=> Sim. iIntros "●S ξ".
   iDestruct (own_valid_2 with "●S ξ") as %ValBoth. iPureIntro.
-  move=> /(elem_of_list_fmap_2 pli_pv) [[ζ ?][? /Sim Eqv]]. simpl in *.
+  move=> /(list_elem_of_fmap_1 pli_pv) [[ζ ?][? /Sim Eqv]]. simpl in *.
   subst. move: ValBoth=> /auth_both_valid_discrete [Inc _].
   move/(discrete_fun_included_spec_1 _ _ ζ) in Inc.
   rewrite /line discrete_fun_lookup_singleton /= Eqv Some_csum_included in Inc. naive_solver.
@@ -602,7 +602,7 @@ Proof.
       destruct Inc as [[] Inc]; inversion Inc.
     - rewrite /L' /res /= elem_of_cons in In. destruct In as [->|In].
       + congruence.
-      + apply elem_of_list_fmap_2 in In.
+      + apply list_elem_of_fmap_1 in In.
         destruct In as ([] & -> & Eq%Sim). simpl. inversion Eq. congruence. }
   set S' := add_line ξ (aitem vπ) S.
   iAssert (⌜∀ ξ, S ξ ≠ None ↔ S' ξ ≠ None⌝)%I as "%HSNone".
@@ -625,12 +625,12 @@ Proof.
   - exists L'. split.
     { split; [|split; [|done]].
       - intros ζ Hζ. apply Hind; [ naive_solver | congruence |].
-        apply elem_of_list_fmap_2 in Hζ.
+        apply list_elem_of_fmap_1 in Hζ.
         destruct Hζ as ([] & -> & Eq%Sim). simpl. inversion Eq. congruence.
       - move => ?? Eqv. apply Dep => ? /Outζl HindL'. apply Eqv. simpl.
         intros ζ Hζ. by apply HindL' in Hζ. }
     have InLNe ζ wπ : .{ζ := wπ} ∈ L → ξ ≠ ζ.
-    { move=> /(elem_of_list_fmap_1 pli_pv) ??. by subst. }
+    { move=> /(list_elem_of_fmap_2 pli_pv) ??. by subst. }
     move=> ζ ?. rewrite elem_of_cons. case (decide (ξ = ζ))=> [Eq|Ne].
     { subst ζ. rewrite /S' /add_line discrete_fun_lookup_insert. split.
       - move=> /(inj aitem) ->. by left.

@@ -244,7 +244,7 @@ Section array_idx.
     typed_instr_ty E L +[p ◁ &uniq{κ} [ty;^ n]; q ◁ int]
       (p +ₗ q * #ty.(ty_size)) (&uniq{κ} ty)
       (λ π post '-[(al, ξ); z], ∃k: fin n, z = k ∧
-        (@read_proph ξ (vecₛ _ _) π = vinsert k (read_proph (Proj ξ k) π) al →
+        (@read_proph ξ (vecₛ _ _) π = <[k:=(read_proph (Proj ξ k) π)]>al →
         post (al !!! k, Proj ξ k))).
   Proof.
     iIntros (Alv ?? ([xl ξ] & ? &[])) "#LFT #TIME #PROPH E $ L (p & q &_) #Obs".
@@ -297,7 +297,7 @@ Section array_idx.
       rewrite (@decide_True_pi (i < n)%nat); [apply fin_to_nat_lt|]=>?.
       rewrite (@decide_True_pi (k < n)%nat); [apply fin_to_nat_lt|]=>?.
       rewrite !decide_True_pi /= !nat_to_fin_to_nat.
-      destruct (decide (i = k)) as [->|Hne]; [by rewrite vlookup_insert|].
+      destruct (decide (i = k)) as [->|Hne]; [by rewrite vlookup_insert_eq|].
       rewrite vlookup_insert_ne; [|done]. intros A. apply A.
       contradict Hne; by apply (inj fin_to_nat). }
     iDestruct (big_sepL_vtakemiddrop k with "↦tys") as "(↦tys & ↦ty & ↦tys')".
@@ -306,14 +306,14 @@ Section array_idx.
     - iMod ("ToL" with "κ") as "$". rewrite -Nat2Z.inj_mul tctx_hasty_val. iFrame "Bor ⧖ In Vo".
       iSplitR; [done|iPureIntro; symmetry; apply Htyξi].
     - by iFrame.
-    - iIntros "!> (%v' & %d'' & >⧖' & Pc & ↦ty)". iExists (vinsert _ _ _), (_ `max` _)%nat.
+    - iIntros "!> (%v' & %d'' & >⧖' & Pc & ↦ty)". iExists (<[_ := _]> _), (_ `max` _)%nat.
       iCombine "⧖ ⧖'" as "$". iDestruct ("ToξPc" with "[>Pc]") as "$"; last first.
-      + iIntros "!>!>". rewrite vinsert_backmid -big_sepL_vbackmid. iClear "#".
+      + iIntros "!>!>". rewrite insert_backmid -big_sepL_vbackmid. iClear "#".
         iSplitL "↦tys"; [|iSplitL "↦ty"]; iStopProof; repeat (apply ty_own_depth_mono || f_equiv || done || lia).
       + iMod (proph_ctrl_eqz with "PROPH Pc") as "Eqz"; [apply Htyξi|apply nclose_subseteq|].
         iCombine "Eqz Obs'" as "Eqz". iApply (proph_obs_impl with "Eqz"). intros π [<- Hπ].
         apply vec_eq=>i. specialize (Hπ i). destruct (decide (i = k)) as [->|Hne].
-        * by rewrite vlookup_insert read_proph_vlookup.
+        * by rewrite vlookup_insert_eq read_proph_vlookup.
         * rewrite vlookup_insert_ne // -Hπ ?read_proph_vlookup //.
           contradict Hne; by apply (inj fin_to_nat).
   Qed.
@@ -327,7 +327,7 @@ Section array_idx.
     (∀v: val, typed_body E L C (v ◁ &uniq{κ} ty +:: T') (subst' x v e) tr) -∗
     typed_body E L C T (let: x := p +ₗ q * #ty.(ty_size) in e) (λ π, (trx π) ∘
       (λ post '((al, ξ) -:: z -:: bl), ∃k: fin n, z = k ∧
-          (@read_proph ξ (vecₛ _ _) π = vinsert k (read_proph (Proj ξ k) π) al →
+          (@read_proph ξ (vecₛ _ _) π = <[k:=read_proph (Proj ξ k) π]>al →
           tr π post ((al !!! k, Proj ξ k) -:: bl))))%type.
   Proof.
     iIntros (? Ex ?) "?".

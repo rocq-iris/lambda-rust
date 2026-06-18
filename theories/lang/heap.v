@@ -148,7 +148,7 @@ Section heap.
 
   Lemma heap_mapsto_agree l q1 q2 v1 v2 : l ↦{q1} v1 ∗ l ↦{q2} v2 ⊢ ⌜v1 = v2⌝.
   Proof.
-    rewrite heap_mapsto_eq -own_op -auth_frag_op own_valid discrete_valid.
+    rewrite heap_mapsto_eq -own_op -auth_frag_op own_valid internal_cmra_valid_discrete.
     eapply pure_elim; [done|]=> /auth_frag_valid /=.
     rewrite singleton_op -pair_op singleton_valid=> -[? /to_agree_op_inv_L->]; eauto.
   Qed.
@@ -397,12 +397,12 @@ Section heap.
     apply local_update_total_valid=> _ Hvalid _.
     assert (([^op list] k↦y ∈ vl,
       {[l +ₗ (1 + k) := (1%Qp, Cinr 0%nat, to_agree y)]} : heapUR) !! l = None).
-    { move: (Hvalid l). rewrite lookup_op lookup_singleton.
-      by move=> /(cmra_discrete_valid_iff 0) /exclusiveN_Some_l. }
+    { move: (Hvalid l). rewrite lookup_op lookup_singleton_eq.
+      by move=> /(cmra_discrete_valid_iff 0%nat) /exclusiveN_Some_l. }
     rewrite -insert_singleton_op //. etrans.
     { apply (delete_local_update _ _ l (1%Qp, Cinr 0%nat, to_agree v)).
-      by rewrite lookup_insert. }
-    rewrite delete_insert // -to_heap_delete delete_free_mem.
+      by rewrite lookup_insert_eq. }
+    rewrite delete_insert_id // -to_heap_delete delete_free_mem.
     setoid_rewrite <-shift_loc_assoc. apply IH.
   Qed.
 

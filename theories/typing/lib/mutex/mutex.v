@@ -83,10 +83,10 @@ Section mutex.
     { iIntros "!> big !>!>". by iDestruct "big" as "[[% $] (%&%&%& $ &%& $ &$)]". }
     { iNext. iSplitL "↦b"; [by iExists _|]. iFrame "% ∗". }
     iMod (bor_sep with "LFT Bor") as "[Borb Borty]"; [done|].
-    iMod (bor_acc_cons with "LFT Borb κ") as "[>(%b & ↦b) ToBorb]"; [done|].
-    iMod (lock_proto_create with "↦b [Borty]") as "Proto".
-    { case b; [done|]. by iExact "Borty". }
-    iMod ("ToBorb" with "[] Proto") as "[Bor $]".
+    iMod (bor_acc_cons with "LFT Borb κ") as "[>(%b1 & ↦b1) ToBorb1]"; [done|].
+    iMod (lock_proto_create with "↦b1 [Borty]") as "Proto".
+    { case b1; [done|]. by iExact "Borty". }
+    iMod ("ToBorb1" with "[] Proto") as "[Bor $]".
     { iIntros "!> Proto !>!>".
       iDestruct (lock_proto_destroy with "Proto") as (?) "[? _]". by iExists _. }
     iExists _. iMod (bor_share with "Bor") as "$"; [solve_ndisj|].
@@ -101,7 +101,8 @@ Section mutex.
     split; [by apply type_lft_morphism_id_like|by move=>/= ??->|..].
     - move=>/= *. by do 11 f_equiv.
     - move=>/= *. do 4 f_equiv. { by apply equiv_dist, lft_incl_equiv_proper_r. }
-      rewrite /mutex_body. do 12 (f_contractive || f_equiv). eapply dist_later_dist_lt; [|done]. lia.
+      rewrite /mutex_body. do 12 (f_contractive || f_equiv). eapply dist_later_dist_lt; [|done].
+      simpl in *. lia.
   Qed.
 
   Global Instance mutex_send {𝔄} (ty: type 𝔄) : Send ty → Send (mutex ty).

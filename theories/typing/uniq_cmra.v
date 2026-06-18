@@ -13,7 +13,7 @@ Implicit Type (𝔄: syn_type).
 Definition uniqR: cmra := dfrac_agreeR (leibnizO ({𝔄: syn_type & 𝔄} * nat)).
 
 Local Definition tok {𝔄} q (v: 𝔄) (d: nat) : uniqR :=
-  @to_frac_agree (leibnizO _) q (existT 𝔄 v, d).
+  @to_frac_agree _ (leibnizO _) q (existT 𝔄 v, d).
 
 Definition uniqΣ: gFunctors := #[GFunctor uniqR].
 Class uniqG Σ := UniqG { uniq_inG :: inG Σ uniqR }.

@@ -128,7 +128,7 @@ Section typing.
         apply uPred_primitive.later_contractive. destruct n as [| n ]; [by apply dist_later_0|].
         apply dist_later_S, Eq with (v := v); try done.
         * intros. destruct n; [by apply dist_later_0|]. by apply dist_later_S.
-        * intros. eapply dist_later_dist_lt; [|done]. lia. }
+        * intros. eapply dist_later_dist_lt; [|done]. simpl. lia. }
     move=>/= n ty ty' *.
     do 5 apply bi.exist_ne=> ?. f_equiv. f_contractive. (do 2 f_equiv)=> x.
     (do 5 f_equiv)=> wl. rewrite /typed_body. (do 3 f_equiv)=> al. do 2 f_equiv.
@@ -139,7 +139,7 @@ Section typing.
       - by iApply type_lft_morphism_lft_equiv_proper.
       - apply type_lft_morphism_elctx_interp_proper=>//. apply _.
       - destruct n; [apply dist_later_0|apply dist_later_S]. apply Ne; try done.
-        intros. eapply dist_later_dist_lt; [|done]; lia.
+        intros. eapply dist_later_dist_lt; [|done]; simpl; lia.
       - by apply Ne. }
     move: (NeIT x)=> [?[->NeITl]]. do 4 f_equiv; [|do 3 f_equiv; [|f_equiv]].
     - apply equiv_dist. rewrite /fp_E /= !elctx_interp_app.
@@ -153,10 +153,10 @@ Section typing.
       + rewrite !elctx_interp_ty_outlives_E. apply lft_incl_equiv_proper_r.
         by iApply type_lft_morphism_lft_equiv_proper.
     - rewrite !cctx_interp_singleton /cctx_elt_interp. do 3 f_equiv. case=>/= ??.
-      do 4 f_equiv. rewrite /tctx_elt_interp. do 6 f_equiv. eapply dist_le; [by apply EqBox|]. lia.
-    - rename select (_ < n)%nat into Hlt.
+      do 4 f_equiv. rewrite /tctx_elt_interp. do 6 f_equiv. eapply dist_le; [by apply EqBox|]. simpl in *. lia.
+    - rename select (_ < n)%sidx into Hlt.
       clear -NeITl EqBox Hlt. induction NeITl, wl, al; [done|]=>/=.
-      f_equiv; [|done]. rewrite /tctx_elt_interp. do 6 f_equiv. eapply dist_le; [by apply EqBox|]. lia.
+      f_equiv; [|done]. rewrite /tctx_elt_interp. do 6 f_equiv. eapply dist_le; [by apply EqBox|]. simpl in Hlt |- *. lia.
   Qed.
 
   Global Instance fn_send {A 𝔄l 𝔅} (fp: A → fn_params 𝔄l 𝔅) tr : Send (fn fp tr).

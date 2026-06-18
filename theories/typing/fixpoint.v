@@ -63,7 +63,7 @@ Section S.
         * apply type_contractive_ty_size.
         * apply (Tn_ty_lft_const (2 + i) (2 + n)).
         * apply (Tn_ty_E_const (S i) (S n)).
-        * destruct n; [done|]. intros. apply IH; lia.
+        * destruct n; [done|]. intros. apply IH; simpl; lia.
         * intros. apply dist_later_S. done.
   Qed.
   Program Definition own_shr_chain :=
@@ -72,8 +72,8 @@ Section S.
           (𝔄 -d> nat -d> lft -d> thread_id -d> loc -d> iPropO Σ) |}.
   Next Obligation.
     move=> n i Hni. split=>/=.
-    - move=> >. apply (Tn_cauchy (S _)); lia.
-    - move=> >. apply dist_S, Tn_cauchy. lia.
+    - move=> >. apply (Tn_cauchy (S _)); simpl in * |- *; lia.
+    - move=> >. apply dist_S, Tn_cauchy. simpl in *; lia.
   Qed.
 
   Program Definition Tn' n : type 𝔄 := {|
@@ -96,28 +96,38 @@ Section S.
     ty_own := (compl own_shr_chain).1;  ty_shr := (compl own_shr_chain).2
   |}.
   Next Obligation.
-    move=> *. apply @limit_preserving, _.
-    apply limit_preserving_Persistent=> ??? Eq. apply Eq.
+    move=> *. unshelve eapply (limit_preserving_compl _), _. apply limit_preserving_Persistent, _.
   Qed.
   Next Obligation.
-    move=> *. apply @limit_preserving; [|move=> ?; by apply (ty_size_eq (Tn' _))].
-    apply limit_preserving_entails; [|done]. move=> ??? Eq. apply Eq.
+    move=> *. unshelve eapply (limit_preserving_compl
+      (P:=λ c: (_ -d> _ -d> _ -d> _ -d> _) * _, c.1 _ _ _ _ ⊢ _)).
+    - apply limit_preserving_entails; [|done]. move=> ??? Eq. apply Eq.
+    - move=> ?; by apply (ty_size_eq (Tn' _)).
   Qed.
   Next Obligation.
-    move=> *. apply @limit_preserving; [|move=> ?; by apply ty_own_depth_mono].
-    apply limit_preserving_entails=> ??? Eq; apply Eq.
+    move=> *. unshelve eapply (limit_preserving_compl
+      (P:=λ c: (_ -d> _ -d> _ -d> _ -d> _) * _, c.1 _ _ _ _ ⊢ c.1 _ _ _ _)).
+    - apply limit_preserving_entails=> // ??? Eq; apply Eq.
+    - move=> ?. by apply ty_own_depth_mono.
   Qed.
   Next Obligation.
-    move=> *. apply @limit_preserving; [|move=> ?; by apply ty_shr_depth_mono].
-    apply limit_preserving_entails=> ??? Eq; apply Eq.
+    move=> *. unshelve eapply (limit_preserving_compl
+      (P:=λ c: _ * (_ -d> _ -d> _ -d> _ -d> _ -d> _), c.2 _ _ _ _ _ ⊢ c.2 _ _ _ _ _)).
+    - apply limit_preserving_entails=> ??? Eq; apply Eq.
+    - move=> ?; by apply ty_shr_depth_mono.
   Qed.
   Next Obligation.
-    move=> *. apply @limit_preserving; [|move=> ?; by apply ty_shr_lft_mono].
-    apply limit_preserving_entails; [done|]=> ??? Eq. do 2 f_equiv; apply Eq.
+    move=> *. unshelve eapply (limit_preserving_compl
+      (P:=λ c: _ * (_ -d> _ -d> _ -d> _ -d> _ -d> _), _ ⊑ _ -∗ c.2 _ _ _ _ _ -∗ c.2 _ _ _ _ _)).
+    - apply limit_preserving_entails; [done|]=> ??? Eq. do 2 f_equiv; apply Eq.
+    - move=> ?; by apply ty_shr_lft_mono.
   Qed.
   Next Obligation.
-    move=> *. apply @limit_preserving; [|move=> ?; by apply (ty_share (Tn' _))].
-    apply limit_preserving_entails; [done|]=> ??? Eq. do 7 f_equiv; [|f_equiv]; apply Eq.
+    move=> *. unshelve eapply (limit_preserving_compl
+      (P:=λ c: (_ -d> _ -d> _ -d> _ -d> _) * (_ -d> _ -d> _ -d> _ -d> _ -d> _), _ -∗ _ -∗
+        &{_} (_ ↦∗: c.1 _ _ _) -∗ _ ={_}=∗ |={_}▷=>^_ |={_}=> c.2 _ _ _ _ _ ∗ _)).
+    - apply limit_preserving_entails; [done|]=> ??? Eq. do 7 f_equiv; [|f_equiv]; apply Eq.
+    - move=> ?; by apply (ty_share (Tn' _)).
   Qed.
 
   Lemma fix_ty_Tn'_dist n : fix_ty ≡{n}≡ Tn' (3 + n).
@@ -249,9 +259,9 @@ Section fix_ty.
   Proof.
     move=> ?. have ?: ∀n, Copy (Tn T n) by elim; apply _.
     split; rewrite /fix_ty; cbn.
-    - move=> >. eapply @limit_preserving; [|apply _].
+    - move=> >. eapply @limit_preserving_compl; [|apply _].
       apply limit_preserving_Persistent=> ??? Eq. apply Eq.
-    - move=> > ?. eapply @limit_preserving.
+    - move=> > ?. eapply @limit_preserving_compl.
       { apply limit_preserving_forall=> ?.
         apply limit_preserving_entails; [done|]=> ??? Eq.
         do 2 f_equiv; [|do 11 f_equiv]; apply Eq. }
@@ -264,7 +274,7 @@ Section fix_ty.
     (∀`(!Send ty), Send (T ty)) → Send (fix_ty T).
   Proof.
     move=> ?. have ?: ∀n, Send (Tn T n) by elim; apply _. rewrite /fix_ty=> > /=.
-    eapply @limit_preserving; [|move=> ?; by apply send_change_tid].
+    eapply @limit_preserving_compl; [|move=> ?; by apply send_change_tid].
     apply limit_preserving_equiv=> ??? Eq; apply Eq.
   Qed.
 
@@ -272,7 +282,7 @@ Section fix_ty.
     (∀`(!Sync ty), Sync (T ty)) → Sync (fix_ty T).
   Proof.
     move=> ?. have ?: ∀n, Sync (Tn T n) by elim; apply _. rewrite /fix_ty=> > /=.
-    eapply @limit_preserving; [|move=> ?; by apply sync_change_tid].
+    eapply @limit_preserving_compl; [|move=> ?; by apply sync_change_tid].
     apply limit_preserving_equiv=> ??? Eq; apply Eq.
   Qed.
 
@@ -281,7 +291,7 @@ Section fix_ty.
   Proof.
     move=> Loop. have Rslv: ∀n, resolve E L (Tn T n) Φ.
     { elim=> [|? H]; apply Loop; [apply never_resolve|apply H]. }
-    rewrite /fix_ty=> > /=. eapply @limit_preserving; [|move=> ?; apply Rslv].
+    rewrite /fix_ty=> > /=. eapply @limit_preserving_compl; [|move=> ?; apply Rslv].
     apply limit_preserving_forall=> ?.
     apply limit_preserving_entails; [done|]=> ??? Eq. do 5 f_equiv. apply Eq.
   Qed.
