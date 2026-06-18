@@ -24,8 +24,11 @@ Section split_uniq_list.
 
   Lemma split_uniq_list_type {𝔄} (ty: type 𝔄) :
     typed_val (split_uniq_list ty)
-      (fn<α>(∅; &uniq{α} (list_ty ty)) → list_ty (&uniq{α} ty))
-      (λ post '-[(la, la')], length la' = length la → post (zip la la')).
+      ((fn<α>(∅; &uniq{α} (list_ty ty)) → list_ty (&uniq{α} ty))
+        (λ π post '-[(la, ξ)],
+          ∀ (la': list proph_var),
+            (∀ k, @read_proph ξ (listₛ 𝔄) π !! k = (λ ξ, read_proph ξ π) <$> (la' !! k)) →
+            length la' = length la → post (zip la la'))) tt.
   Proof.
     eapply type_fnrec; [apply _|]=>/= α ϝ ??[?[]]. simpl_subst. via_tr_impl.
     { iApply type_deref; [solve_extract|solve_typing..|]. intro_subst.
@@ -33,7 +36,7 @@ Section split_uniq_list.
       iApply type_new; [done|]. intro_subst.
       iApply (type_case_uniq_inner +[_;_] -[_;_]); [solve_extract|solve_typing|].
       iSplitL; [|iSplitL; [|done]].
-      - iApply (type_sum_unit +[(); list_cons_ty (&uniq{_} _)]%T 0%fin);
+      - iApply (type_sum_unit +[(); list_cons_ty (&uniq{α} _)]%T 0%fin);
           [done|solve_extract|solve_typing..|].
         iApply type_jump; [solve_typing|solve_extract|solve_typing].
       - iApply type_letpath; [solve_extract|]. intro_subst.
@@ -43,16 +46,17 @@ Section split_uniq_list.
         iApply type_letalloc_1; [solve_extract|done|]. intro_subst. via_tr_impl.
         { iApply (type_letcall α); [solve_typing|solve_extract|solve_typing|].
           intro_subst. iApply type_assign; [solve_extract|solve_typing..|]. via_tr_impl.
-          { (* FIXME: [solve_extract] doesn't work here. *)
-            iApply (type_sum_memcpy +[()%T; list_cons_ty (&uniq{α} ty)] 1%fin
-              _ (own_ptr 2 (list_cons_ty (&uniq{α} ty))));
-              [done|eapply tctx_extract_ctx_elt; solve_typing|solve_typing..|].
+          { iApply (type_sum_memcpy +[()%T; list_cons_ty (&uniq{α} ty)] 1%fin
+              (own_ptr 3 _) (own_ptr 2 (list_cons_ty (&uniq{α} ty))));
+              [done|solve_extract|solve_typing..|].
             iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
-          move=>/= ??. exact id. }
-        move=>/= ??. exact id. }
-    move=>/= ?[?[[[|??]al'][]]]/=.
-    - move=> [_ +][]. case al'=>// Post _ _. by apply Post.
-    - move=> [->+]. case al'=>//= ?? Post [??][=<-<-]?. apply Post. by f_equal.
-    (* FIXME: The last QED check takes ~80 seconds. *)
+          move=>/= ???. exact id. }
+        move=>/= ???. exact id. }
+    move=> /= π ? [[] [[[| ? la] ξ] []]] Imp ζ Hπξ /=.
+    - move=> ???. specialize (Imp $ []). apply Imp; [| done ].
+      by destruct (read_proph ξ π), (read_proph ζ π).
+    - move=> ? Hπζ Hibic la' ??. apply (Imp (_::_)); [|simpl; lia].
+      destruct (read_proph ξ π); rewrite Hπζ in Hπξ; inversion Hπξ as [Heq].
+      rewrite -Hibic in Heq; simplify_eq. intros [|k]; [done|]. simpl. by auto.
   Qed.
 End split_uniq_list.

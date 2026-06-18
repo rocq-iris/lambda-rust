@@ -12,7 +12,7 @@ Class typePreG Σ := PreTypeG {
   type_preG_na_invG :: na_invG Σ;
   type_preG_frac_borG :: frac_borG Σ;
   type_preG_prophG:: prophPreG Σ;
-  type_preG_uniqG:: uniqPreG Σ;
+  type_preG_uniqG:: uniqG Σ;
 }.
 
 Definition typeΣ : gFunctors :=
@@ -24,14 +24,13 @@ Proof. solve_inG. Qed.
 Section type_soundness.
   Definition exit_cont : val := λ: [<>], #☠.
 
-  Definition main_type `{!typeG Σ} := (fn(∅) → unit_ty)%T.
-
-  Definition main_transformer : predl_trans'ₛ [] () := (λ post '-[], post ()).
+  Definition main_transformer : predl_trans' [] ()%ST := (λ post '-[], post ()).
+  Definition main_type `{!typeG Σ} := (fn(∅) → unit_ty)%T (λ _, main_transformer).
 
   (* Intuitively, it says that execution of a closed, semantically well-typed
     program, without any special precondition, does not get stuck *)
   Theorem type_soundness `{!typePreG Σ} (main : val) σ t :
-    (∀ `{!typeG Σ}, typed_val main main_type main_transformer) →
+    (∀ `{!typeG Σ}, typed_val main main_type tt) →
     rtc erased_step ([main [exit_cont]%E], ∅) (t, σ) →
     nonracing_threadpool t σ ∧
     (∀ e, e ∈ t → is_Some (to_val e) ∨ reducible e σ).
@@ -43,22 +42,20 @@ Section type_soundness.
     apply: lrust_adequacy=>?. iIntros "#TIME".
     iMod lft_init as (?) "#LFT". done.
     iMod na_alloc as (tid) "Htl".
-    iMod proph_init as (?) "#PROPH". done.
-    iMod uniq_init as (?) "#UNIQ". done. set (Htype := TypeG _ _ _ _ _ _ _).
+    iMod proph_init as (?) "#PROPH". done. set (Htype := TypeG _ _ _ _ _ _ _).
     wp_bind (of_val main). iApply (wp_wand with "[Htl]").
-    iApply (Hmain Htype [] [] tid (λ _ '-[vπ], vπ (const True) -[]) -[]
-      with "LFT TIME PROPH UNIQ [] Htl [] [$]").
+    iApply (Hmain Htype [] [] tid (λ _ '-[v], main_transformer (const True) -[]) -[]
+      with "LFT TIME PROPH [] Htl [] [$]").
     { by rewrite /elctx_interp. }
     { by rewrite /llctx_interp big_sepL_nil. }
     { by iApply proph_obs_true. }
     clear Hrtc Hmain main. iIntros (main) "Hmain".
-    iDestruct "Hmain" as ([vπ []]) "/= (Htl & ? & [Hmain _] & ?)".
+    iDestruct "Hmain" as ([v []]) "/= (Htl & ? & [Hmain _] & ?)".
     iDestruct "Hmain" as (??) "(EQ & ? & Hmain)". rewrite eval_path_of_val.
-    iDestruct "EQ" as %[= <-]. iDestruct "Hmain" as (?) "/= (-> & Hmain)".
-    iDestruct "Hmain" as (f k _ e ?) "(EQ & Hmain)". iDestruct "EQ" as %[= ->].
-    wp_rec.
-    iMod (lft_create with "LFT") as (ϝ) "Hϝ"; first done.
-    iApply ("Hmain" $! () ϝ exit_cont -[] tid -[] (λ π _, True) with "LFT TIME PROPH UNIQ [] Htl [Hϝ] [] [$] [$]").
+    iDestruct "EQ" as %[= <-].
+    iDestruct "Hmain" as (f k ? e ?) "(EQ & Hmain)". iDestruct "EQ" as %[= ->].
+    wp_rec. iMod (lft_create with "LFT") as (ϝ) "Hϝ"; first done.
+    iApply ("Hmain" $! () ϝ exit_cont -[] tid -[] (λ π _, True) with "LFT TIME PROPH [] Htl [Hϝ] [] [$] [$]").
     { by rewrite /elctx_interp /=. }
     { rewrite /llctx_interp /=. iSplit; last done. iExists ϝ. iFrame. by rewrite /= left_id. }
     rewrite cctx_interp_singleton. simpl. iIntros (args [? []]) "_ _".
@@ -69,7 +66,7 @@ End type_soundness.
 (* Soundness theorem when no other CMRA is needed. *)
 
 Theorem type_soundness_closed (main : val) σ t :
-  (∀ `{!typeG typeΣ}, typed_val main main_type main_transformer) →
+  (∀ `{!typeG typeΣ}, typed_val main main_type tt) →
   rtc erased_step ([main [exit_cont]%E], ∅) (t, σ) →
   nonracing_threadpool t σ ∧
   (∀ e, e ∈ t → is_Some (to_val e) ∨ reducible e σ).

@@ -2,14 +2,14 @@ From lrust.typing Require Export type.
 From lrust.typing Require Import programs.
 Set Default Proof Using "Type".
 
-Implicit Type 𝔄 𝔅: syn_type.
+Implicit Type (𝔄 𝔅: syn_type).
 
 Section shr_bor.
   Context `{!typeG Σ}.
 
   Program Definition shr_bor {𝔄} (κ: lft) (ty: type 𝔄) : type 𝔄 := {|
     st_size := 1;  st_lfts := κ :: ty.(ty_lfts);  st_E := ty.(ty_E) ++ ty_outlives_E ty κ;
-    st_own vπ d tid vl := [S(d') := d] [loc[l] := vl] ty.(ty_shr) vπ d' κ tid l
+    st_own v d tid vl := [S(d') := d] [loc[l] := vl] ty.(ty_shr) v d' κ tid l
   |}%I.
   Next Obligation.
     move=> ????[|?]*/=; [by iIntros|]. rewrite by_just_loc_ex. by iIntros "[%[->?]]".
@@ -17,16 +17,6 @@ Section shr_bor.
   Next Obligation.
     move=> ???[|?][|?]*; try (by iIntros); [lia|]. rewrite/= !by_just_loc_ex.
     do 3 f_equiv. apply ty_shr_depth_mono. lia.
-  Qed.
-  Next Obligation.
-    move=> ?????[|?]*/=; [by iIntros|]. rewrite {1}by_just_loc_ex.
-    iIntros "#LFT #? (%&->& #ty) κ' !>/=".
-    iDestruct (ty_shr_proph with "LFT [] [] ty κ'") as "Upd"; first done.
-    { iApply lft_incl_trans; by [|iApply lft_intersect_incl_l]. }
-    { iApply lft_incl_trans; by [|iApply lft_intersect_incl_r]. }
-    iApply (step_fupdN_wand with "Upd"). iNext. iMod 1 as (ξl q ?) "[ξl Upd]".
-    iModIntro. iExists ξl, q. iSplit; [done|]. iIntros "{$ξl}ξl".
-    by iMod ("Upd" with "ξl") as "$".
   Qed.
 
   Global Instance shr_ne {𝔄} κ : NonExpansive (@shr_bor 𝔄 κ).
@@ -51,16 +41,8 @@ Section typing.
   Global Instance shr_just_loc {𝔄} κ (ty: type 𝔄) : JustLoc (&shr{κ} ty).
   Proof. iIntros (?[|]?[|[[]|][]]) "? //". by iExists _. Qed.
 
-  Lemma shr_resolve {𝔄} κ (ty: type 𝔄) E L : resolve E L (&shr{κ} ty) (const True).
+  Lemma shr_resolve {𝔄} κ (ty: type 𝔄) E L : resolve E L (&shr{κ} ty) (const (const True)).
   Proof. apply resolve_just. Qed.
-
-  Lemma shr_real {𝔄 𝔅} κ ty E L (f: 𝔄 → 𝔅) :
-    real E L ty f → real E L (&shr{κ} ty) f.
-  Proof.
-    move=> [_ Rl]. apply simple_type_real=>/=.
-    iIntros (???[|]?[|[[]|][]]?) "LFT E L ty //=".
-    by iMod (Rl with "LFT E L ty") as "$".
-  Qed.
 
   Lemma shr_type_incl {𝔄 𝔅} κ κ' (f: 𝔄 → 𝔅) ty ty' :
     κ' ⊑ κ -∗ type_incl ty ty' f -∗ type_incl (&shr{κ} ty) (&shr{κ'} ty') f.

@@ -1,19 +1,21 @@
 opam-version: "2.0"
-maintainer: "Ralf Jung <jung@mpi-sws.org>"
-authors: "The RustBelt Team"
-license: "BSD"
-homepage: "https://plv.mpi-sws.org/rustbelt/"
+maintainer: "Jacques-Henri Jorudan <jacques-henri.jourdan@cnrs.fr>"
+authors: "The RustHornBelt Team"
+license: "BSD-3-Clause"
+homepage: "https://creusot.rs/"
 bug-reports: "https://gitlab.mpi-sws.org/iris/lambda-rust/issues"
-dev-repo: "git+https://gitlab.mpi-sws.org/iris/lambda-rust.git"
 
-synopsis: "LambdaRust Coq formalization for RustHornBelt"
+synopsis: "LambdaRust Rocq formalization for RustHornBelt"
 description: """
 A fork of RustBelt which extends typing judgments with specification to make
 it possible to easily prove the functionnal correctness of well-typed program.
+
+Serves as a formal justification of the Creusot tool.
 """
 
 depends: [
-  "coq-iris" { (= "dev.2025-03-25.0.79d33e24") | (= "dev") }
+  "coq" { (= "9.1.1") }
+  "rocq-iris" { (= "dev.2026-06-14.0.134929b0") | (= "dev") }
 ]
 
 build: [make "-j%{jobs}%"]

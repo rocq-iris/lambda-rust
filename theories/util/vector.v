@@ -31,13 +31,21 @@ Proof. split; fun_ext; [|by case]=> v. by inv_vec v. Qed.
 Global Instance vec_to_list_inj' {A n} : Inj (=) (=) (@vec_to_list A n).
 Proof. move=> ??. apply vec_to_list_inj2. Qed.
 
+Lemma vmap_proper {A B} n (f g: A → B) (l: vec _ n) :
+  (∀ (x: A), f x = g x) →
+  vmap f l = vmap g l.
+Proof.
+  intros Eq. induction l as [| ??? IHl ]; [ done |].
+  by rewrite /= IHl Eq.
+Qed.
+
 (** [vzip] *)
 
 Notation vzip := (vzip_with pair).
 
 Lemma vzip_with_app {A B C m n} (f: A → B → C) (xl: vec _ m) (xl': vec _ n) yl yl' :
   vzip_with f (xl +++ xl') (yl +++ yl') = vzip_with f xl yl +++ vzip_with f xl' yl'.
-Proof. induction xl as [|x m xl IH]; inv_vec yl; [done|]=>/= ??. by rewrite IH. Qed.
+Proof. induction xl as [| ??? IHxl ]; inv_vec yl; [done|]=>/= ??. by rewrite IHxl. Qed.
 
 (** [vsepat] *)
 
@@ -46,9 +54,10 @@ Notation vsepat := Vector.splitat.
 Lemma vsepat_app {A m n} (xl: _ A (m + n)) :
   xl = (vsepat m xl).1 +++ (vsepat m xl).2.
 Proof.
-  induction m as [|m IH]; [done|]=>/=.
-  by rewrite [vsepat _ _]surjective_pairing /= -IH -surjective_vcons.
+  induction m as [| ? IHm ]; [done|]=>/=.
+  by rewrite [vsepat _ _]surjective_pairing /= -IHm -surjective_vcons.
 Qed.
+
 Lemma vapp_ex {A m n} (xl: _ A (m + n)) : ∃yl zl, xl = yl +++ zl.
 Proof. eexists _, _. apply vsepat_app. Qed.
 
@@ -56,8 +65,8 @@ Global Instance vapp_vsepat_iso {A} m n : Iso (uncurry vapp) (@vsepat A m n).
 Proof.
   split; fun_ext.
   - move=> [xl ?]. by elim xl; [done|]=>/= ???->.
-  - move=>/= ?. rewrite [vsepat _ _]surjective_pairing /=. induction m as [|m IH]; [done|]=>/=.
-    by rewrite [vsepat _ _]surjective_pairing /= IH -surjective_vcons.
+  - move=>/= ?. rewrite [vsepat _ _]surjective_pairing /=. induction m as [| ? IHm ]; [done|]=>/=.
+    by rewrite [vsepat _ _]surjective_pairing /= IHm -surjective_vcons.
 Qed.
 
 (** [vsnoc] *)
@@ -86,7 +95,7 @@ Proof. by induction fl; inv_fin i. Qed.
 Global Instance vapply_vfunsep_iso {A B n} : Iso (@vapply A B n) vfunsep.
 Proof.
   split; fun_ext; [by elim; [done|]=>/= ???->|]. move=> f. fun_ext=>/= x.
-  induction n as [|n IH]=>/=; [|rewrite IH /=]; move: (f x)=> xl; by inv_vec xl.
+  induction n as [| ? IHn ] =>/=; [|rewrite IHn /=]; move: (f x)=> xl; by inv_vec xl.
 Qed.
 
 Lemma vapply_funsep {A B n} (f: B → vec A n) : vapply (vfunsep f) = f.
@@ -116,10 +125,10 @@ Lemma vec_to_list_init {A n} (xl: vec A (S n)) :
   vec_to_list (vinit xl) = removelast xl.
 Proof. inv_vec xl=>/= + xl. by elim xl; [done|]=>/= ???->. Qed.
 
-(** [vinsert] *)
+(** [insert] *)
 
 Lemma vapply_insert {A B n} (fl: vec (B → A) n) i g :
-  vapply (vinsert i g fl) = λ x, vinsert i (g x) (vapply fl x).
+  vapply (<[i:=g]> fl) = λ x, <[i:=g x]> (vapply fl x).
 Proof.
   fun_ext=> ?. move: fl. elim i; [move=> ? fl; by inv_vec fl|]=> ?? IH fl.
   inv_vec fl=>/= ??. by rewrite IH.
@@ -145,15 +154,19 @@ Proof.
     by inv_vec xl'=>/= ?? /vcons_inj[->/IH[->?]].
 Qed.
 
-Lemma vinsert_backmid {A n} (xl: vec A n) i y :
-  vinsert i y xl = vbackmid (vtake i xl) y (vdrop' i xl).
+Lemma insert_backmid {A n} (xl: vec A n) i y :
+  <[i:=y]> xl = vbackmid (vtake i xl) y (vdrop' i xl).
 Proof.
   move: xl. elim i; [move=> ? xl; by inv_vec xl|]=> ?? IH xl.
   inv_vec xl=>/= ??. f_equiv. apply IH.
 Qed.
 
+Lemma insert_backmid_funext {A B n} (xl: vec A n) i (f: B → A) :
+  (λ π,  <[i:=f π]> xl) = (λ π, vbackmid (vtake i xl) (f π) (vdrop' i xl)).
+Proof. fun_ext => ?. apply insert_backmid. Qed.
+
 Lemma vapply_insert_backmid {A B n} (fl: vec (B → A) n) i g :
-  vapply (vinsert i g fl) =
+  vapply (<[i:=g]> fl) =
     vbackmid ∘ vapply (vtake i fl) ⊛ g ⊛ vapply (vdrop' i fl).
 Proof.
   fun_ext. move: fl. elim i; [move=> ? fl; by inv_vec fl|]=> ?? IH fl.
@@ -207,4 +220,16 @@ Lemma big_sepL_vbackmid {A n} {PROP: bi} (i: fin n)
 Proof.
   move: xl zl Φ. elim i. { move=> ? xl ??. inv_vec xl=>/=. by rewrite left_id. }
   move=>/= ?? IH xl ??. inv_vec xl=>/= ??. by rewrite -assoc IH.
+Qed.
+
+Lemma exists_big_sepL {A B n} {PROP: bi} (xl: vec A n) (Φ: nat → A → B → PROP):
+  ([∗ list] i↦x ∈ xl, ∃ y, Φ i x y) ⊣⊢ ∃ yl, ([∗ list] i↦yx ∈ vzip yl xl, Φ i yx.2 yx.1).
+Proof.
+  revert Φ. induction xl as [|x n xl IH]=>/= Φ.
+  - iSplit.
+    + iIntros "_". by iExists [# ].
+    + iIntros "[%yl ?]". inv_vec yl. done.
+  - rewrite IH. iSplit.
+    + iIntros "[[%y ?][%yl ?]]". iExists (y:::yl). iFrame.
+    + iIntros "[%yl H]". inv_vec yl=>y yl /=. iDestruct "H" as "[$$]".
 Qed.

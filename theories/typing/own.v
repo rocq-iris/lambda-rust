@@ -3,7 +3,7 @@ From lrust.typing Require Export type.
 From lrust.typing Require Import uninit type_context programs.
 Set Default Proof Using "Type".
 
-Implicit Type 𝔄 𝔅: syn_type.
+Implicit Type (𝔄 𝔅: syn_type).
 
 Section own.
   Context `{!typeG Σ}.
@@ -49,10 +49,10 @@ Section own.
 
   Program Definition own_ptr {𝔄} (n: nat) (ty: type 𝔄) : type 𝔄 := {|
     ty_size := 1;  ty_lfts := ty.(ty_lfts);  ty_E := ty.(ty_E);
-    ty_own vπ d tid vl := [S(d') := d] [loc[l] := vl]
-      ▷ l ↦∗: ty.(ty_own) vπ d' tid ∗ freeable_sz n ty.(ty_size) l;
-    ty_shr vπ d κ tid l := [S(d') := d]
-      ∃l': loc, &frac{κ}(λ q', l ↦{q'} #l') ∗ ▷ ty.(ty_shr) vπ d' κ tid l';
+    ty_own v d tid vl := [S(d') := d] [loc[l] := vl]
+      ▷ l ↦∗: ty.(ty_own) v d' tid ∗ freeable_sz n ty.(ty_size) l;
+    ty_shr v d κ tid l := [S(d') := d]
+      ∃l': loc, &frac{κ}(λ q', l ↦{q'} #l') ∗ ▷ ty.(ty_shr) v d' κ tid l';
   |}%I.
   Next Obligation.
     move=> ????[|?]*; [by iIntros|]. rewrite/= by_just_loc_ex. by iIntros "[%[->?]]".
@@ -78,23 +78,8 @@ Section own.
     iMod (bor_sep with "LFT Bor") as "[Bor _]"; [done|].
     iMod (bor_later_tok with "LFT Bor κ") as "Bor"; [done|].
     iIntros "!>!>!>". iMod "Bor" as "[Bor κ]".
-    iMod (ty_share with "LFT In Bor κ") as "Upd"; [done|]. iModIntro.
-    iApply (step_fupdN_wand with "Upd"). iIntros ">[?$] !>". iExists _. iFrame.
-  Qed.
-  Next Obligation.
-    move=> ?????[|?]*; [by iIntros|]. rewrite/= {1}by_just_loc_ex.
-    iIntros "#LFT #In (%&->& [%[↦ ty]] & †) κ !>!>!>".
-    iDestruct (ty_own_proph with "LFT In ty κ") as "Upd"; [done|].
-    iApply (step_fupdN_wand with "Upd"). iIntros ">(%ξl & %q &%& ξl & Toty) !>".
-    iExists ξl, q. iSplit; [done|]. iIntros "{$† $ξl}ξl".
-    iMod ("Toty" with "ξl") as "[?$]". by iFrame.
-  Qed.
-  Next Obligation.
-    move=> ?????[|?]*/=; [by iIntros|]. iIntros "#LFT #In #In' [%l[↦ ty]] κ !>!>".
-    iDestruct (ty_shr_proph with "LFT In In' ty κ") as "> Upd"; [done|].
-    iIntros "!>!>!>". iApply (step_fupdN_wand with "Upd").
-    iIntros ">(%ξl & %q &%& ξl & Toκ) !>". iExists ξl, q. iSplit; [done|].
-    iIntros "{$ξl}ξl". by iMod ("Toκ" with "ξl").
+    iMod (ty_share with "LFT In Bor κ") as "Upd"; [done|].
+    iApply (step_fupdN_wand with "Upd"). iIntros "!> >[?$] !>". iExists _. iFrame.
   Qed.
 
   Global Instance own_ne {𝔄} n : NonExpansive (@own_ptr 𝔄 n).
@@ -122,21 +107,6 @@ Section own.
     iIntros (Rslv ???[|]?[|[[]|][]]?) "LFT PROPH E L own //".
     iIntros "/=!>!>!>". iDestruct "own" as "[(%& _ & ty) _]".
     by iApply (Rslv with "LFT PROPH E L").
-  Qed.
-
-  Lemma own_real {𝔄 𝔅} E L n ty (f: 𝔄 → 𝔅) :
-    real E L ty f → real E L (own_ptr n ty) f.
-  Proof.
-    move=> [Rlo Rls]. split.
-    - iIntros (???[|]?[|[[]|][]]?) "LFT E L own //". iIntros "/=!>!>!>".
-      iDestruct "own" as "[(%& ↦ & ty) $]".
-      iMod (Rlo with "LFT E L ty") as "Upd"; [done|].
-      iApply (step_fupdN_wand with "Upd"). iIntros "!> >($&$&?) !>!>".
-      iExists _. iFrame.
-    - iIntros (???[|]????) "LFT E L own //". iDestruct "own" as (?) "[Bor ty]".
-      iIntros "!>!>". iMod (Rls with "LFT E L ty") as "Upd"; [done|].
-      iIntros "/=!>!>!>". iApply (step_fupdN_wand with "Upd").
-      iIntros ">($&$& ?) !>". iExists _. iFrame.
   Qed.
 
   Lemma own_type_incl {𝔄 𝔅} n (f: 𝔄 → 𝔅) ty1 ty2 :
@@ -201,7 +171,7 @@ Section typing.
     ty.(ty_size) = ty'.(ty_size) →
     typed_write E L (own_ptr n ty') ty' (own_ptr n ty) ty id (λ _ a, a).
   Proof.
-    move=> Sz. split; [done|]. iIntros (?[|][[]|]??) "_ _ _ $ own //".
+    move=> Sz. split; [done|]. iIntros (?[|][[]|]??) "_ _ $ own //".
     iDestruct "own" as "[(%vl & >↦ & ty) †]". iModIntro. iExists _.
     iSplit; [done|]. iSplitL "↦ ty".
     - iNext. iExists _. iFrame "↦". iApply ty_own_depth_mono; [|done]. lia.
@@ -231,11 +201,11 @@ Section typing.
 
   Lemma type_new_instr n E L :
     0 ≤ n → let n' := Z.to_nat n in
-    typed_instr_ty E L +[] (new [ #n])%E (own_ptr n' (↯ n')) (λ post _, post ()).
+    typed_instr_ty E L +[] (new [ #n])%E (own_ptr n' (↯ n')) (λ _ post _, post ()).
   Proof.
-    iIntros (?????) "_ TIME _ _ _ $$ _ ?". iMod persistent_time_receipt_0 as "⧖".
+    iIntros (?????) "_ TIME _ _ $$ _ ?". iMod persistent_time_receipt_0 as "⧖".
     iApply (wp_persistent_time_receipt with "TIME ⧖"); [done|].
-    iApply wp_new=>//. iIntros "!>" (l) "(† & ↦) #⧖". iExists -[const ()].
+    iApply wp_new=>//. iIntros "!>" (l) "(† & ↦) #⧖". iExists -[()].
     iSplit; [|done]. rewrite/= right_id (tctx_hasty_val #l).
     iExists 1%nat. iFrame "⧖". rewrite/= freeable_sz_full Z2Nat.id; [|done].
     iFrame "†". iNext. iExists _. iFrame "↦". rewrite repeat_length. auto.
@@ -244,7 +214,7 @@ Section typing.
   Lemma type_new {𝔄l 𝔅} n x e tr E L (C: cctx 𝔅) (T: tctx 𝔄l) :
     Closed (x :b: []) e → 0 ≤ n → let n' := Z.to_nat n in
     (∀v: val, typed_body E L C (v ◁ own_ptr n' (↯ n') +:: T) (subst' x v e) tr) -∗
-    typed_body E L C T (let: x := new [ #n] in e) (λ post al, tr post (() -:: al)).
+    typed_body E L C T (let: x := new [ #n] in e) (λ π post al, tr π post (() -:: al)).
   Proof.
     iIntros. iApply type_let; [by apply type_new_instr|solve_typing|done..].
   Qed.
@@ -253,7 +223,7 @@ Section typing.
     Closed (x :b: []) e → 0 ≤ n → let n' := Z.to_nat n in
     subtype E L (↯ n') ty f →
     (∀v: val, typed_body E L C (v ◁ own_ptr n' ty +:: T) (subst' x v e) tr) -∗
-    typed_body E L C T (let: x := new [ #n] in e) (λ post al, tr post (f () -:: al)).
+    typed_body E L C T (let: x := new [ #n] in e) (λ π post al, tr π post (f () -:: al)).
   Proof.
     iIntros (??? Sub) "?".
     iApply type_let; [by apply type_new_instr|solve_typing| |]; last first.
@@ -266,9 +236,9 @@ Section typing.
   Lemma type_delete_instr {𝔄} (ty: type 𝔄) (n: Z) p E L :
     let n' := ty.(ty_size) in n = Z.of_nat n' →
     typed_instr E L +[p ◁ own_ptr n' ty] (delete [ #n; p])%E (λ _, +[])
-      (λ post _, post -[]).
+      (λ _ post _, post -[]).
   Proof.
-    iIntros (n' ->??[?[]]) "_ _ _ _ _ $$ [p _] #Obs". wp_bind p.
+    iIntros (n' -> ??[?[]]) "_ _ _ _ $$ [p _] #Obs". wp_bind p.
     iApply (wp_hasty with "p"). iIntros (?[|?] _) "? own"; [done|].
     setoid_rewrite by_just_loc_ex. iDestruct "own" as (?[=->]) "[(%& >↦ & ty)?]".
     iDestruct (ty_size_eq with "ty") as "#>%Sz". iApply (wp_delete with "[-]").
@@ -281,10 +251,10 @@ Section typing.
     E L (C: cctx 𝔇) (T: tctx 𝔅l) (T': tctx ℭl) trx tr :
     Closed [] e → tctx_extract_ctx E L +[p ◁ own_ptr n' ty] T T' trx →
     n' = ty.(ty_size) → n = n' → typed_body E L C T' e tr -∗
-    typed_body E L C T (delete [ #n; p ];; e) (trx ∘ (λ post '(_ -:: al), tr post al)).
+    typed_body E L C T (delete [ #n; p ];; e) (λ π, (trx π) ∘ (λ post '(_ -:: al), tr π post al)).
   Proof.
     iIntros (? Extr -> ?) "?". iApply type_seq; [by eapply type_delete_instr|done| |done].
-    destruct Extr as [Htrx _]=>?? /=. apply Htrx. by case.
+    destruct Extr as [Htrx _]=>?? /=. apply Htrx; [ done |]. by case.
   Qed.
 
   Lemma type_letalloc_1 {𝔄 𝔅l ℭl 𝔇} (ty: type 𝔄) (x: string) p e
@@ -292,7 +262,7 @@ Section typing.
     Closed [] p → Closed [x] e →
     tctx_extract_ctx E L +[p ◁ ty] T T' trx → ty.(ty_size) = 1%nat →
     (∀v: val, typed_body E L C (v ◁ box ty +:: T') (subst x v e) tr) -∗
-    typed_body E L C T (letalloc: x <- p in e) (trx ∘ tr).
+    typed_body E L C T (letalloc: x <- p in e) (λ π, (trx π) ∘ (tr π)).
   Proof.
     iIntros (??? Sz) "?". iApply typed_body_tctx_incl; [done|].
     iApply typed_body_impl; last first.
@@ -307,7 +277,7 @@ Section typing.
         iApply type_assign;
           [|solve_typing|by eapply write_own|solve_typing|by rewrite /box Sz].
         apply subst_is_closed; [apply is_closed_of_val|done]. }
-    by move=>/= ?[??]?.
+    by move=>/= ??[??]?.
   Qed.
 
   Lemma type_letalloc_n {𝔄 𝔅 𝔅' ℭl 𝔇l 𝔈} (ty: type 𝔄) (tyr: type 𝔅)
@@ -316,8 +286,8 @@ Section typing.
     Closed [] p → Closed [x] e → tctx_extract_ctx E L +[p ◁ tyr] T T' trx →
     typed_read E L tyr ty tyr' gt st →
     (∀v: val, typed_body E L C (v ◁ box ty +:: p ◁ tyr' +:: T') (subst x v e) tr) -∗
-    typed_body E L C T (letalloc: x <-{ty.(ty_size)} !p in e) (trx ∘
-      (λ post '(b -:: bl), tr post (gt b -:: st b -:: bl))).
+    typed_body E L C T (letalloc: x <-{ty.(ty_size)} !p in e) (λ π, (trx π) ∘
+      (λ post '(b -:: bl), tr π post (gt b -:: st b -:: bl))).
   Proof.
     iIntros. iApply typed_body_tctx_incl; [done|].
     iApply typed_body_impl; last first.
@@ -339,11 +309,11 @@ Section typing.
       + done.
       + done.
       + done. }
-      by move=>/= ?[??]?.
+      by move=>/= ??[??]?.
   Qed.
 End typing.
 
-Global Hint Resolve own_resolve own_real own_subtype own_eqtype
+Global Hint Resolve own_resolve own_subtype own_eqtype
   box_subtype box_eqtype write_own read_own_copy : lrust_typing.
 (* By setting the priority high, we make sure copying is tried before
    moving. *)

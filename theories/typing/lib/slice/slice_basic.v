@@ -1,9 +1,9 @@
 From lrust.typing Require Export type.
-From lrust.typing Require Import typing uniq_array_util.
+From lrust.typing Require Import typing array_util.
 From lrust.typing.lib.slice Require Import slice.
 Set Default Proof Using "Type".
 
-Implicit Type 𝔄 𝔅: syn_type.
+Implicit Type (𝔄 𝔅: syn_type).
 
 Section slice_basic.
   Context `{!typeG Σ}.
@@ -21,23 +21,8 @@ Section slice_basic.
   Global Instance shr_slice_send {𝔄} κ (ty: type 𝔄) : Sync ty → Send (shr_slice κ ty).
   Proof. move=> >/=. by do 12 (f_equiv || move=>?). Qed.
 
-  Lemma shr_slice_resolve {𝔄} κ (ty: type 𝔄) E L : resolve E L (shr_slice κ ty) (const True).
+  Lemma shr_slice_resolve {𝔄} κ (ty: type 𝔄) E L : resolve E L (shr_slice κ ty) (const (const True)).
   Proof. apply resolve_just. Qed.
-
-  Lemma shr_slice_real {𝔄 𝔅} κ (ty: type 𝔄) E L (f: _ → 𝔅) :
-    lctx_lft_alive E L κ → real E L ty f →
-    real (𝔅:=listₛ _) E L (shr_slice κ ty) (map f).
-  Proof.
-    move=> ??. apply simple_type_real=>/=.
-    iIntros (???[|]???) "LFT E L big"; [done|]=>/=.
-    iDestruct "big" as (???[->->]) "tys".
-    iMod (real_big_sepL_ty_shr with "LFT E L tys") as "Upd"; [done..|].
-    iIntros "!>!>!>". iApply (step_fupdN_wand with "Upd").
-    iIntros ">((%bl & %Eq)&$& tys) !>". iSplit.
-    { iPureIntro. exists bl. fun_ext=> π. move: (equal_f Eq π)=>/= <-.
-      by rewrite -vec_to_list_apply vec_to_list_map. }
-    iExists _, _, _. by iSplit.
-  Qed.
 
   Lemma shr_slice_subtype {𝔄 𝔅} κ κ' ty ty' (f: 𝔄 → 𝔅) E L :
     lctx_lft_incl E L κ' κ → subtype E L ty ty' f →
@@ -48,9 +33,9 @@ Section slice_basic.
     iIntros "!> E". iDestruct ("Lft" with "E") as "#?".
     iDestruct ("Sub" with "E") as "#(%&?&_& #?)". iSplit; [done|].
     iSplit; [by iApply lft_intersect_mono|]. iIntros (?[|]??) "big /="; [done|].
-    iDestruct "big" as (?? aπl[->->]) "tys". iExists _, _, _.
-    have ?: ∀(aπl: vec (proph 𝔄) _), map f ∘ lapply aπl = lapply (vmap (f ∘.) aπl).
-    { move=> ?. elim; [done|]=> ??? IH. fun_ext=>/= ?. f_equal. apply (equal_f IH). }
+    iDestruct "big" as (?? al[->->]) "tys". iExists _, _, _.
+    have ?: ∀(al: vec 𝔄 _), map f al = vmap f al.
+    { move=> ?. elim; [done|]=> ??? IH /=. by f_equal. }
     iSplit; [done|]. iApply incl_big_sepL_ty_shr; [done..|].
     by iApply big_sepL_ty_shr_lft_mono.
   Qed.
@@ -68,47 +53,33 @@ Section slice_basic.
     - move=> > EqSz EqLft */=. f_equiv.
       + apply equiv_dist. iDestruct EqLft as "#[??]".
         iSplit; iIntros "#In"; (iApply lft_incl_trans; [iApply "In"|done]).
-      + rewrite EqSz /uniq_body. do 23 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
-    - move=> > EqSz */=. rewrite EqSz. do 17 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
+      + rewrite EqSz /uniq_body. do 26 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
+    - move=> > EqSz */=. rewrite EqSz. do 14 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
   Qed.
 
   Global Instance uniq_slice_send {𝔄} κ (ty: type 𝔄) : Send ty → Send (uniq_slice κ ty).
-  Proof. move=> >/=. rewrite /uniq_body. by do 24 f_equiv. Qed.
+  Proof. move=> >/=. rewrite /uniq_body. by do 27 f_equiv. Qed.
 
   Global Instance uniq_slice_sync {𝔄} κ (ty: type 𝔄) : Sync ty → Sync (uniq_slice κ ty).
-  Proof. move=> >/=. by do 17 (f_equiv || move=>?). Qed.
+  Proof. move=> >/=. by do 14 (f_equiv || move=>?). Qed.
 
   Lemma uniq_slice_resolve {𝔄} κ (ty: type 𝔄) E L :
     lctx_lft_alive E L κ →
-    resolve E L (uniq_slice κ ty) (λ pl, lforall (λ '(a, a'), a' = a) pl).
+    resolve E L (uniq_slice κ ty)
+        (λ '(al, ξ) π, ∀ i x, al !! i = Some x → read_proph (Proj ξ i) π = x).
   Proof.
-    iIntros "%* LFT PROPH E L (In &%&%&%& %aπξil &(->&->&%)& uniqs)".
-    iMod (resolve_big_sepL_uniq_body with "LFT PROPH In E L uniqs") as "Upd"; [done..|].
-    iApply step_fupdN_nmono; [done|]. iApply (step_fupdN_wand with "Upd").
-    iIntros "!> >[? $]". iApply proph_obs_impl; [|done]=>/= ?.
-    elim aπξil; [done|]. move=> [??]/=?? IH [??]. split; by [|apply IH].
-  Qed.
-
-  Lemma uniq_slice_real {𝔄 𝔅} κ (ty: type 𝔄) E L (f: _ → 𝔅) :
-    lctx_lft_alive E L κ → real E L ty f →
-    real (𝔅:=listₛ _) E L (uniq_slice κ ty) (map (f ∘ fst)).
-  Proof.
-    move=> ??. split.
-    - iIntros "*% LFT E L ($&%&%&%& %aπξil &(->&->&%)& uniqs)".
-      iMod (real_big_sepL_uniq_body with "LFT E L uniqs") as "Upd"; [done..|].
-      iApply step_fupdN_nmono; [done|]. iApply (step_fupdN_wand with "Upd").
-      iIntros "!> >([%bl %Eq] &$& uniqs) !>". iSplit.
-      { iPureIntro. exists (bl: list _). fun_ext=> π. move: (equal_f Eq π)=>/= <-.
-        clear. elim aπξil; [done|]. by move=> [??]/=??->. }
-      iExists _, _, _, _. by iFrame.
-    - iIntros (??? d) "*% LFT E L big". case d; [done|]=> ?.
-      iDestruct "big" as (?? aπl ? [Eq ?]) "(Bor↦ & Borξl & tys)". iIntros "!>!>!>".
-      iDestruct (real_big_sepL_ty_shr with "LFT E L tys") as "Upd"; [done..|].
-      iApply (step_fupdN_wand _ _ (S _) with "Upd").
-      iIntros ">([%bl %Eq'] &$& tys) !>". iSplit.
-      { iPureIntro. exists (bl: list _). fun_ext=>/= π. rewrite -map_map.
-        move: (equal_f Eq π) (equal_f Eq' π)=>/= -><-. by elim aπl=>//= ???->. }
-      iExists _, _, _, _. by iFrame.
+    iIntros (?? qL [al' ξ] ????) "#LFT #PROPH #E L /= (#In & %l &%&%& %al &(->&%&%)& uniqs)". subst.
+    pose (i0:=0%nat). change (Proj ξ) with (Proj ξ ∘ Nat.tail_add i0). clearbody i0.
+    iInduction al as [|] "IH" forall (qL l i0).
+    { iApply step_fupdN_full_intro. iFrame "L". iApply proph_obs_true.
+      by intros ?[]. }
+    simpl. iDestruct "uniqs" as "[uniq uniqs]". iDestruct "L" as "[L L₊]"=>/=.
+    iMod (resolve_uniq_body with "LFT PROPH In E L uniq") as "Upd"; [done..|].
+    setoid_rewrite <-shift_loc_assoc_nat. iMod ("IH" $! _ _ (S _) with "L₊ uniqs") as "Upd'".
+    iDestruct (step_fupdN_nmono with "Upd") as "Upd"; [done|].
+    iCombine "Upd Upd'" as "Upd". iApply (step_fupdN_wand _ _ _ with "Upd").
+    iIntros "!> [>[Obs $] >[Obs' $]]". iCombine "Obs Obs'" as "Obs".
+    iApply (proph_obs_impl with "Obs"). intros π Hπ [|i] ?; [intros [=->]|]; apply Hπ.
   Qed.
 
   Lemma uniq_slice_subtype {𝔄} κ κ' (ty ty': type 𝔄) E L :
@@ -122,11 +93,11 @@ Section slice_basic.
     iSplit; iModIntro=>/=.
     - iIntros "* (#?&%&%&%&%&(->&->&%)& uniqs)". iSplitR.
       { iApply lft_incl_trans; [|done]. by iApply lft_incl_trans. }
-      iExists _, _, _, _. iSplit; [done|]. rewrite -EqSz.
-      iApply (incl_big_sepL_uniq_body with "In EqOwn uniqs").
-    - iIntros (?[|?]???); [by iIntros|]. iDestruct 1 as (?????) "(?&?& tys)".
-      iExists _, _, _, _. do 3 (iSplit; [done|]). iNext.
-      rewrite !(big_sepL_forall (λ _ (_: proph _), _)) -EqSz. iIntros (???).
+      iExists _, _, _, _. iSplit; [done|]. rewrite -EqSz. iApply (big_sepL_impl with "uniqs").
+      iIntros "!>" (???). iApply (incl_uniq_body with "In"). done.
+    - iIntros (?[|?]???); [by iIntros|]. iDestruct 1 as (????) "(?& tys)".
+      iExists _, _, _. do 2 (iSplit; [done|]). iNext.
+      rewrite !(big_sepL_forall (λ _ _, _)) -EqSz. iIntros (???).
       iApply "EqShr". by iApply "tys".
   Qed.
   Lemma uniq_slice_eqtype {𝔄} κ κ' (ty ty': type 𝔄) E L :
@@ -143,11 +114,12 @@ Section slice_basic.
 
   (* Rust's [T]::len *)
   Lemma shr_slice_len_type {𝔄} (ty: type 𝔄) :
-    typed_val slice_len (fn<α>(∅; shr_slice α ty) → int)
-      (λ post '-[al], post (length al)).
+    typed_val slice_len
+      ((fn<α>(∅; shr_slice α ty) → int)
+        (λ _ post '-[al], post (length al))) tt.
   Proof.
     eapply type_fn; [apply _|]. move=>/= α ??[b[]]. simpl_subst.
-    iIntros (?[?[]]?) "LFT TIME PROPH UNIQ E Na L C /=[bs _] #Obs".
+    iIntros (?[?[]]?) "LFT TIME PROPH E Na L C /=[bs _] #Obs".
     rewrite tctx_hasty_val. iDestruct "bs" as ([|d]) "[#⧖ box]"=>//.
     case b as [[]|]=>//=. iDestruct "box" as "[sl †]". rewrite split_mt_shr_slice.
     case d as [|d]; first by iDestruct "sl" as ">[]". wp_op.
@@ -155,16 +127,16 @@ Section slice_basic.
     rewrite freeable_sz_full. wp_apply (wp_delete [_;_] with "[$† ↦ ↦']"); [done| |].
     { rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton. iFrame. }
     iIntros "_". wp_seq.
-    iApply (type_type +[#n ◁ int] -[const (n: Zₛ)]
-      with "[] LFT TIME PROPH UNIQ E Na L C [] []").
+    iApply (type_type +[#n ◁ int] -[(n: Zₛ)]
+      with "[] LFT TIME PROPH E Na L C [] []").
     - iApply type_letalloc_1; [solve_extract|done|]. intro_subst.
       iApply type_jump; [solve_typing|solve_extract|solve_typing].
     - iSplit; [|done]. rewrite (tctx_hasty_val #n)/=. iExists _.
-      iFrame "⧖". by iExists n.
-    - iApply proph_obs_eq; [|done]=>/= π. f_equal.
-      by rewrite -vec_to_list_apply length_vec_to_list.
+      by iFrame "⧖".
+    - iApply proph_obs_eq; [|done]=>/= ?. f_equal.
+      by rewrite length_vec_to_list.
   Qed.
 End slice_basic.
 
-Global Hint Resolve shr_slice_resolve shr_slice_real shr_slice_subtype shr_slice_eqtype
-  uniq_slice_resolve uniq_slice_real uniq_slice_subtype uniq_slice_eqtype : lrust_typing.
+Global Hint Resolve shr_slice_resolve shr_slice_subtype shr_slice_eqtype
+  uniq_slice_resolve uniq_slice_subtype uniq_slice_eqtype : lrust_typing.

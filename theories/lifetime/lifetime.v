@@ -1,7 +1,8 @@
 From lrust.lifetime Require Export lifetime_sig.
 From lrust.lifetime.model Require definitions primitive accessors faking borrow
      borrow_sep reborrow creation.
-From iris.proofmode Require Import tactics.
+From lrust.util Require Import basic.
+From iris.proofmode Require Import proofmode.
 Set Default Proof Using "Type".
 
 Module Export lifetime : lifetime_sig.
@@ -184,6 +185,13 @@ Lemma bor_big_sepL {A} E κ Φ (xl: _ A) : ↑lftN ⊆ E → lft_ctx -∗
   &{κ} ([∗ list] i ↦ x ∈ xl, Φ i x) ={E}=∗ [∗ list] i ↦ x ∈ xl, &{κ} (Φ i x).
 Proof.
   iIntros (?) "#LFT Bor". iInduction xl as [|] "IH" forall (Φ); [by iModIntro|]=>/=.
+  iMod (bor_sep with "LFT Bor") as "[$ Bor']"; [done|]. iApply ("IH" with "Bor'").
+Qed.
+
+Lemma bor_big_sepN E κ n Φ : ↑lftN ⊆ E → lft_ctx -∗
+  &{κ} ([∗ nat] i < n, Φ i) ={E}=∗ [∗ nat] i < n, &{κ} (Φ i).
+Proof.
+  iIntros (?) "#LFT Bor". iInduction n as [|] "IH" forall (Φ); [by iModIntro|]=>/=.
   iMod (bor_sep with "LFT Bor") as "[$ Bor']"; [done|]. iApply ("IH" with "Bor'").
 Qed.
 

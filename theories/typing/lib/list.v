@@ -16,7 +16,7 @@ Section list.
   Context `{!typeG Σ}.
 
   Definition list_map {𝔄} (ty: type 𝔄) (ty': type (listₛ 𝔄)) : type (listₛ 𝔄) :=
-    <{psum_to_list: (Σ! [(); (𝔄 * listₛ 𝔄)])%ST → listₛ 𝔄}> (Σ! +[(); ty * box ty'])%T.
+    <{psum_to_list: (Σ! () [(𝔄 * listₛ 𝔄)])%ST → listₛ 𝔄}> (Σ! +[(); ty * box ty'])%T.
 End list.
 
 (* In Rust:
@@ -30,24 +30,15 @@ Section typing.
   Context `{!typeG Σ}.
 
   Lemma list_resolve {𝔄} E L (ty: type 𝔄) Φ :
-    resolve E L ty Φ → resolve E L (list_ty ty) (lforall Φ).
+    resolve E L ty (λ x _, Φ x) → resolve E L (list_ty ty) (λ x _, Forall Φ x).
   Proof.
-    move=> ?. apply fix_resolve=> ??. eapply resolve_impl; [solve_typing|]. by case.
+    move=> ?. apply fix_resolve=> ??. eapply resolve_impl; [solve_typing|].
+    case=>/=; constructor; intuition.
   Qed.
 
   Lemma list_resolve_just {𝔄} E L (ty: type 𝔄) :
-    resolve E L ty (const True) → resolve E L (list_ty ty) (const True).
+    resolve E L ty (λ x _, True) → resolve E L (list_ty ty) (λ x _, True).
   Proof. move=> ?. apply resolve_just. Qed.
-
-  Lemma list_real {𝔄 𝔅} ty (f: 𝔄 → 𝔅) E L :
-    real E L ty f → real (𝔅:=listₛ _) E L (list_ty ty) (map f).
-  Proof.
-    move=> ?. apply fix_real=> ??. eapply real_eq.
-    { apply mod_ty_real; [apply _|].
-      apply (real_compose (𝔅:=Σ! [();(_*listₛ _)]%ST) (ℭ:=listₛ _) psum_to_list).
-      solve_typing. }
-    fun_ext. by case.
-  Qed.
 
   Lemma list_subtype {𝔄 𝔅} E L (f: 𝔄 → 𝔅) ty ty' :
     subtype E L ty ty' f → subtype E L (list_ty ty) (list_ty ty') (map f).
@@ -62,5 +53,5 @@ Section typing.
 End typing.
 
 Global Hint Resolve list_resolve | 5 : lrust_typing.
-Global Hint Resolve list_resolve_just list_real list_subtype list_eqtype
+Global Hint Resolve list_resolve_just list_subtype list_eqtype
   : lrust_typing.

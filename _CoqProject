@@ -48,7 +48,7 @@ theories/typing/lft_contexts.v
 theories/typing/type_context.v
 theories/typing/cont_context.v
 theories/typing/uninit.v
-theories/typing/base_type.v
+theories/typing/never.v
 theories/typing/mod_ty.v
 theories/typing/refined.v
 theories/typing/own.v
@@ -67,11 +67,11 @@ theories/typing/function.v
 theories/typing/programs.v
 theories/typing/borrow.v
 theories/typing/cont.v
+theories/typing/snapshot.v
 theories/typing/fixpoint.v
 theories/typing/type_sum.v
 theories/typing/typing.v
 theories/typing/soundness.v
-theories/typing/uniq_array_util.v
 theories/typing/lib/gfp.v
 theories/typing/lib/panic.v
 theories/typing/lib/loop.v
@@ -84,17 +84,6 @@ theories/typing/lib/slice/slice_basic.v
 theories/typing/lib/slice/array_slice.v
 theories/typing/lib/slice/slice_split.v
 theories/typing/lib/slice/iter.v
-theories/typing/lib/vec/vec.v
-theories/typing/lib/vec/vec_basic.v
-theories/typing/lib/vec/vec_slice.v
-theories/typing/lib/vec/vec_index.v
-theories/typing/lib/vec/vec_pushpop.v
-theories/typing/lib/smallvec/smallvec.v
-theories/typing/lib/smallvec/smallvec_basic.v
-theories/typing/lib/smallvec/smallvec_slice.v
-theories/typing/lib/smallvec/smallvec_index.v
-theories/typing/lib/smallvec/smallvec_push.v
-theories/typing/lib/smallvec/smallvec_pop.v
 theories/typing/lib/cell.v
 theories/typing/lib/spawn.v
 theories/typing/lib/swap.v
@@ -107,7 +96,6 @@ theories/typing/examples/take_some_list.v
 theories/typing/examples/get_sum_list.v
 theories/typing/examples/inc_some_list.v
 theories/typing/examples/split_uniq_list.v
-theories/typing/examples/inc_vec.v
 theories/typing/examples/inc_cell.v
 theories/typing/examples/get_x.v
 theories/typing/examples/rebor.v

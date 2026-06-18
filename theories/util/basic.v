@@ -1,4 +1,4 @@
-Require Export Equality FunctionalExtensionality.
+From Stdlib Require Export Equality FunctionalExtensionality.
 From iris.algebra Require Import ofe.
 From iris.proofmode Require Import proofmode.
 
@@ -8,6 +8,13 @@ Ltac fun_ext := apply functional_extensionality.
 Ltac fun_ext_dep := apply functional_extensionality_dep.
 
 Class SemiIso {A B} (f: A → B) (g: B → A) := semi_iso: g ∘ f = id.
+
+Lemma eq_iff : forall (P Q : Prop), P = Q -> (P <-> Q).
+Proof.
+  intros P Q H.
+  rewrite H.
+  apply iff_refl.
+Defined.
 
 Lemma semi_iso' {A B} f g `{!@SemiIso A B f g} x : g (f x) = x.
 Proof. have ->: g (f x) = (g ∘ f) x by done. by rewrite semi_iso. Qed.
@@ -53,10 +60,6 @@ Proof. move=> ? /(.$ inhabitant) ?. by apply absurd. Qed.
 
 Global Instance void_iso `{!Void A, !Void B} : Iso absurd absurd.
 Proof. split; fun_ext=> ?; by apply absurd. Qed.
-
-(** * Utility for Iris *)
-
-Notation big_sepL := (big_opL bi_sep) (only parsing).
 
 (** * Utility for Natural Numbers *)
 
@@ -118,10 +121,6 @@ Lemma lapply_app {A B} (fl gl: list (B → A)) x :
   lapply (fl ++ gl) x = lapply fl x ++ lapply gl x.
 Proof. by elim fl; [done|]=>/= ??->. Qed.
 
-(** Fixpoint version of [List.Forall: *)
-Fixpoint lforall {A} (Φ: A → Prop) (xl: list A) : Prop :=
-  match xl with [] => True | x :: xl' => Φ x ∧ lforall Φ xl' end.
-
 Section forall2b. Context {A B} (f: A → B → bool).
 Fixpoint forall2b (xl: list A) (yl: list B) :=
   match xl, yl with
@@ -161,7 +160,7 @@ Qed.
 
 Fixpoint big_sepN {PROP: bi} (n: nat) : (fin n → PROP) → PROP :=
   match n with
-  | 0 => λ _, True
+  | 0 => λ _, emp
   | S m => λ Φ, Φ 0%fin ∗ big_sepN m (λ j, Φ (FS j))
   end%I.
 
@@ -175,4 +174,32 @@ Proof.
   iIntros "All #In". iInduction n as [|] "IH"; [done|]=>/=.
   iDestruct "All" as "[Φ All]". iSplitL "Φ"; [by iApply "In"|].
   iApply "IH"; [|done]. iIntros "!>%". iApply "In".
+Qed.
+
+Lemma big_sepL_big_sepN {PROP: bi} {A n} (l: vec A n) (Φ: nat → A → PROP) :
+  ([∗ list] i↦x ∈ l, Φ i x) ⊣⊢ [∗ nat] i < n, Φ i (l !!! i).
+Proof. revert Φ. induction l as [|??? IH]=>//= ?. by rewrite IH. Qed.
+
+Global Instance big_sepN_proper {PROP: bi} n:
+  Proper (pointwise_relation _ (≡) ==> (≡)) (big_sepN (PROP := PROP) n).
+Proof. induction n; solve_proper. Qed.
+
+Lemma big_sepN_sep {PROP: bi} n (Φ Ψ: fin n → PROP) :
+  ([∗ nat] i < n, Φ i ∗ Ψ i) ⊣⊢ ([∗ nat] i < n, Φ i) ∗ ([∗ nat] i < n, Ψ i).
+Proof.
+  revert Φ Ψ. induction n as [|n IH]=>/= Φ Ψ; [by rewrite right_id|].
+  rewrite IH. iSplit; iIntros "[[$$][$$]]".
+Qed.
+
+Lemma big_sepN_fupd `{BiFUpd PROP} n E (Φ: fin n → PROP) :
+  ([∗ nat] i < n, |={E}=> Φ i) ⊢ |={E}=> ([∗ nat] i < n, Φ i).
+Proof.
+  revert Φ. induction n as [|n IH]=>/= Φ; [by auto|]. iIntros "[>$ ?]". by iApply IH.
+Qed.
+
+Lemma big_sepN_fupd_frame `{BiFUpd PROP} n E (Φ: fin n → PROP) (P: PROP) :
+  ([∗ nat] i < n, P ={E}=∗ Φ i ∗ P) ⊢ P ={E}=∗ ([∗ nat] i < n, Φ i) ∗ P.
+Proof.
+  revert Φ. induction n as [|n IH]=>/= Φ; [by auto|]. iIntros "[H0 Hn] HP".
+  iMod ("H0" with "HP") as "[$ HP]". iApply (IH with "Hn HP").
 Qed.

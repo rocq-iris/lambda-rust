@@ -12,37 +12,24 @@ Section cell.
   (* Rust's cell::Cell<T> *)
   Program Definition cell {𝔄} (ty: type 𝔄) : type (predₛ 𝔄) := {|
     ty_size := ty.(ty_size);  ty_lfts := ty.(ty_lfts);  ty_E := ty.(ty_E);
-    ty_own Φπ _ tid vl := ∃Φ (vπ: proph 𝔄) d, ⌜Φπ = const Φ⌝ ∗
-      ⟨π, Φ (vπ π)⟩ ∗ ⧖(S d) ∗ ty.(ty_own) vπ d tid vl;
-    ty_shr Φπ _ κ tid l := ∃Φ, ⌜Φπ = const Φ⌝ ∗
-      &na{κ, tid, shrN.@l}
-        (∃(vπ: proph 𝔄) d, ⟨π, Φ (vπ π)⟩ ∗ ⧖(S d) ∗ l ↦∗: ty.(ty_own) vπ d tid)
+    ty_own Φ _ tid vl := ∃ (v: 𝔄) d,
+      ⌜Φ v⌝ ∗ ⧖(S d) ∗ ty.(ty_own) v d tid vl;
+    ty_shr Φ _ κ tid l := &na{κ, tid, shrN.@l}
+        (∃ (v: 𝔄) d, ⌜Φ v⌝ ∗ ⧖(S d) ∗ l ↦∗: ty.(ty_own) v d tid)
   |}%I.
-  Next Obligation. iIntros "* (%&%&%&%&_&_& ty)". by rewrite ty_size_eq. Qed.
+  Next Obligation. iIntros "* (%&%&_&_& ty)". by rewrite ty_size_eq. Qed.
   Next Obligation. done. Qed.
   Next Obligation. done. Qed.
-  Next Obligation.
-    iIntros "* In (%&%&?)". iExists _. iSplit; [done|].
-    by iApply (na_bor_shorten with "In").
-  Qed.
+  Next Obligation. iIntros "* In ?". by iApply (na_bor_shorten with "In"). Qed.
   Next Obligation.
     iIntros "* % LFT In Bor κ !>". iApply step_fupdN_full_intro.
-    iMod (bor_acc_cons with "LFT Bor κ") as "[(%& >↦ &%& big) ToBor]"; [done|].
-    iMod (bi.later_exist_except_0 with "big") as (??) "(>-> & Obs & ⧖ & ty)".
-    iMod ("ToBor" with "[] [Obs ⧖ ↦ ty]") as "[Bor $]"; last first.
-    { iExists _. iSplitR; [done|]. by iApply bor_na. }
-    { iNext. iExists _, _. iFrame "Obs ⧖". iExists _. iFrame. }
-    iIntros "!> big !>!>". iDestruct "big" as (??) "(Obs & ⧖ &%& ↦ & ty)".
-    iExists _. iFrame "↦". iExists _, _, _. by iFrame.
-  Qed.
-  Next Obligation.
-    iIntros "* _ _ _ (%&%&%&->&?) $ !>". iApply step_fupdN_full_intro.
-    iModIntro. iExists [], 1%Qp. do 2 (iSplitR; [done|]). iIntros "_!>".
-    iExists _, _, _. by iSplit.
-  Qed.
-  Next Obligation.
-    iIntros "* _ _ _ _ (%&->&?) $ !>!>!>". iApply step_fupdN_full_intro.
-    iModIntro. iExists [], 1%Qp. do 2 (iSplitR; [done|]). by iIntros.
+    iMod (bor_acc_cons with "LFT Bor κ") as "[(%& >↦ &%& % & >% & ⧖ & ty) ToBor]"; [done|].
+    iMod ("ToBor" with "[] [⧖ ↦ ty]") as "[Bor $]"; last first.
+    { by iApply bor_na. }
+    { iFrame "∗ %". }
+    iIntros "!> big !>!>".
+    iDestruct "big" as (??) "(% & ⧖ &%& ↦ & ty)".
+    iFrame "∗ %".
   Qed.
 
   Global Instance cell_ne {𝔄} : NonExpansive (@cell 𝔄).
@@ -51,50 +38,39 @@ Section cell.
   Global Instance cell_type_ne {𝔄} : TypeNonExpansive (@cell 𝔄).
   Proof.
     split; [by apply type_lft_morphism_id_like|done| |].
-    - move=> */=. by do 9 f_equiv.
-    - move=> */=. do 13 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
+    - move=> */=. by do 6 f_equiv.
+    - move=> */=. do 10 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
   Qed.
 
   Global Instance cell_copy {𝔄} (ty: type 𝔄) : Copy ty → Copy (cell ty).
   Proof.
-    move=> ?. split; [apply _|]=>/= *. iIntros "#LFT (%&->& Bor) Na κ".
+    move=> ?. split; [apply _|]=>/= *. iIntros "#LFT Bor Na κ".
     iExists 1%Qp.
     (* Size 0 needs a special case as we can't keep the thread-local invariant open. *)
     case (ty_size ty) as [|?] eqn:EqSz; simpl in *.
-    { iMod (na_bor_acc with "LFT Bor κ Na") as "(big & Na & ToNa)"; [solve_ndisj..|].
-      iMod (bi.later_exist_except_0 with "big") as (??) "(#Obs & #⧖ & %vl & ↦ & #ty)".
+    { iMod (na_bor_acc with "LFT Bor κ Na") as "((%&%& #Obs & #⧖ & %vl & ↦ & #ty) & Na & ToNa)"; [solve_ndisj..|].
       iDestruct (ty_size_eq with "ty") as "#>%EqLen". move: EqLen.
       rewrite EqSz. case vl; [|done]=> _. rewrite difference_empty_L.
       iMod ("ToNa" with "[↦] Na") as "[$$]".
       { iNext. iExists _, _. do 2 (iSplit; [done|]). iExists _. by iFrame. }
       iModIntro. iExists []. rewrite heap_mapsto_vec_nil. iSplit; [done|].
-      iSplit; [|by iIntros]. iNext. iExists _, _, _. by iFrame "Obs ⧖ ty". }
+      iSplit; [|by iIntros]. iNext. iExists _, _. by iFrame "Obs ⧖ ty". }
     (* Now we are in the non-0 case. *)
-    iMod (na_bor_acc with "LFT Bor κ Na") as "(big & Na & ToNa)"; [solve_ndisj..|].
-    iMod (bi.later_exist_except_0 with "big") as (??) "(>#Obs & >#⧖ &%& >↦ & #ty)".
+    iMod (na_bor_acc with "LFT Bor κ Na") as "((%&%& >#Obs & >#⧖ &%& >↦ & #ty) & Na & ToNa)"; [solve_ndisj..|].
     iExists _. iDestruct (na_own_acc with "Na") as "[$ ToNa']"; [set_solver+|].
-    iIntros "!>{$↦}". iSplitR. { iNext. iExists _, _, _. by iFrame "Obs ⧖ ty". }
+    iIntros "!>{$↦}". iSplitR. { iNext. iExists _, _. by iFrame "Obs ⧖ ty". }
     iIntros "Na ↦". iDestruct ("ToNa'" with "Na") as "Na".
     iMod ("ToNa" with "[↦] Na") as "[$$]"; [|done]. iNext. iExists _, _.
     do 2 (iSplit; [done|]). iExists _. by iFrame.
   Qed.
 
   Global Instance cell_send {𝔄} (ty: type 𝔄) : Send ty → Send (cell ty).
-  Proof. move=> ?>/=. by do 9 f_equiv. Qed.
+  Proof. move=> ?>/=. by do 6 f_equiv. Qed.
 
   (* In order to prove [cell_resolve] with a non-trivial postcondition,
     we need to modify the model of [resolve] to use [⧖d] inside [ty_own] *)
-  Lemma cell_resolve {𝔄} (ty: type 𝔄) E L : resolve E L (cell ty) (const True).
+  Lemma cell_resolve {𝔄} (ty: type 𝔄) E L : resolve E L (cell ty) (const (const True)).
   Proof. apply resolve_just. Qed.
-
-  Lemma cell_real {𝔄} (ty: type 𝔄) E L : real E L (cell ty) id.
-  Proof.
-    split.
-    - iIntros "*% _ _ $ (%&%&%&->& big) !>". iApply step_fupdN_full_intro.
-      iSplitR; [by iExists _|]. iExists _, _, _. by iFrame.
-    - iIntros "*% _ _ $ (%&->& big) !>!>!>". iApply step_fupdN_full_intro.
-      iSplitR; [by iExists _|]. iExists _. by iFrame.
-  Qed.
 
   Lemma cell_subtype {𝔄 𝔅} E L ty ty' f g `{!@Iso 𝔄 𝔅 f g} :
     eqtype E L ty ty' f g → subtype E L (cell ty) (cell ty') (.∘ g).
@@ -103,18 +79,17 @@ Section cell.
     iDestruct (Eq with "L") as "#Eq". iIntros "!> #E".
     iDestruct ("Eq" with "E") as "(%&[_?]& #EqOwn & #EqShr)".
     do 2 (iSplit; [done|]). iSplit; iModIntro.
-    - iIntros "* (%& %vπ' &%&->&?&?& ty)". iExists _, (f ∘ _), _.
-      iSplit; [done|]. iSplit.
-      { iApply proph_obs_eq; [|done]=>/= ?. by rewrite semi_iso'. }
+    - iIntros "*". iDestruct 1 as (v' ?) "(? & ? & ?)".
+      iExists (f v'), _. iSplit.
+      { simpl. by rewrite semi_iso'. }
       iSplit; [done|]. by iApply "EqOwn".
-    - iIntros "* (%&->& Bor)". iExists _. iSplit; [done|]=>/=.
-      iApply (na_bor_iff with "[] Bor"). iIntros "!>!>".
-      iSplit; iIntros "(%vπ &%&?& ⧖ &%& ↦ &?)".
-      + iExists (f ∘ vπ), _. iFrame "⧖". iSplit.
-        { iApply proph_obs_eq; [|done]=>/= ?. by rewrite semi_iso'. }
+    - iIntros "* Bor". iApply (na_bor_iff with "[] Bor"). iIntros "!>!>".
+      iSplit; iIntros "(%v' &%&?& ⧖ &%& ↦ &?)".
+      + iExists (f v'), _. iFrame "⧖". iSplit.
+        { simpl. by rewrite semi_iso'. }
         iExists _. iFrame "↦". by iApply "EqOwn".
-      + iExists (g ∘ vπ), _. iFrame "⧖". iSplit; [done|]. iExists _.
-        iFrame "↦". iApply "EqOwn". by rewrite compose_assoc semi_iso.
+      + iExists (g v'), _. iFrame "⧖". iSplit; [done|]. iExists _.
+        iFrame "↦". iApply "EqOwn". by rewrite semi_iso'.
   Qed.
   Lemma cell_eqtype {𝔄 𝔅} E L ty ty' f g `{!@Iso 𝔄 𝔅 f g} :
     eqtype E L ty ty' f g → eqtype E L (cell ty) (cell ty') (.∘ g) (.∘ f).
@@ -125,44 +100,51 @@ Section cell.
 
   (** Constructing a cell. *)
 
-  Lemma tctx_cell_new {𝔄 𝔅l} (ty: type 𝔄) Φ n p (T: tctx 𝔅l) E L :
-    tctx_incl E L (p ◁ own_ptr n ty +:: T) (p ◁ own_ptr n (cell ty) +:: T)
-      (λ post '(a -:: bl), Φ a ∧ post (Φ -:: bl)).
+  Lemma tctx_cell_new {𝔄} (ty: type 𝔄) n p ps E L :
+    tctx_incl E L
+      +[p ◁ own_ptr n ty; ps ◁ box (snapshot (mapping 𝔄))]
+      +[p ◁ own_ptr n (cell ty); ps ◁ box (snapshot (mapping 𝔄))]
+        (λ _ post '-[a; Φ], Φ a ∧ post -[Φ; Φ]).
   Proof.
-    split. { move=>/= ???[??]/=. by f_equiv. }
-    iIntros (??[??]?) "_ _ _ _ $ /=[p T] ? !>". iExists (const Φ -:: _).
-    iFrame "T". iSplit; [|by iApply proph_obs_impl; [|done]=> ?[_?]].
+    split. { move=>/= ??????[?[?[]]]/=. by f_equiv. }
+    iIntros (??[?[Φ[]]]?) "_ #PROPH _ $ /=[p T] #Obs". iExists -[Φ; Φ].
+    iFrame "T". iMod (proph_obs_sat with "PROPH Obs") as (?) "[% _]"; [ done |].
+    iModIntro. iSplit; [| by iApply proph_obs_impl; [|done]=> ?[_?]].
     iDestruct "p" as ([[]|][|]?) "[? own]"=>//. iExists _, _.
     do 2 (iSplit; [done|]). iDestruct "own" as "[(%& ↦ & ty) $]". iNext.
-    iExists _. iFrame "↦". iExists _, _, _. iSplit; [done|].
-    iSplit; [by iApply proph_obs_impl; [|done]=> ?[? _]|]. iFrame.
+    iExists _. iFrame "↦". iExists _, _. by iSplit; last iFrame.
   Qed.
 
-  Definition cell_new: val := fn: ["x"] := return: ["x"].
+  Definition cell_new: val := fn: ["x"; "s"] :=
+      delete [ #0; "s" ];;
+      return: ["x"].
 
   (* Rust's Cell::new *)
-  Lemma cell_new_type {𝔄} (ty: type 𝔄) Φ :
-    typed_val cell_new (fn(∅; ty) → cell ty) (λ post '-[a], Φ a ∧ post Φ).
+  Lemma cell_new_type {𝔄} (ty: type 𝔄) :
+    typed_val cell_new
+      ((fn(∅; ty, snapshot (mapping 𝔄)) → cell ty)
+        (λ _ post '-[a; Φ], Φ a ∧ post Φ)) tt.
   Proof.
-    eapply type_fn; [apply _|]=> _ ??[?[]]. simpl_subst. via_tr_impl.
-    { iApply type_jump; [solve_typing| |solve_typing].
-      eapply tctx_extract_ctx_elt; [apply tctx_cell_new|solve_typing]. }
-    by move=> ?[?[]]?/=.
+    eapply type_fn; [apply _|]=> _ ??[?[]]??. simpl_subst. via_tr_impl.
+    { iApply typed_body_tctx_incl; [ apply tctx_cell_new |].
+      iApply type_delete; [ solve_extract | done.. |].
+      iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
+    by move=> ??[?[?[]]] [??] /=.
   Qed.
 
   (** The Other Direction: Getting Ownership out of a Cell. *)
 
   Lemma tctx_cell_into_inner {𝔄 𝔅l} (ty: type 𝔄) n p (T: tctx 𝔅l) E L :
     tctx_incl E L (p ◁ own_ptr n (cell ty) +:: T) (p ◁ own_ptr n ty +:: T)
-      (λ post '(Φ -:: bl), ∀a: 𝔄, Φ a → post (a -:: bl)).
+      (λ _ post '(Φ -:: bl), ∀a: 𝔄, Φ a → post (a -:: bl)).
   Proof.
-    split. { move=>/= ?? Eq [??]/=. by do 2 (apply forall_proper=> ?). }
-    iIntros (??[??]?) "_ _ _ _ $ /=[p T] Obs".
+    split. { move=>/= ??????[??]/=. by do 2 (apply forall_proper=> ?). }
+    iIntros (??[??]?) "_ _ _ $ /=[p T] Obs".
     iDestruct "p" as ([[]|][|]?) "[_ own]"=>//.
-    iDestruct "own" as "[(%& ↦ &%& big) †]".
-    iMod (bi.later_exist_except_0 with "big") as (vπ ?) "(>->& >Obs' &>?&?)".
-    iCombine "Obs Obs'" as "Obs". iModIntro. iExists (vπ -:: _). iFrame "T".
-    iSplit; last first. { iApply proph_obs_impl; [|done]=>/= ? [Imp ?]. by apply Imp. }
+    iDestruct "own" as "[(%& ↦ & %v & % & >%Obs' &>?&?) †]".
+    iModIntro. iExists (v -:: _). iFrame "T".
+    iSplit; last first.
+    { iApply (proph_obs_impl with "Obs"). auto. }
     iExists _, _. do 2 (iSplit; [done|]). iFrame "†". iNext. iExists _. iFrame.
   Qed.
 
@@ -170,68 +152,69 @@ Section cell.
 
   (* Rust's Cell::into_inner *)
   Lemma cell_into_inner_type {𝔄} (ty: type 𝔄) :
-    typed_val cell_into_inner (fn(∅; cell ty) → ty)
-      (λ post '-[Φ], ∀a: 𝔄, Φ a → post a).
+    typed_val cell_into_inner
+      ((fn(∅; cell ty) → ty)
+        (λ _ post '-[Φ], ∀a: 𝔄, Φ a → post a)) tt.
   Proof.
     eapply type_fn; [apply _|]=> _ ??[?[]]. simpl_subst. via_tr_impl.
     { iApply type_jump; [solve_typing| |solve_typing].
       eapply tctx_extract_ctx_elt; [apply tctx_cell_into_inner|solve_typing]. }
-    by move=> ?[?[]]?/=.
+    by move=> ??[?[]]?/=.
   Qed.
 
   (** Conversion under [box] *)
 
   Lemma tctx_cell_from_box {𝔄 𝔅l} (ty: type 𝔄) Φ n p (T: tctx 𝔅l) E L :
     tctx_incl E L (p ◁ own_ptr n (box ty) +:: T) (p ◁ own_ptr n (box (cell ty)) +:: T)
-      (λ post '(a -:: bl), Φ a ∧ post (Φ -:: bl)).
+      (λ _ post '(a -:: bl), Φ a ∧ post (Φ -:: bl)).
   Proof.
-    split. { move=>/= ???[??]/=. by f_equiv. }
-    iIntros (??[??]?) "_ _ _ _ $ /=[p T] ? !>". iExists (const Φ -:: _).
-    iFrame "T". iSplit; [|by iApply proph_obs_impl; [|done]=> ?[_?]].
+    split. { move=>/= ??????[??]/=. by f_equiv. }
+    iIntros (??[??]?) "_ #PROPH _ $ /=[p T] #Obs". iExists (Φ -:: _).
+    iMod (proph_obs_sat with "PROPH Obs") as (?) "[% _]"; [ done |].
+    iFrame "T". iModIntro. iSplit; [|by iApply proph_obs_impl; [|done]=> ?[_?]].
     iDestruct "p" as ([[]|][|d]?) "[? obox]"=>//=. iExists _, _.
     do 2 (iSplit; [done|]). iDestruct "obox" as "[↦box $]". iNext=>/=.
     rewrite !split_mt_ptr. case d as [|]=>//. iDestruct "↦box" as (?) "(↦ & ↦ty & †)".
     iExists _. iFrame "↦ †". iNext. iDestruct "↦ty" as (?) "[↦ ty]". iExists _.
-    iFrame "↦". iExists _, _, _. iSplit; [done|].
-    iSplit; [by iApply proph_obs_impl; [|done]=> ?[? _]|]. iFrame "ty".
+    iFrame "↦". iExists _, _. iFrame "% ∗".
     iApply persistent_time_receipt_mono; [|done]. lia.
   Qed.
 
   Definition cell_from_box: val := fn: ["x"] := return: ["x"].
 
   Lemma cell_from_box_type {𝔄} (ty: type 𝔄) Φ :
-    typed_val cell_from_box (fn(∅; box ty) → box (cell ty))
-      (λ post '-[a], Φ a ∧ post Φ).
+    typed_val cell_from_box
+      ((fn(∅; box ty) → box (cell ty))
+        (λ _ post '-[a], Φ a ∧ post Φ)) tt.
   Proof.
     eapply type_fn; [apply _|]=> _ ??[?[]]. simpl_subst. via_tr_impl.
     { iApply type_jump; [solve_typing| |solve_typing].
       eapply tctx_extract_ctx_elt; [apply tctx_cell_from_box|solve_typing]. }
-    by move=> ?[?[]]?/=.
+    by move=> ??[?[]]?/=.
   Qed.
 
   Definition cell_into_box: val := fn: ["x"] := Skip;; return: ["x"].
 
   Lemma cell_into_box_type {𝔄} (ty: type 𝔄) :
-    typed_val cell_into_box (fn(∅; box (cell ty)) → box ty)
-      (λ post '-[Φ], ∀a: 𝔄, Φ a → post a).
+    typed_val cell_into_box
+      ((fn(∅; box (cell ty)) → box ty)
+        (λ _ post '-[Φ], ∀a: 𝔄, Φ a → post a)) tt.
   Proof.
     eapply type_fn; [apply _|]=> _ ??[x[]]. simpl_subst.
-    iIntros (?[?[]]?) "LFT #TIME PROPH UNIQ E Na L C /=[p _] Obs".
+    iIntros (?[?[]]?) "LFT #TIME #PROPH E Na L C /=[p _] Obs".
     rewrite tctx_hasty_val. iDestruct "p" as ([|d]) "[_ bbox]"=>//.
     case x as [[|l|]|]=>//=. rewrite split_mt_ptr. iDestruct "bbox" as "[↦box †]".
     wp_bind Skip. iApply (wp_cumulative_time_receipt with "TIME"); [done|].
     wp_seq. iIntros "⧗". wp_seq. case d=>// ?.
-    iDestruct "↦box" as (?) "(↦ & (%& >↦' &%& big) & †')".
-    iMod (bi.later_exist_except_0 with "big") as (??) "(>->& >Obs' & >⧖ & ty)".
-    iCombine "Obs Obs'" as "#?".
+    iDestruct "↦box" as (?) "(↦ & (%& >↦' &%&%& >%Obs' & >⧖ & ty) & †')".
     iMod (cumulative_persistent_time_receipt with "TIME ⧗ ⧖") as "#⧖"; [done|].
     iApply (type_type +[#l ◁ box (box ty)] -[_] with
-      "[] LFT TIME PROPH UNIQ E Na L C [↦ † ↦' †' ty] []").
+      "[] LFT TIME PROPH E Na L C [↦ † ↦' †' ty] [Obs]").
     - iApply type_jump; [solve_typing|solve_extract|solve_typing].
     - iSplit; [|done]. rewrite (tctx_hasty_val #l). iExists _. iFrame "⧖".
       iFrame "†". iNext. rewrite split_mt_ptr. iExists _. iFrame "↦ †'". iNext.
       iExists _. iFrame.
-    - iApply proph_obs_impl; [|done]=>/= ?[Imp ?]. by apply Imp.
+    - iApply proph_obs_impl; [| done]=>/=. auto.
   Qed.
 
   (** Conversion under [&uniq{α}] *)
@@ -243,117 +226,118 @@ Section cell.
     We need a stronger model of prophecy to know that
     the prophetic value of the input satisfies [Φ']. *)
   Lemma cell_from_uniq_type {𝔄} (Φ: pred' 𝔄) ty :
-    typed_val cell_from_uniq (fn<α>(∅; &uniq{α} ty) → &uniq{α} (cell ty))
-      (λ post '-[(a, _)], Φ a ∧ ∀Φ': pred' 𝔄, post (Φ, Φ')).
+    typed_val cell_from_uniq
+      ((fn<α>(∅; &uniq{α} ty) → &uniq{α} (cell ty))
+        (λ _ post '-[(a, _)], Φ a ∧ ∀ ξ, post (Φ, ξ))) tt.
   Proof.
     eapply type_fn; [apply _|]=> α ??[x[]]. simpl_subst.
-    iIntros (?[vπ[]]?) "#LFT _ #PROPH #UNIQ E Na L C /=[x _] #?".
-    have ?: Inhabited 𝔄 := populate (vπ inhabitant).1.
+    iIntros (?[[v ξ][]]?) "#LFT _ #PROPH E Na L C /=[x _] #Obs".
+    iMod (proph_obs_sat with "PROPH Obs") as (?) "%Obs"; [ done |].
     rewrite tctx_hasty_val. iDestruct "x" as ([|]) "[#⧖ box]"=>//.
     case x as [[|x|]|]=>//=. rewrite split_mt_uniq_bor.
     iDestruct "box" as "[[#In uniq] †]". do 2 wp_seq.
-    iDestruct "uniq" as (?? ξi [? _]) "(↦ & Vo & Bor)".
+    iDestruct "uniq" as (???) "(↦ & %&%& Vo & Bor)".
     iMod (lctx_lft_alive_tok α with "E L") as (?) "(α & L & ToL)"; [solve_typing..|].
     iMod (bor_acc_cons with "LFT Bor α") as
       "[(%&%& >#⧖' & Pc &%& >↦' & ty) ToBor]"; [done|].
     iMod (uniq_strip_later with "Vo Pc") as (<-<-) "[Vo Pc]".
-    iMod (uniq_intro (const (Φ: predₛ 𝔄)) with "PROPH UNIQ") as
-      (ζj) "[Vo' Pc']"; [done|]. set ζ := PrVar _ ζj.
+    iMod (uniq_intro (Φ: predₛ 𝔄) with "PROPH") as (ζ γ' ?) "[Vo' Pc']"; [done|].
     iMod ("ToBor" with "[Vo Pc] [↦' ty Pc']") as "[Bor α]"; last first.
     - iMod ("ToL" with "α L") as "L". rewrite cctx_interp_singleton. do 2 wp_seq.
-      iApply ("C" $! [# #x] -[λ π, (_, π ζ)] with "Na L [↦ † Vo' Bor] []"); last first.
-      { iApply proph_obs_impl; [|done]=>/= π. by case (vπ π)=> ? _[_ ?]. }
+      iApply ("C" $! [# #x] -[(_, ζ)] with "Na L [↦ † Vo' Bor] []"); last first.
+      { iApply proph_obs_impl; [|done]=>/= ? [_ ?]. auto. }
       iSplit; [|done]. rewrite tctx_hasty_val. iExists _. iFrame "⧖ †".
-      iNext. rewrite split_mt_uniq_bor. iFrame "In". iExists _, _, _. by iFrame.
-    - iNext. iFrame "⧖' Pc' ↦' ty". iExists _. iSplit; [done|].
-      iApply proph_obs_impl; [|done]=>/= π. by case (vπ π)=>/= ??[? _].
-    - iIntros "!> (%&%&_&_&%&?&%&%&%&>->&_& ⧖'' &?)". iExists _, _.
-      iFrame "⧖''". iSplitL "Vo Pc"; last first. { iExists _. by iFrame. }
-      iMod (uniq_update with "UNIQ Vo Pc") as "[_ $]"; [solve_ndisj|done].
+      iNext. rewrite split_mt_uniq_bor. iFrame "In". by iFrame.
+    - iNext. iFrame "⧖' Pc' ↦' ty". iPureIntro. tauto.
+    - iIntros "!> (%&%&_&_&%&?&%&%&?& ⧖'' &?)". iFrame "⧖''".
+      iMod (uniq_update with "Vo Pc") as "[_ $]". by iFrame.
   Qed.
 
   Definition cell_get_uniq: val := fn: ["x"] := Skip;; return: ["x"].
 
   (* Rust's Cell::get_mut *)
   Lemma cell_get_uniq_type {𝔄} Ψ (ty: type 𝔄) :
-    typed_val cell_get_uniq (fn<α>(∅; &uniq{α} (cell ty)) → &uniq{α} (!{Ψ} ty))
-      (λ post '-[(Φ, Φ')], ∀a a': 𝔄, Φ a → Φ' = Ψ → Ψ a ∧ post (a, a')).
+    typed_val cell_get_uniq
+      ((fn<α>(∅; &uniq{α} (cell ty)) → &uniq{α} (!{Ψ} ty))
+        (λ π post '-[(Φ, ξ)],
+          ∀a ζ, Φ a → @read_proph ξ (predₛ _) π = Ψ → Ψ a ∧ post (a, ζ))) tt.
   Proof.
     eapply type_fn; [apply _|]=> α ??[x[]]. simpl_subst.
-    iIntros (?[vπ[]]?) "LFT #TIME #PROPH UNIQ E Na L C /=[x _] Obs".
+    iIntros (?[[v ξ][]]?) "LFT #TIME #PROPH E Na L C /=[x _] Obs".
     rewrite tctx_hasty_val. iDestruct "x" as ([|]) "[_ box]"=>//.
     case x as [[|x|]|]=>//=. rewrite split_mt_uniq_bor.
     iDestruct "box" as "[[#In ↦uniq] †]". wp_bind Skip.
     iApply (wp_cumulative_time_receipt with "TIME"); [done|]. wp_seq.
-    iIntros "⧗". iDestruct "↦uniq" as (?? ξi [? Eq]) "(↦ & Vo & Bor)".
-    move: Eq. set ξ := PrVar _ ξi=> Eq.
+    iIntros "⧗". iDestruct "↦uniq" as (???) "(↦ & %γ & % & Vo & Bor)".
     iMod (lctx_lft_alive_tok α with "E L") as (?) "(α & L & ToL)"; [solve_typing..|].
     iMod (bor_acc_cons with "LFT Bor α") as
-      "[(%&%&_& Pc &%& >↦' & %Φ & big) ToBor]"; [done|]. wp_seq.
-    iDestruct "big" as (aπ ?->) "(Obs' & #⧖ & ty)". iCombine "Obs Obs'" as "Obs".
+      "[(%&%&_& Pc &%& >↦' & big) ToBor]"; [done|]. wp_seq.
+    iDestruct "big" as (a ?) "(%Obs' & #⧖ & ty)".
     iMod (cumulative_persistent_time_receipt with "TIME ⧗ ⧖") as "#⧖S"; [done|].
-    iMod (uniq_strip_later with "Vo Pc") as (Eq' <-) "[Vo Pc]".
-    have ->: vπ = λ π, (Φ, π ξ). { by rewrite [vπ]surjective_pairing_fun Eq Eq'. }
-    iMod (uniq_preresolve ξ [] (const Ψ) 1%Qp with "PROPH Vo Pc []")
-      as "(Obs' &_& ToPc)"; [done..|]. iCombine "Obs' Obs" as "#?".
-    iMod (uniq_intro aπ with "PROPH UNIQ") as (ζj) "[Vo' Pc']"; [done|].
-    set ζ := PrVar _ ζj. have ?: Inhabited 𝔄 := populate (aπ inhabitant).
+    iMod (uniq_strip_later with "Vo Pc") as (<-<-) "[Vo Pc]".
+    iMod (uniq_preresolve (𝔄:=predₛ _) γ ξ [] (const Ψ) 1%Qp with "PROPH Vo Pc []")
+      as "(#Obs' &_& ToPc)"; [done..|]. iCombine "Obs' Obs" as "#Obs''".
+    iMod (proph_obs_sat with "PROPH Obs''") as (?) "[% %Imp]"; [ done |].
+    iMod (uniq_intro a with "PROPH") as (ζ γ' ?) "[Vo' Pc']"; [done|].
     iMod ("ToBor" with "[ToPc] [↦' ty Pc']") as "[Bor α]"; last first.
     - iMod ("ToL" with "α L") as "L". rewrite cctx_interp_singleton. do 2 wp_seq.
-      iApply ("C" $! [# #x] -[λ π, (_, π ζ)] with "Na L [↦ † Vo' Bor] []"); last first.
-      { iApply proph_obs_impl; [|done]=>/= π. case (vπ π)=>/= ??[->[Imp ?]].
-        by apply Imp. }
-      iSplit; [|done]. rewrite tctx_hasty_val. iExists _. iFrame "⧖S †". iNext.
-      rewrite split_mt_uniq_bor. iFrame "In". iExists _, _, _. by iFrame.
-    - iNext. iExists _, _. iFrame "⧖ Pc'". iExists _. iFrame "↦' ty".
-      iApply proph_obs_impl; [|done]=>/= π. case (vπ π)=>/= ??[->[Imp ?]].
-      apply Imp=>//. apply (aπ π).
-    - iIntros "!> (%&%&(#⧖' & Pc' &%& ↦ & Obs' & ty)) !>!>".
-      iFrame "⧖' ↦ ty Obs'". iExists _. iSplitL; [|done]. iApply "ToPc". iApply proph_eqz_refl.
+      iApply ("C" $! [# #x] -[(_, ζ)] with "Na L [↦ † Vo' Bor] []"); last first.
+      { iApply proph_obs_impl; [|done]=>/= ?. intros [? Imp']. by apply Imp'. }
+      iSplit; [|done]. rewrite tctx_hasty_val. iFrame "⧖S †". iNext.
+      rewrite split_mt_uniq_bor. iFrame "In". by iFrame.
+    - iNext. iFrame "⧖ Pc' ↦' ty". iPureIntro. by apply Imp.
+    - iIntros "!> (%&%&(#⧖' & _ &%& ↦ & >%Obs & ty)) !> !>".
+      iExists Ψ. iFrame "⧖' ↦ ty %". iApply "ToPc". by iApply proph_obs_true.
   Qed.
 
   (** Updating the Invariant *)
 
-  Lemma tctx_cell_set_inv {𝔄 𝔅l} (Φ: pred' 𝔄) ty n p (T: tctx 𝔅l) E L :
-    tctx_incl E L (p ◁ own_ptr n (cell ty) +:: T) (p ◁ own_ptr n (cell ty) +:: T)
-      (λ post '(Φ' -:: bl), (∀a: 𝔄, Φ' a → Φ a) ∧ post (Φ -:: bl)).
+  Lemma tctx_cell_set_inv {𝔄} ty n p ps E L :
+    tctx_incl E L
+      +[p ◁ own_ptr n (cell ty); ps ◁ box(snapshot (mapping 𝔄))]
+      +[p ◁ own_ptr n (cell ty); ps ◁ box(snapshot (mapping 𝔄))]
+        (λ _ post '-[Φ; Φ'], (∀a: 𝔄, Φ a → Φ' a) ∧ post -[Φ'; Φ']).
   Proof.
     eapply tctx_incl_impl.
-    - eapply tctx_incl_trans; [apply tctx_cell_into_inner|apply (tctx_cell_new _ Φ)].
-    - move=> ?[??][Imp ?]??. split; by [apply Imp|].
-    - move=>/= ???[??]. by f_equiv.
+    - eapply tctx_incl_trans; [apply tctx_cell_into_inner|].
+      { apply tctx_cell_new. }
+    - move=> ??[?[?[]]][Imp ?]??. split; by [apply Imp|].
+    - move=>/= ??????[?[?[]]]. by f_equiv.
   Qed.
 
   Definition cell_set_inv: val :=
-    fn: ["x"] := let: "r" := new [ #0] in delete [ #1; "x"];; return: ["r"].
+    fn: ["x"; "s"] :=
+      let: "r" := new [ #0] in
+      delete [ #1; "x"];;
+      return: ["r"].
 
-  Lemma cell_set_inv_type {𝔄} (Φ: pred' 𝔄) ty :
-    typed_val cell_set_inv (fn<α>(∅; &uniq{α} (cell ty)) → ())
-      (λ post '-[(Φ', Φ'')], (∀a: 𝔄, Φ' a → Φ a) ∧ (Φ'' = Φ → post ())).
+  Lemma cell_set_inv_type {𝔄} ty :
+    typed_val cell_set_inv
+      ((fn<α>(∅; &uniq{α} (cell ty), snapshot (mapping 𝔄)) → ())
+        (λ π post '-[(Φ', ξ); Φ], (∀a: 𝔄, Φ' a → Φ a) ∧ (@read_proph ξ (predₛ _) π = Φ → post ()))) tt.
   Proof.
     eapply type_fn; [apply _|]=> α ??[x[]]. simpl_subst.
-    iIntros (?[vπ[]]?) "LFT _ PROPH UNIQ E Na L C /=[x _] Obs".
+    iIntros (?[]?[[v ξ][Φ[]]]?) "LFT _ #PROPH E Na L C /=[x _] #Obs".
+    iMod (proph_obs_sat with "PROPH Obs") as (?) "%Imp"; [ done |].
     rewrite tctx_hasty_val. iDestruct "x" as ([|]) "[_ box]"=>//.
-    case x as [[|x|]|]=>//. iDestruct "box" as "[(%vl & ↦x & [_ uniq]) †x]".
+    case x as [[|x|]|]=>//. iDestruct "box" as "[(%vl & ↦x & [_ uniq]) †x]". simpl_subst.
     wp_apply wp_new; [done..|]. iIntros (?) "[†r ↦r]". wp_seq. case vl as [|[[]|][]]=>//.
-    iDestruct "uniq" as (? i [? Eq']) "[Vo Bor]". set ξ := PrVar _ i.
+    iDestruct "uniq" as (? i γ ?) "[Vo Bor]".
     iMod (lctx_lft_alive_tok α with "E L") as (?) "(α & L & ToL)"; [solve_typing..|].
     iMod (bor_acc with "LFT Bor α") as "[big Toα]"; [done|]. rewrite freeable_sz_full.
     wp_apply (wp_delete with "[$↦x $†x]"); [done|]. iIntros "_". do 3 wp_seq.
-    iDestruct "big" as (??) "(_& Pc &%& ↦ &%&%&%&->& Obs' & #⧖ & ty)".
-    iDestruct (uniq_agree with "Vo Pc") as %[Eq <-].
-    iMod (uniq_update ξ (const Φ) with "UNIQ Vo Pc") as "[Vo Pc]"; [done|].
-    iMod (uniq_resolve _ [] 1%Qp with "PROPH Vo Pc []") as "(Obs'' & Pc &_)"; [done..|].
-    iCombine "Obs Obs'" as "Obs". iCombine "Obs'' Obs" as "#?".
+    iDestruct "big" as (??) "(_& Pc &%& ↦ & % & %d & % & #⧖ & ty)".
+    iDestruct (uniq_agree with "Vo Pc") as %[<-<-].
+    iMod (uniq_update γ ξ Φ 1 with "Vo Pc") as "[Vo Pc]".
+    iMod (uniq_resolve with "PROPH Vo Pc") as "(Obs' & Pc)"; [done..|].
+    iCombine "Obs Obs'" as "#Obs'".
     iMod ("Toα" with "[↦ ty Pc]") as "[_ α]".
-    { iNext. iFrame "⧖ Pc ↦ ty". iExists _. iSplitR; [done|]. iApply proph_obs_impl; [|done]=>/= π.
-      move: (equal_f Eq π)=>/=. case (vπ π)=>/= ??->[_[[Imp _]?]]. by apply Imp. }
+    { iNext. iSpecialize ("Pc" $! d). iFrame "⧖ Pc ↦ ty". iPureIntro. by apply Imp. }
     iMod ("ToL" with "α L") as "L". rewrite cctx_interp_singleton.
     iApply ("C" $! [# #_] -[_] with "Na L [↦r †r] []").
     - iSplit; [|done]. rewrite tctx_hasty_val -freeable_sz_full. iExists _.
       iFrame "⧖ †r". iNext. iExists _. iFrame "↦r". by rewrite unit_ty_own.
-    - iApply proph_obs_impl; [|done]=>/= π. move: (equal_f Eq π) (equal_f Eq' π)=>/=.
-      case (vπ π)=>/= ??->->[->[[_ Imp]_]]. by apply Imp.
+    - iApply proph_obs_impl; [|done]=>/= π. move=>- [Imp' ?]. by apply Imp'.
   Qed.
 
   (** Reading from a Cell *)
@@ -368,8 +352,9 @@ Section cell.
      to enter the model. *)
   (* Rust's Cell::get *)
   Lemma cell_get_type {𝔄} (ty: type 𝔄) `{!Copy ty} :
-    typed_val (cell_get ty) (fn<α>(∅; &shr{α} (cell ty)) → ty)
-      (λ post '-[Φ], ∀a: 𝔄, Φ a → post a).
+    typed_val (cell_get ty)
+      ((fn<α>(∅; &shr{α} (cell ty)) → ty)
+        (λ _ post '-[Φ], ∀a: 𝔄, Φ a → post a)) tt.
   Proof.
     eapply type_fn; [apply _|]=> ???[?[]]. simpl_subst. via_tr_impl.
     { iApply type_deref; [solve_extract|solve_typing|done|]. intro_subst.
@@ -377,7 +362,7 @@ Section cell.
       intro_subst. iApply typed_body_tctx_incl; [apply tctx_cell_into_inner|].
       iApply type_delete; [solve_extract|done|done|].
       iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
-    by move=> ?[?[]]/=.
+    by move=> ??[?[]]/=.
   Qed.
 
   (** Writing to a Cell *)
@@ -390,20 +375,21 @@ Section cell.
 
   (* Rust's Cell::set *)
   Lemma cell_set_type {𝔄} (ty: type 𝔄) :
-    typed_val (cell_set ty) (fn<α>(∅; &shr{α} (cell ty), ty) → ())
-      (λ post '-[Φ; a], Φ a ∧ post ()).
+    typed_val (cell_set ty)
+      ((fn<α>(∅; &shr{α} (cell ty), ty) → ())
+        (λ _ post '-[Φ; a], Φ a ∧ post ())) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[c[x[]]]. simpl_subst.
-    iIntros (?(?&?&[])?) "#LFT TIME PROPH UNIQ #E Na L C /=(c & x &_) #?".
+    iIntros (?(?&?&[])?) "#LFT TIME PROPH #E Na L C /=(c & x &_) #Obs".
+    iMod (proph_obs_sat with "PROPH Obs") as (?) "[%%]"; [ done |].
     rewrite !tctx_hasty_val. iDestruct "c" as ([|d]) "[_ bcell]"=>//=.
     case c as [[|c|]|]=>//=. rewrite split_mt_ptr.
     case d as [|]; first by iDestruct "bcell" as "[>[] _]".
-    iDestruct "bcell" as "[(%& >↦c & cell) †c]".
+    iDestruct "bcell" as "[(%& >↦c & Bor) †c]".
     iDestruct "x" as ([|]) "[#⧖ bty]"=>//=. case x as [[|x|]|]=>//=.
     iDestruct "bty" as "[(%& >↦x & ty) †x]". wp_read. wp_let.
     rewrite -heap_mapsto_vec_singleton !freeable_sz_full.
     wp_apply (wp_delete with "[$↦c $†c]"); [done|]. iIntros "_".
-    iDestruct "cell" as (?->) "Bor".
     iMod (lctx_lft_alive_tok α with "E L") as (?) "(α & L & ToL)"; [solve_typing..|].
     iMod (na_bor_acc with "LFT Bor α Na") as "(big & Na & Toα)"; [solve_ndisj..|].
     wp_seq. iDestruct "big" as (??) "(_&_&%& ↦c' & ty')".
@@ -412,10 +398,10 @@ Section cell.
     rewrite -Eq. wp_apply (wp_delete with "[$↦x $†x]"); [done|]. iIntros "_".
     do 3 wp_seq. wp_apply wp_new; [done..|]. iIntros (?) "[†r ↦r]".
     iMod ("Toα" with "[↦c' ty] Na") as "[α Na]".
-    { iNext. iExists _, _. iSplit. { by iApply proph_obs_impl; [|done]=>/= ?[? _]. }
+    { iNext. iExists _, _. iSplit; [ done |].
       iFrame "⧖". iExists _. iFrame. }
     iMod ("ToL" with "α L") as "L".
-    rewrite cctx_interp_singleton. iApply ("C" $! [# #_] -[const ()] with "Na L [-]").
+    rewrite cctx_interp_singleton. iApply ("C" $! [# #_] -[()] with "Na L [-]").
     - iSplitL; [|done]. rewrite tctx_hasty_val. iExists _. iFrame "⧖".
       rewrite -freeable_sz_full. iFrame "†r". iNext. iExists _. iFrame "↦r".
       by rewrite unit_ty_own.
@@ -431,24 +417,24 @@ Section cell.
 
   (* Rust's Cell::replace *)
   Lemma cell_replace_type {𝔄} (ty: type 𝔄) :
-    typed_val (cell_replace ty) (fn<α>(∅; &shr{α} (cell ty), ty) → ty)
-      (λ post '-[Φ; a], Φ a ∧ ∀a': 𝔄, Φ a' → post a').
+    typed_val (cell_replace ty)
+      ((fn<α>(∅; &shr{α} (cell ty), ty) → ty)
+        (λ _ post '-[Φ; a], Φ a ∧ ∀a': 𝔄, Φ a' → post a')) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[c[x[]]]. simpl_subst.
-    iIntros (?(?&?&[])?) "#LFT TIME PROPH UNIQ #E Na L C /=(c & x &_) Obs".
+    iIntros (?(?&v&[])?) "#LFT TIME PROPH #E Na L C /=(c & x &_) #Obs".
+    iMod (proph_obs_sat with "PROPH Obs") as (?) "[%%]"; [ done |].
     rewrite !tctx_hasty_val. iDestruct "c" as ([|d]) "[_ bcell]"=>//=.
     case c as [[|c|]|]=>//=. rewrite split_mt_ptr.
     case d as [|]; first by iDestruct "bcell" as "[>[] _]".
-    iDestruct "bcell" as "[(%& >↦c & cell) †c]".
+    iDestruct "bcell" as "[(%& >↦c & Bor) †c]".
     iDestruct "x" as ([|]) "[#⧖ bty]"=>//=. case x as [[|x|]|]=>//=.
     iDestruct "bty" as "[(%& >↦x & ty) †x]". wp_read. wp_let.
     rewrite -heap_mapsto_vec_singleton !freeable_sz_full.
     wp_apply (wp_delete with "[$↦c $†c]"); [done|]. iIntros "_".
-    iDestruct "cell" as (?->) "Bor".
     iMod (lctx_lft_alive_tok α with "E L") as (?) "(α & L & ToL)"; [solve_typing..|].
     iMod (na_bor_acc with "LFT Bor α Na") as "(big & Na & Toα)"; [solve_ndisj..|].
-    wp_seq. iDestruct "big" as (??) "(Obs' & #⧖' &%& ↦c' & ty')".
-    iCombine "Obs Obs'" as "#?".
+    wp_seq. iDestruct "big" as (??) "(% & #⧖' &%& ↦c' & ty')".
     iDestruct (ty_size_eq with "ty") as %Eq. iDestruct (ty_size_eq with "ty'") as %?.
     wp_apply wp_new; [lia|done|]. iIntros (?) "[†r ↦r]". wp_let.
     wp_apply (wp_memcpy with "[$↦r $↦c']"); [rewrite ?repeat_length; lia..|].
@@ -456,13 +442,13 @@ Section cell.
     iIntros "[↦c' ↦x]". wp_seq. rewrite -{1}Eq.
     wp_apply (wp_delete with "[$↦x $†x]"); [lia|]. iIntros "_". do 3 wp_seq.
     iMod ("Toα" with "[↦c' ty] Na") as "[α Na]".
-    { iNext. iExists _, _. iSplit. { by iApply proph_obs_impl; [|done]=>/= ?[[? _]_]. }
+    { iNext. iExists v, _. iSplit; [ done |].
       iFrame "⧖". iExists _. iFrame. }
     iMod ("ToL" with "α L") as "L".
     rewrite cctx_interp_singleton. iApply ("C" $! [# #_] -[_] with "Na L [-]").
     - iSplitL; [|done]. rewrite tctx_hasty_val. iExists _. iFrame "⧖'".
       rewrite Nat2Z.id -freeable_sz_full. iFrame "†r". iNext. iExists _. iFrame.
-    - iApply proph_obs_impl; [|done]=>/= ?[[_ Imp]?]. by apply Imp.
+    - iApply proph_obs_impl; [|done]=>/= ?[? Imp]. by apply Imp.
   Qed.
 
   (** Create a shared cell from a unique borrow.
@@ -478,20 +464,20 @@ Section cell.
 
   (* In this rule, we lose the prophecy information *)
   Lemma fake_shared_cell_type {𝔄} (ty: type 𝔄) Φ :
-    typed_val fake_shared_cell (fn<α>(∅; &uniq{α} ty) → &shr{α} (cell ty))
-      (λ post '-[(a, _)], Φ a ∧ post Φ).
+    typed_val fake_shared_cell
+      ((fn<α>(∅; &uniq{α} ty) → &shr{α} (cell ty))
+        (λ _ post '-[(a, _)], Φ a ∧ post Φ)) tt.
   Proof.
     eapply type_fn; [apply _|]=> ???[?[]]. simpl_subst. via_tr_impl.
-    { iApply type_let; [apply (cell_from_uniq_type Φ)|solve_extract|done|].
+    { iApply type_let; [apply (cell_from_uniq_type Φ)|solve_extract|apply reflexivity|].
       intro_subst. iApply type_letcall; [solve_typing|solve_extract|solve_typing|].
       intro_subst. iApply type_deref; [solve_extract|solve_typing|done|].
       intro_subst. iApply type_share; [solve_extract|solve_typing|].
       iApply type_letalloc_1; [solve_extract|done|]. intro_subst.
       iApply type_delete; [solve_extract|done|done|].
       iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
-    by move=> ?[[??][]][??]/=.
+    by move=> ??[[??][]][??]/=.
   Qed.
 End cell.
 
-Global Hint Resolve cell_resolve cell_real cell_subtype cell_eqtype
-  : lrust_typing.
+Global Hint Resolve cell_resolve cell_subtype cell_eqtype : lrust_typing.

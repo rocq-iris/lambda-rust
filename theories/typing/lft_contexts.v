@@ -1,4 +1,4 @@
-From iris.proofmode Require Import tactics.
+From iris.proofmode Require Import proofmode.
 From iris.bi Require Import fractional.
 From lrust.util Require Import basic.
 From lrust.lang Require Import proofmode.
@@ -23,14 +23,15 @@ Notation llctx := (list llctx_elt).
 
 Notation "κ ⊑ₗ κl" := (@pair lft (list lft) κ κl) (at level 55).
 
-(* External lifetime context. *)
-Definition elctx_elt_interp `{!invGS Σ, !lftGS Σ} (x : elctx_elt) : iProp Σ :=
-  (x.1 ⊑ x.2)%I.
-Notation elctx_interp := (big_sepL (λ _, elctx_elt_interp)).
-
 Section lft_contexts.
   Context `{!invGS Σ, !lftGS Σ}.
   Implicit Type (κ: lft).
+
+  (* External lifetime context. *)
+  Definition elctx_elt_interp `{!invGS Σ, !lftGS Σ} (x : elctx_elt) : iProp Σ :=
+    (x.1 ⊑ x.2)%I.
+  Definition elctx_interp (E : elctx) : iProp Σ :=
+    ([∗ list] x ∈ E, elctx_elt_interp x)%I.
 
   Global Instance elctx_interp_permut :
     Proper ((≡ₚ) ==> (⊣⊢)) elctx_interp.
@@ -148,7 +149,8 @@ Section lft_contexts.
 
   Lemma lctx_lft_incl_external κ κ' : κ ⊑ₑ κ' ∈ E → lctx_lft_incl κ κ'.
   Proof.
-    iIntros (??) "_!>?". by rewrite /elctx_elt_interp big_sepL_elem_of //.
+    iIntros (??) "_ !> #HE".
+    rewrite /elctx_interp /elctx_elt_interp big_sepL_elem_of //. done.
   Qed.
 
   Lemma lctx_lft_incl_external' κ κ' κ'' :
@@ -243,7 +245,7 @@ Section lft_contexts.
   Lemma lctx_lft_alive_local κ κs:
     κ ⊑ₗ κs ∈ L → Forall lctx_lft_alive κs → lctx_lft_alive κ.
   Proof.
-    iIntros ([i HL]%elem_of_list_lookup_1 Hκs F qL ?) "#HE HL".
+    iIntros ([i HL]%list_elem_of_lookup_1 Hκs F qL ?) "#HE HL".
     iDestruct "HL" as "[HL1 HL2]". rewrite {2}/llctx_interp /llctx_elt_interp.
     iDestruct (big_sepL_lookup_acc with "HL2") as "[Hκ Hclose]". done.
     iDestruct "Hκ" as (κ0) "(EQ & Htok & #Hend)". simpl. iDestruct "EQ" as %->.
@@ -291,7 +293,7 @@ Section lft_contexts.
     ∀ qL, llctx_interp L qL -∗ □ (elctx_interp E -∗ elctx_interp E').
 
   Lemma elctx_sat_nil : elctx_sat [].
-  Proof. by iIntros (?) "_!>_". Qed.
+  Proof. iIntros (?) "_ !> _". by rewrite /elctx_interp /=. Qed.
 
   Lemma elctx_sat_lft_incl E' κ κ' :
     lctx_lft_incl κ κ' → elctx_sat E' → elctx_sat (κ ⊑ₑ κ' :: E').
@@ -319,13 +321,13 @@ Section lft_contexts.
   Lemma elctx_sat_head E' κ κ' :
     elctx_sat (κ ⊑ₑ κ' :: E') → lctx_lft_incl κ κ'.
   Proof.
-    iIntros (InE' ?) "L". iDestruct (InE' with "L") as "#InE'"=>/=.
+    iIntros (InE' ?) "L". iDestruct (InE' with "L") as "#InE'". rewrite /elctx_interp /=.
     iIntros "!> #E". iDestruct ("InE'" with "E") as "[$ _]".
   Qed.
   Lemma elctx_sat_tail E' e :
     elctx_sat (e :: E') → elctx_sat E'.
   Proof.
-    iIntros (eE' ?) "L". iDestruct (eE' with "L") as "#eE'"=>/=.
+    iIntros (eE' ?) "L". iDestruct (eE' with "L") as "#eE'"=>/=. rewrite /elctx_interp /=.
     iIntros "!> #E". iDestruct ("eE'" with "E") as "[_ $]".
   Qed.
 

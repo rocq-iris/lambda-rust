@@ -1,181 +1,189 @@
+Import EqNotations.
 From iris.algebra Require Import auth cmra functions gmap dfrac_agree.
 From iris.proofmode Require Import proofmode.
 From iris.base_logic Require Import invariants.
-From lrust.util Require Import discrete_fun.
+From lrust.util Require Import basic discrete_fun.
 From lrust.prophecy Require Import prophecy.
 From lrust.lifetime Require Import lifetime_sig.
 
-Implicit Type (𝔄i: syn_typei) (𝔄: syn_type).
+Implicit Type (𝔄: syn_type).
 
 (** * Camera for Unique Borrowing *)
 
-Local Definition uniq_itemR 𝔄i := dfrac_agreeR (leibnizO (proph 𝔄i * nat)).
-Local Definition uniq_gmapUR 𝔄i := gmapUR positive (uniq_itemR 𝔄i).
-Local Definition uniq_smryUR := discrete_funUR uniq_gmapUR.
-Definition uniqUR: ucmra := authUR uniq_smryUR.
+Definition uniqR: cmra := dfrac_agreeR (leibnizO ({𝔄: syn_type & 𝔄} * nat)).
 
-Local Definition item {𝔄i} q vπ d : uniq_itemR 𝔄i :=
-  @to_frac_agree (leibnizO _) q (vπ, d).
-Local Definition line ξ q vπ d : uniq_smryUR :=
-  .{[ξ.(pv_ty) := {[ξ.(pv_id) := item q vπ d]}]}.
-Local Definition add_line ξ q vπ d (S: uniq_smryUR) : uniq_smryUR :=
-  .<[ξ.(pv_ty) := <[ξ.(pv_id) := item q vπ d]> (S ξ.(pv_ty))]> S.
+Local Definition tok {𝔄} q (v: 𝔄) (d: nat) : uniqR :=
+  @to_frac_agree _ (leibnizO _) q (existT 𝔄 v, d).
 
-Definition uniqΣ: gFunctors := #[GFunctor uniqUR].
-Class uniqPreG Σ := UniqPreG { uniq_preG_inG :: inG Σ uniqUR }.
-Class uniqG Σ := UniqG { uniq_inG :: uniqPreG Σ; uniq_name: gname }.
-Global Instance subG_uniqPreG Σ : subG uniqΣ Σ → uniqPreG Σ.
+Definition uniqΣ: gFunctors := #[GFunctor uniqR].
+Class uniqG Σ := UniqG { uniq_inG :: inG Σ uniqR }.
+Global Instance subG_uniasqG Σ : subG uniqΣ Σ → uniqG Σ.
 Proof. solve_inG. Qed.
-
-Definition uniqN: namespace := lft_userN .@ "uniq".
 
 (** * Iris Propositions *)
 
 Section defs.
 Context `{!invGS Σ, !prophG Σ, !uniqG Σ}.
 
-(** Unique Reference Context *)
-Definition uniq_inv: iProp Σ := ∃S, own uniq_name (● S).
-Definition uniq_ctx: iProp Σ := inv uniqN uniq_inv.
-
-Local Definition own_line ξ q vπ d := own uniq_name (◯ line ξ q vπ d).
+Local Definition own_uniq {𝔄} γ q (v: 𝔄) d := own γ (tok q v d).
 
 (** Value Observer *)
-Definition val_obs (ξ: proph_var) (vπ: proph ξ.(pv_ty)) (d: nat) : iProp Σ :=
-  own_line ξ (1/2) vπ d.
+Definition val_obs {𝔄} γ (v: 𝔄) (d: nat) : iProp Σ :=
+  own_uniq γ (1/2) v d.
 
 (** Prophecy Controller *)
-Local Definition val_obs2 ξ vπ d : iProp Σ := own_line ξ 1 vπ d.
-Definition proph_ctrl (ξ: proph_var) (vπ: proph ξ.(pv_ty)) (d: nat) : iProp Σ :=
-  (val_obs ξ vπ d ∗ 1:[ξ]) ∨ ((∃vπ' d', val_obs2 ξ vπ' d') ∗ (.$ ξ) :== vπ).
+Local Definition val_obs2 {𝔄} γ (v: 𝔄) d : iProp Σ := own_uniq γ 1 v d.
+Definition proph_ctrl {𝔄} γ (ξ: proph_var) (v: 𝔄) (d: nat) : iProp Σ :=
+  (val_obs γ v d ∗ 1:[ξ]) ∨
+  ((∃ (v': 𝔄) d', val_obs2 γ v' d') ∗ ⟨π, read_proph ξ π = v⟩).
 End defs.
 
-Notation ".VO[ ξ ]" := (val_obs ξ) (at level 5, format ".VO[ ξ ]") : bi_scope.
-Local Notation ".VO2[ ξ ]" := (val_obs2 ξ)
-  (at level 5, format ".VO2[ ξ ]") : bi_scope.
-Notation ".PC[ ξ ]" := (proph_ctrl ξ)
-  (at level 5, format ".PC[ ξ ]") : bi_scope.
+Notation ".VO[ γ ]" := (val_obs γ) (at level 5, format ".VO[ γ ]") : bi_scope.
+Local Notation ".VO2[ γ ]" := (val_obs2 γ)
+  (at level 5, format ".VO2[ γ ]") : bi_scope.
+Notation ".PC[ γ ]" := (proph_ctrl γ)
+  (at level 5, format ".PC[ γ ]") : bi_scope.
 
 (** * Lemmas *)
 
-Definition prval_to_inh {𝔄} (vπ: proph 𝔄) : inh_syn_type 𝔄 :=
-  to_inh_syn_type (vπ inhabitant).
-
 Section lemmas.
-Context `{!invGS Σ, !prophG Σ, !uniqG Σ}.
+Context `{!invGS Σ, !prophG Σ, !uniqG Σ} {𝔄}.
 
-Global Instance uniq_ctx_persistent : Persistent uniq_ctx := _.
-Global Instance val_obs_timeless ξ vπ d : Timeless (.VO[ξ] vπ d) := _.
+Implicit Types (v: 𝔄).
 
-Local Lemma own_line_agree ξ q q' vπ d vπ' d' :
-  own_line ξ q vπ d -∗ own_line ξ q' vπ' d' -∗ ⌜(q + q' ≤ 1)%Qp ∧ vπ = vπ' ∧ d = d'⌝.
+Global Instance val_obs_timelesss γ v d : Timeless (.VO[γ] v d) := _.
+
+Local Lemma own_uniq_agree γ q q' v d v' d' :
+  own_uniq γ q v d -∗ own_uniq γ q' v' d' -∗ ⌜(q + q' ≤ 1)%Qp ∧ v = v' ∧ d = d'⌝.
 Proof.
   iIntros "line line'". iDestruct (own_valid_2 with "line line'") as %Val.
   iPureIntro. move: Val.
-  rewrite -auth_frag_op auth_frag_valid discrete_fun_singleton_op
-    discrete_fun_singleton_valid singleton_op singleton_valid.
-  by move/frac_agree_op_valid=> [?[=]].
+  move/frac_agree_op_valid=> [?[= Eqv]?].
+  rewrite <- (eq_sigT_snd Eqv). rewrite ->(proof_irrel _ (eq_refl 𝔄)). auto.
 Qed.
 
-Local Lemma vo_vo2 ξ vπ d : .VO[ξ] vπ d ∗ .VO[ξ] vπ d ⊣⊢ .VO2[ξ] vπ d.
-Proof.
-  by rewrite -own_op -auth_frag_op discrete_fun_singleton_op singleton_op /item
-    -frac_agree_op Qp.half_half.
-Qed.
+Local Lemma vo_vo2 γ v d : .VO[γ] v d ∗ .VO[γ] v d ⊣⊢ .VO2[γ] v d.
+Proof. by rewrite -own_op /tok -frac_agree_op Qp.half_half. Qed.
 
-Local Lemma vo_pc ξ vπ d vπ' d' :
-  .VO[ξ] vπ d -∗ .PC[ξ] vπ' d' -∗ ⌜vπ = vπ'⌝ ∗ ⌜d = d'⌝ ∗ .VO2[ξ] vπ d ∗ 1:[ξ].
+Local Lemma vo_pc γ ξ v d v' d' :
+  .VO[γ] v d -∗ .PC[γ] ξ v' d' -∗ ⌜v = v'⌝ ∗ ⌜d = d'⌝ ∗ .VO2[γ] v d ∗ 1:[ξ].
 Proof.
   iIntros "Vo [[Vo' ?]|[(%&%& Vo2) _]]";
-  [|by iDestruct (own_line_agree with "Vo Vo2") as %[? _]].
-  iDestruct (own_line_agree with "Vo Vo'") as %[_[->->]].
+  [|by iDestruct (own_uniq_agree with "Vo Vo2") as %[? _]].
+  iDestruct (own_uniq_agree with "Vo Vo'") as %[_[->->]].
   do 2 (iSplit; [done|]). rewrite -vo_vo2. iFrame.
 Qed.
 
 (** Initialization *)
 
-Lemma uniq_init `{!uniqPreG Σ} E :
-  ↑uniqN ⊆ E → ⊢ |={E}=> ∃_: uniqG Σ, uniq_ctx.
+Lemma uniq_intro v d E :
+  ↑prophN ⊆ E → proph_ctx ={E}=∗
+    ∃ξ γ, ⌜pv_ty ξ =  𝔄⌝ ∗ .VO[γ] v d ∗ .PC[γ] ξ v d.
 Proof.
-  move=> ?. iMod (own_alloc (● ε)) as (γ) "●ε"; [by apply auth_auth_valid|].
-  set IUniqG := UniqG Σ _ γ. iExists IUniqG.
-  iMod (inv_alloc _ _ uniq_inv with "[●ε]") as "?"; by [iExists ε|].
+  iIntros (?) "#PROPH".
+  iMod (proph_intro 𝔄 with "PROPH") as (ξ) "[$ ξ]"; [done|].
+  iMod (own_alloc (tok 1 _ _)) as (γ) "Vo2"; [done|].
+  iDestruct (vo_vo2 with "Vo2") as "[$ Vo]".
+  iLeft. auto with iFrame.
 Qed.
 
-Lemma uniq_intro {𝔄} (vπ: proph 𝔄) d E :
-  ↑prophN ∪ ↑uniqN ⊆ E → proph_ctx -∗ uniq_ctx ={E}=∗ ∃ξi,
-    let ξ := PrVar (𝔄 ↾ prval_to_inh vπ) ξi in .VO[ξ] vπ d ∗ .PC[ξ] vπ d.
+Lemma uniq_change_gname γ ξ v v' d d' E :
+    .VO[γ] v d -∗ .PC[γ] ξ v' d' ==∗
+    ∃γ', .VO[γ'] v d ∗ .PC[γ'] ξ v' d' ∗
+        (∀ v'' d'' d''', ▷ .PC[γ'] ξ v'' d'' ={E}=∗ ▷ .PC[γ] ξ v'' d''').
 Proof.
-  iIntros (?) "PROPH ?". iInv uniqN as (S) ">●S".
-  set 𝔄i := 𝔄 ↾ prval_to_inh vπ. set I := dom (S 𝔄i).
-  iMod (proph_intro 𝔄i I with "PROPH") as (ξi NIn) "ξ"; [by solve_ndisj|].
-  set ξ := PrVar 𝔄i ξi. set S' := add_line ξ 1 vπ d S.
-  move: NIn=> /not_elem_of_dom ?.
-  iMod (own_update _ _ (● S' ⋅ ◯ line ξ 1 vπ d) with "●S") as "[? Vo2]".
-  { by apply auth_update_alloc,
-      discrete_fun_insert_local_update, alloc_singleton_local_update. }
-  iModIntro. iSplitR "Vo2 ξ"; [by iExists S'|]. iModIntro. iExists ξi.
-  iDestruct (vo_vo2 with "Vo2") as "[$?]". iLeft. iFrame.
+  iIntros "Vo Pc".
+  iDestruct (vo_pc with "Vo Pc") as (->->) "[Vo2 ξ]".
+  iMod (own_alloc (tok 1 _ _)) as (γ') "Vo2'"; [done|]. iExists γ'.
+  iDestruct (vo_vo2 with "Vo2'") as "[$ Vo]". iSplitL "ξ Vo".
+  - iLeft. by iFrame.
+  - iIntros "!>" (???) "[>[Vo ξ]|[Pc Eqz]]".
+    + iLeft. iFrame. iMod (own_update with "Vo2") as "$";[|done]. by apply cmra_update_exclusive.
+    + iRight. by iFrame.
 Qed.
 
-Lemma uniq_strip_later ξ vπ d vπ' d' :
-  ▷ .VO[ξ] vπ d -∗ ▷ .PC[ξ] vπ' d' -∗
-    ◇ (⌜vπ = vπ'⌝ ∗ ⌜d = d'⌝ ∗ .VO[ξ] vπ d ∗ .PC[ξ] vπ' d').
+Lemma uniq_strip_later γ ξ v d v' d' :
+  ▷ .VO[γ] v d -∗ ▷ .PC[γ] ξ v' d' -∗
+    ◇ (⌜v = v'⌝ ∗ ⌜d = d'⌝ ∗ .VO[γ] v d ∗ .PC[γ] ξ v' d').
 Proof.
   iIntros ">Vo [>[Vo' ?]|[>(%&%& Vo2) _]]";
-  [|by iDestruct (own_line_agree with "Vo Vo2") as %[? _]].
-  iDestruct (own_line_agree with "Vo Vo'") as %[_[->->]]. iModIntro.
+  [|by iDestruct (own_uniq_agree with "Vo Vo2") as %[? _]].
+  iDestruct (own_uniq_agree with "Vo Vo'") as %[_[->->]]. iModIntro.
   do 2 (iSplit; [done|]). iSplitL "Vo"; [done|]. iLeft. by iSplitL "Vo'".
 Qed.
 
-Lemma uniq_agree ξ vπ d vπ' d' :
-  .VO[ξ] vπ d -∗ .PC[ξ] vπ' d' -∗ ⌜vπ = vπ' ∧ d = d'⌝.
+Lemma uniq_agree γ ξ v d v' d' :
+  .VO[γ] v d -∗ .PC[γ] ξ v' d' -∗ ⌜v = v' ∧ d = d'⌝.
 Proof.
   iIntros "Vo Pc". by iDestruct (vo_pc with "Vo Pc") as (->->) "?".
 Qed.
 
-Lemma uniq_proph_tok ξ vπ d vπ' d' :
-  .VO[ξ] vπ d -∗ .PC[ξ] vπ' d' -∗ .VO[ξ] vπ d ∗ 1:[ξ] ∗ (1:[ξ] -∗ .PC[ξ] vπ' d').
+Lemma uniq_proph_tok γ ξ v d v' d' :
+  .VO[γ] v d -∗ .PC[γ] ξ v' d' -∗ .VO[γ] v d ∗ 1:[ξ] ∗ (1:[ξ] -∗ .PC[γ] ξ v' d').
 Proof.
   iIntros "Vo Pc". iDestruct (vo_pc with "Vo Pc") as (->->) "[Vo2 $]".
   iDestruct (vo_vo2 with "Vo2") as "[$?]". iIntros "?". iLeft. iFrame.
 Qed.
 
-Lemma uniq_update ξ vπ'' d'' vπ d vπ' d' E : ↑uniqN ⊆ E →
-  uniq_ctx -∗ .VO[ξ] vπ d -∗ .PC[ξ] vπ' d' ={E}=∗ .VO[ξ] vπ'' d'' ∗ .PC[ξ] vπ'' d''.
+Lemma uniq_update γ ξ v'' d'' v d v' d' E :
+  .VO[γ] v d -∗ .PC[γ] ξ v' d' ={E}=∗ .VO[γ] v'' d'' ∗ .PC[γ] ξ v'' d''.
 Proof.
-  iIntros (?) "? Vo Pc". iDestruct (vo_pc with "Vo Pc") as (->->) "[Vo2 ξ]".
-  iInv uniqN as (S) ">●S". set S' := add_line ξ 1 vπ'' d'' S.
-  iMod (own_update_2 _ _ _ (● S' ⋅ ◯ line ξ 1 vπ'' d'') with "●S Vo2") as "[? Vo2]".
-  { apply auth_update, discrete_fun_singleton_local_update_any,
-    singleton_local_update_any => ? _. by apply exclusive_local_update. }
-  iModIntro. iSplitR "Vo2 ξ"; [by iExists S'|]. iModIntro.
-  iDestruct (vo_vo2 with "Vo2") as "[$?]". iLeft. iFrame.
+  iIntros "Vo Pc". iDestruct (vo_pc with "Vo Pc") as (->->) "[Vo2 ξ]".
+  iMod (own_update _ _ (tok 1 v'' d'') with "Vo2") as "Vo2".
+  { by apply cmra_update_exclusive. }
+  iModIntro. iDestruct (vo_vo2 with "Vo2") as "[$?]". iLeft. iFrame.
 Qed.
 
-Lemma uniq_resolve ξ ζl q vπ d vπ' d' E : ↑prophN ⊆ E → vπ ./ ζl →
-  proph_ctx -∗ .VO[ξ] vπ d -∗ .PC[ξ] vπ' d' -∗ q:+[ζl] ={E}=∗
-    ⟨π, π ξ = vπ π⟩ ∗ .PC[ξ] vπ d ∗ q:+[ζl].
+Lemma uniq_resolve γ ξ v d v' d' E : ↑prophN ⊆ E →
+  pv_ty ξ =  𝔄 →
+  proph_ctx -∗ .VO[γ] v d -∗ .PC[γ] ξ v' d' ={E}=∗
+    ⟨π, read_proph ξ π = v⟩ ∗ ∀ d'', .PC[γ] ξ v d''.
 Proof.
-  iIntros (??) "PROPH Vo Pc ζl". iDestruct (vo_pc with "Vo Pc") as (<-<-) "[? ξ]".
-  iMod (proph_resolve with "PROPH ξ ζl") as "[#? $]"; [done|done|].
-  iModIntro. iSplitR; [done|]. iRight. iSplitL; [by iExists vπ, d|].
-  by iApply proph_eqz_obs.
+  iIntros (??) "PROPH Vo Pc". iDestruct (vo_pc with "Vo Pc") as (<- <-) "[? ξ]". subst.
+  iMod (proph_resolve _ _ (const v) _ 1 with "PROPH ξ []") as "[#? _]"; [ done.. |].
+  iModIntro. iSplitR; [done|]. iIntros. iRight. by iFrame.
 Qed.
 
-Lemma uniq_preresolve ξ ζl uπ q vπ d vπ'' d'' E : ↑prophN ⊆ E → uπ ./ ζl →
-  proph_ctx -∗ .VO[ξ] vπ d -∗ .PC[ξ] vπ'' d'' -∗ q:+[ζl] ={E}=∗
-    ⟨π, π ξ = uπ π⟩ ∗ q:+[ζl] ∗ (∀vπ' d', uπ :== vπ' -∗ .PC[ξ] vπ' d').
+Lemma uniq_preresolve γ ξ ζl uπ q v d v'' d'' E :
+  pv_ty ξ =  𝔄 →
+  ↑prophN ⊆ E → uπ ./ ζl →
+  proph_ctx -∗ .VO[γ] v d -∗ .PC[γ] ξ v'' d'' -∗ q:+[ζl] ={E}=∗
+    ⟨π, read_proph ξ π = uπ π⟩ ∗ q:+[ζl] ∗ ∀v' d',  ⟨π, uπ π = v'⟩ -∗ .PC[γ] ξ v' d'.
 Proof.
-  iIntros (??) "PROPH Vo Pc ζl". iDestruct (vo_pc with "Vo Pc") as (<-<-) "[? ξ]".
+  iIntros (???) "PROPH Vo Pc ζl". iDestruct (vo_pc with "Vo Pc") as (-><-) "[? ξ]". subst.
   iMod (proph_resolve with "PROPH ξ ζl") as "[#Obs $]"; [done|done|].
   iModIntro. iSplitR; [done|]. iIntros (??) "Eqz". iRight.
-  iSplitR "Eqz"; [by iExists vπ, d|].
-  by iDestruct (proph_eqz_modify with "Obs Eqz") as "?".
+  iFrame. iCombine "Obs Eqz" as "Obs'". iApply (proph_obs_impl with "Obs'"). intros ? [??]. congruence.
 Qed.
 
-Lemma proph_ctrl_eqz ξ vπ d : proph_ctx -∗ .PC[ξ] vπ d -∗ (.$ ξ) :== vπ.
-Proof. iIntros "#? [[_ ?]|[_ ?]]"; by [iApply proph_eqz_token|]. Qed.
+Lemma proph_ctrl_eqz γ ξ v d E : pv_ty ξ =  𝔄 → ↑prophN ⊆ E →
+  proph_ctx -∗ ▷ .PC[γ] ξ v d ={E}=∗ ⟨π, read_proph ξ π = v⟩.
+Proof.
+  iIntros (<- ?) "#PROPH [[_ >ξ]|[_ >$]]"; [|done].
+  iMod (proph_resolve _ _ _ [] 1 with "PROPH ξ []") as "[$ _]"; [done| |done|done].
+  apply proph_dep_const.
+Qed.
 End lemmas.
 
-Global Opaque uniq_ctx val_obs proph_ctrl.
+Lemma uniq_split `{!invGS Σ, !prophG Σ, !uniqG Σ} {𝔄} n γ ξ (v: 𝔄) d (v': 𝔄) d' E :
+  ↑prophN ⊆ E →
+  proph_ctx -∗ .VO[γ] v d -∗ .PC[γ] ξ v' d' ={E}=∗
+  (∃ γl: vec _ n, [∗ nat] i < n, .VO[γl !!! i] (get_proj i v) d ∗ .PC[γl !!! i] (Proj ξ i) (get_proj i v') d')
+  ∗ ∀ (v'': 𝔄) d'', ⟨π, read_proph ξ π = v''⟩ -∗ .PC[γ] ξ v'' d''.
+Proof.
+  iIntros (?) "#PROPH Vo Pc". iDestruct (vo_pc with "Vo Pc") as (-><-) "[Vo2 ξ]".
+  iSplitR "Vo2"; last first.
+  { iIntros "!> %% Eqz". iRight. by iFrame. }
+  iMod (proph_tok_split _ _ n with "PROPH ξ") as "ξ"=>//.
+  set (i0 := 0).
+  change ([∗ nat] i < n, 1:[Proj ξ i])%I with ([∗ nat] i < n, 1:[Proj ξ (Nat.tail_add i0 i)])%I.
+  change (∃ γl, [∗ nat] i < n, .VO[γl !!! i] (get_proj i v') d ∗ .PC[γl !!! i] (Proj ξ i) (get_proj i v') d)%I
+  with (∃ γl: vec _ n, [∗ nat] i < n, .VO[γl !!! i] (get_proj (Nat.tail_add i0 i) v') d ∗
+                       .PC[γl !!! i] (Proj ξ (Nat.tail_add i0 i)) (get_proj (Nat.tail_add i0 i) v') d)%I.
+  clearbody i0. iInduction n as [|n] "IH" forall (i0); [iExists [#]; by eauto|simpl].
+  iDestruct "ξ" as "[ξ0 ξ]". iMod ("IH" $! (S _) with "ξ") as (γl) "?".
+  iMod (own_alloc (tok 1 _ _)) as (γ0) "Vo2"; [done|]. iExists (γ0:::γl). simpl. iFrame.
+  iDestruct (vo_vo2 with "Vo2") as "[$ ?]". iLeft. by iFrame.
+Qed.
+
+Global Opaque val_obs proph_ctrl.

@@ -12,8 +12,9 @@ Section get_x.
       delete [ #1; "p"];; return: ["r"].
 
   Lemma get_x_type :
-    typed_val get_x (fn<α>(∅; &uniq{α} (int * int)) → &shr{α} int)
-      (λ post '-[(zz, zz')], zz' = zz → post zz.1).
+    typed_val get_x
+      ((fn<α>(∅; &uniq{α} (int * int)) → &shr{α} int)
+        (λ π post '-[(zz, ξ)], @read_proph ξ (Zₛ * Zₛ) π = zz → post zz.1)) tt.
   Proof.
     move=> ??. eapply type_fn; [apply _|]=>/= α ??[p[]]. simpl_subst.
     via_tr_impl.
@@ -22,6 +23,6 @@ Section get_x.
       iApply type_letalloc_1; [solve_extract|done|]. intro_subst.
       iApply type_delete; [solve_extract|done|done|].
       iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
-    by move=> ?[[[??]?][]]/=.
+    move=> ??[[[??]?][]] Imp ? /=. by apply Imp.
   Qed.
 End get_x.

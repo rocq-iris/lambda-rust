@@ -25,23 +25,23 @@ Section vec_util.
         "l" +ₗ "len" * #ty.(ty_size) <-{ty.(ty_size)} !"x".
 
   Lemma wp_vec_push_core {𝔄}
-    (ty: type 𝔄) (v x: loc) (len: nat) (aπl: vec _ len) bπ du dx tid E :
+    (ty: type 𝔄) (v x: loc) (len: nat) (al: vec _ len) b du dx tid E :
     {{{ ∃(l: loc) (ex: nat),
       v ↦∗ [ #l; #len; #ex] ∗
-      ([∗ list] i ↦ aπ ∈ aπl, (l +ₗ[ty] i) ↦∗: ty.(ty_own) aπ du tid) ∗
+      ([∗ list] i ↦ a ∈ al, (l +ₗ[ty] i) ↦∗: ty.(ty_own) a du tid) ∗
       (l +ₗ[ty] len) ↦∗len (ex * ty.(ty_size)) ∗
       freeable_sz' ((len + ex) * ty.(ty_size)) l ∗
-      x ↦∗: ty.(ty_own) bπ dx tid
+      x ↦∗: ty.(ty_own) b dx tid
     }}} vec_push_core ty [ #v; #x] @ E {{{ RET #☠; ∃(l: loc) (ex: nat),
       v ↦∗ [ #l; #(S len); #ex] ∗
-      ([∗ list] i ↦ aπ ∈ (vsnoc aπl bπ),
-        (l +ₗ[ty] i) ↦∗: ty.(ty_own) aπ (du `max` dx) tid) ∗
+      ([∗ list] i ↦ a ∈ (vsnoc al b),
+        (l +ₗ[ty] i) ↦∗: ty.(ty_own) a (du `max` dx) tid) ∗
       (l +ₗ[ty] S len) ↦∗len (ex * ty.(ty_size)) ∗
       freeable_sz' ((S len + ex) * ty.(ty_size)) l ∗
       x ↦∗len ty.(ty_size)
     }}}.
   Proof.
-    iIntros (?) "(%&%ex& ↦ & ↦tys & (%vl & %Lvl & ↦ex) & † & (%& ↦x & ty)) ToΦ".
+    iIntros (?) "(% & %ex & ↦ & ↦tys & (%vl & %Lvl & ↦ex) & † & (%& ↦x & ty)) ToΦ".
     rewrite !heap_mapsto_vec_cons shift_loc_assoc trans_big_sepL_mt_ty_own.
     iDestruct "↦" as "(↦₀ & ↦₁ & ↦₂ &_)". iDestruct "↦tys" as (?) "[↦l tys]".
     iDestruct (ty_size_eq with "ty") as %?.

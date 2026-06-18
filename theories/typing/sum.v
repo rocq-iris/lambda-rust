@@ -13,46 +13,49 @@ Section sum.
   Definition is_sum_pad {𝔄l} i (tyl: typel 𝔄l) (vl: list val) : iProp Σ :=
     ⌜((tyl +!! i).(ty_size) + length vl)%nat = max_ty_size tyl⌝.
 
-  Lemma split_mt_sum {𝔄l} (tyl: typel 𝔄l) vπ d l tid :
-    (l ↦∗: λ vl, ∃i vπ' vl' vl'',
-      ⌜vπ = pinj i ∘ vπ' ∧ vl = #i :: vl' ++ vl'' ∧ length vl = S (max_ty_size tyl)⌝ ∗
-      (tyl +!! i).(ty_own) vπ' d tid vl') ⊣⊢
-    ∃i vπ', ⌜vπ = pinj i ∘ vπ'⌝ ∗
+  Lemma split_mt_sum {𝔄l} (tyl: typel 𝔄l) v d l tid :
+    (l ↦∗: λ vl, ∃i v' vl' vl'',
+      ⌜v = pinj i v' ∧ vl = #i :: vl' ++ vl'' ∧ length vl = S (max_ty_size tyl)⌝ ∗
+      (tyl +!! i).(ty_own) v' d tid vl') ⊣⊢
+    ∃i v', ⌜v = pinj i v'⌝ ∗
       (l ↦ #i ∗ (l +ₗ S (tyl +!! i).(ty_size)) ↦∗: is_sum_pad i tyl) ∗
-      (l +ₗ 1) ↦∗: (tyl +!! i).(ty_own) vπ' d tid.
+      (l +ₗ 1) ↦∗: (tyl +!! i).(ty_own) v' d tid.
   Proof. iSplit.
-    - iIntros "(%& ↦ & ty)". iDestruct "ty" as (i vπ' vl' vl'' (->&->&[=])) "ty".
-      iExists i, vπ'. iSplit; [done|]. iDestruct (ty_size_eq with "ty") as "%Eq'".
+    - iIntros "(%& ↦ & ty)". iDestruct "ty" as (i v' vl' vl'' (->&->&[=])) "ty".
+      iExists i, v'. iSplit; [done|]. iDestruct (ty_size_eq with "ty") as "%Eq'".
       iDestruct (heap_mapsto_vec_cons with "↦") as "[$ ↦]".
       iDestruct (heap_mapsto_vec_app with "↦") as "[↦ ↦']".
       iSplitL "↦'"; [|iExists vl'; by iFrame]. iExists vl''.
       rewrite (shift_loc_assoc_nat _ 1) Eq'. iFrame "↦'". iPureIntro.
       by rewrite -Eq' -length_app.
-    - iDestruct 1 as (i vπ' ->) "[[↦ (%vl'' & ↦'' &%)] (%vl' & ↦' & ty)]".
+    - iDestruct 1 as (i v' ->) "[[↦ (%vl'' & ↦'' &%)] (%vl' & ↦' & ty)]".
       iDestruct (ty_size_eq with "ty") as "%Eq". iExists (#i :: vl' ++ vl'').
       rewrite heap_mapsto_vec_cons heap_mapsto_vec_app (shift_loc_assoc_nat _ 1) Eq.
-      iFrame "↦ ↦' ↦''". iExists i, vπ', vl', vl''. iFrame "ty". iPureIntro.
+      iFrame "↦ ↦' ↦''". iExists i, v', vl', vl''. iFrame "ty". iPureIntro.
       do 2 (split; [done|]). rewrite/= length_app Eq. by f_equal.
   Qed.
 
   Lemma ty_lfts_lookup_incl {𝔄l} (tyl: typel 𝔄l) i :
     ⊢ tyl_lft tyl ⊑ ty_lft (tyl +!! i).
   Proof.
-    induction tyl as [|ty tyl t tl IH]; inv_fin i; rewrite /tyl_lft /tyl_lfts /= lft_intersect_list_app;
+    induction tyl as [| ???? IHtyl ]; inv_fin i; rewrite /tyl_lft /tyl_lfts /= lft_intersect_list_app;
     [by iApply lft_intersect_incl_l|]=> ?.
-    iApply lft_incl_trans; by [iApply lft_intersect_incl_r|iApply IH].
+    iApply lft_incl_trans; by [iApply lft_intersect_incl_r|iApply IHtyl].
   Qed.
 
-  Program Definition xsum_ty {𝔄l} (tyl: typel 𝔄l) : type (Σ! 𝔄l) := {|
+  (* 𝔄 is the witness that 𝔄l is inhabited *)
+  Program Definition xsum_ty {𝔄 𝔄l} (tyl: typel (𝔄 :: 𝔄l)) : type (Σ! 𝔄 𝔄l) := {|
     ty_size := S (max_ty_size tyl);
     ty_lfts := tyl_lfts tyl;  ty_E := tyl_E tyl;
-    ty_own vπ d tid vl := ∃i (vπ': proph (𝔄l !!ₗ i)) vl' vl'',
-      ⌜vπ = pinj i ∘ vπ' ∧ vl = #i :: vl' ++ vl'' ∧ length vl = S (max_ty_size tyl)⌝ ∗
-      (tyl +!! i).(ty_own) vπ' d tid vl';
-    ty_shr vπ d κ tid l := ∃i (vπ': proph (𝔄l !!ₗ i)), ⌜vπ = pinj i ∘ vπ'⌝ ∗
+
+    ty_own v d tid vl := ∃i (v': ((𝔄 :: 𝔄l) !!ₗ i)) vl' vl'',
+      ⌜v = pinj i v' ∧ vl = #i :: vl' ++ vl'' ∧ length vl = S (max_ty_size tyl)⌝ ∗
+      (tyl +!! i).(ty_own) v' d tid vl';
+
+    ty_shr v d κ tid l := ∃i (v': ((𝔄 :: 𝔄l) !!ₗ i)), ⌜v = pinj i v'⌝ ∗
       &frac{κ} (λ q, l ↦{q} #i ∗
         (l +ₗ S (tyl +!! i).(ty_size)) ↦∗{q}: is_sum_pad i tyl) ∗
-      (tyl +!! i).(ty_shr) vπ' d κ tid (l +ₗ 1)
+      (tyl +!! i).(ty_shr) v' d κ tid (l +ₗ 1)
   |}%I.
   Next Obligation. move=> *. by iDestruct 1 as (????(_&_&?)) "_". Qed.
   Next Obligation. move=>/= *. do 9 f_equiv. by apply ty_own_depth_mono. Qed.
@@ -64,45 +67,27 @@ Section sum.
   Next Obligation.
     move=> *. iIntros "#LFT #? Bor κ". rewrite split_mt_sum.
     iMod (bor_exists_tok with "LFT Bor κ") as (i) "[Bor κ]"; [done|].
-    iMod (bor_exists_tok with "LFT Bor κ") as (vπ') "[Bor κ]"; [done|].
+    iMod (bor_exists_tok with "LFT Bor κ") as (v') "[Bor κ]"; [done|].
     iMod (bor_sep_persistent with "LFT Bor κ") as "(>-> & Bor & κ)"; [done|].
     iMod (bor_sep with "LFT Bor") as "[↦ Bor]"; [done|].
     iMod (ty_share with "LFT [] Bor κ") as "Upd"; [done| |].
     { iApply lft_incl_trans; by [|iApply ty_lfts_lookup_incl]. }
     iApply (step_fupdN_wand with "Upd"). iIntros "!> >[? $]".
     iMod (bor_fracture (λ q, _ ↦{q} _ ∗ _ ↦∗{q}: _)%I with "LFT ↦") as "?"; [done|].
-    iModIntro. iExists i, vπ'. iSplit; [done|]. iFrame.
-  Qed.
-  Next Obligation.
-    move=> *. iIntros "#LFT #?". iDestruct 1 as (i vπ' vl' vl'' (->&->&->)) "ty".
-    iIntros "κ". iMod (ty_own_proph with "LFT [] ty κ") as "Upd"; [done| |].
-    { iApply lft_incl_trans; by [|iApply ty_lfts_lookup_incl]. }
-    iModIntro. iApply (step_fupdN_wand with "Upd"). iMod 1 as (ξl q' ?) "[ξl Toty]".
-    iModIntro. iExists ξl, q'. iSplit.
-    - iPureIntro. by apply proph_dep_constr.
-    - iIntros "{$ξl}ξl". iMod ("Toty" with "ξl") as "[?$]".
-      iModIntro. iExists i, vπ', vl', vl''. by iSplit.
-  Qed.
-  Next Obligation.
-    move=> *. iIntros "#LFT #In #? (%i & %vπ' &->& Bor & ty) κ".
-    iMod (ty_shr_proph with "LFT In [] ty κ") as "Upd"; [done| |].
-    { iApply lft_incl_trans; by [|iApply ty_lfts_lookup_incl]. }
-    iIntros "!>!>". iApply (step_fupdN_wand with "Upd"). iMod 1 as (ξl q' ?) "[ξl Toκ]".
-    iModIntro. iExists ξl, q'. iSplit.
-    - iPureIntro. by apply proph_dep_constr.
-    - iIntros "{$ξl}ξl". by iMod ("Toκ" with "ξl").
+    iModIntro. iExists i, v'. iSplit; [done|]. iFrame.
   Qed.
 
-  Global Instance xsum_ty_ne {𝔄l} : NonExpansive (@xsum_ty 𝔄l).
+  Global Instance xsum_ty_ne {𝔄 𝔄l} : NonExpansive (@xsum_ty 𝔄 𝔄l).
   Proof.
     move=> n tyl tyl' Eqv. have EqMsz: max_ty_size tyl = max_ty_size tyl'.
     { elim: Eqv=>/= [|>Eqv ? ->]; [done|]. f_equiv. apply Eqv. }
-    split=>/=.
-    - by rewrite EqMsz.
-    - rewrite /tyl_lfts. elim: Eqv=>/= [|>Eqv ? ->]; [done|]. f_equiv. apply Eqv.
-    - rewrite /tyl_E. elim: Eqv=>/= [|>Eqv ? ->]; [done|]. f_equiv. apply Eqv.
-    - move=> *. rewrite EqMsz. do 10 f_equiv. by apply @hlookup_ne.
-    - move=> *. f_equiv=> i. rewrite /is_sum_pad EqMsz.
+    split.
+    - by rewrite /= EqMsz.
+    - rewrite /= /tyl_lfts. elim: Eqv=>/= [|>Eqv ? ->]; [done|]. f_equiv. apply Eqv.
+    - rewrite /= /tyl_E. elim: Eqv=>/= [|>Eqv ? ->]; [done|]. f_equiv. apply Eqv.
+    - move=> *. unfold ty_own, xsum_ty. rewrite EqMsz.
+      do 10 f_equiv. by apply @hlookup_ne.
+    - move=> *. unfold ty_shr, xsum_ty. f_equiv=> i. rewrite /is_sum_pad EqMsz.
       have Eqv': tyl +!! i ≡{n}≡ tyl' +!! i by apply @hlookup_ne.
       repeat (eapply ty_size_ne || f_equiv)=>//. by rewrite Eqv'.
   Qed.
@@ -110,23 +95,28 @@ Section sum.
 End sum.
 
 Notation "Σ!" := xsum_ty : lrust_type_scope.
-Notation empty_ty := (xsum_ty +[]).
 
 Section typing.
+
   Context `{!typeG Σ}.
 
-  Lemma xsum_lft_morphism {𝔅 𝔄l} (Tl: hlist (λ 𝔄, type 𝔅 → type 𝔄) 𝔄l) :
+  Lemma xsum_lft_morphism {𝔅 𝔄 𝔄l}
+    (Tl: hlist (λ 𝔄', type 𝔅 → type 𝔄') (𝔄 :: 𝔄l)) :
     TCHForall (λ 𝔄, TypeLftMorphism) Tl →
     TypeLftMorphism (λ ty: type 𝔅, Σ! (Tl +$ ty))%T.
   Proof.
-    move=> All. set T := λ ty, Σ!%T (Tl +$ ty).
+    move=> All.
     have [[?[?[?[??]]]]|[?[?[??]]]]:
+      let T := λ ty, Σ!%T (Tl +$ ty) in
       (∃α βs E, (∀ty, ⊢ ty_lft (T ty) ≡ₗ α ⊓ ty_lft ty) ∧
         (∀ty, elctx_interp (T ty).(ty_E) ⊣⊢
           elctx_interp E ∗ elctx_interp ty.(ty_E) ∗ [∗ list] β ∈ βs, β ⊑ ty_lft ty)) ∨
       (∃α E, (∀ty, ⊢ ty_lft (T ty) ≡ₗ α) ∧
-        (∀ty, elctx_interp (T ty).(ty_E) ⊣⊢ elctx_interp E)); [|by eleft|by eright].
-    induction All as [|???? H ? IH]=>/=.
+        (∀ty, elctx_interp (T ty).(ty_E) ⊣⊢ elctx_interp E)); [|by eleft|by eright] => /=.
+    revert Tl All.
+    generalize (𝔄 :: 𝔄l); clear 𝔄 𝔄l.
+    intros 𝔄l ?.
+    induction 1 as [|???? H ? IH]=>/=.
     { right. exists static, []. split=> ?; by [|apply lft_equiv_refl]. }
     setoid_rewrite lft_intersect_list_app.
     case IH=> [[α[βs[E[Hα HE]]]]|[α[E[Hα HE]]]];
@@ -152,47 +142,48 @@ Section typing.
       + by rewrite !elctx_interp_app HE HE'.
   Qed.
 
-  Global Instance xsum_type_ne {𝔄 𝔅l} (T: type 𝔄 → typel 𝔅l) :
-    ListTypeNonExpansive T → TypeNonExpansive (Σ! ∘ T)%T.
+  Global Instance xsum_type_ne {𝔄 𝔅 𝔅l} (T: type 𝔄 → type 𝔅) (Tl: type 𝔄 → typel (𝔅 :: 𝔅l)) :
+    ListTypeNonExpansive Tl → TypeNonExpansive (λ ty, Σ! (Tl ty))%T.
   Proof.
-    move=> [Tl[->All]]. have EqMsz: ∀ty ty',
-      ty_size ty = ty_size ty' → max_ty_size (Tl +$ ty) = max_ty_size (Tl +$ ty').
+    move=> [Tl'[->All]]. have EqMsz: ∀ty ty',
+      ty_size ty = ty_size ty' → max_ty_size (Tl' +$ ty) = max_ty_size (Tl' +$ ty').
     { move=> *. elim All; [done|]=>/= ???? One _ ->. f_equal. by apply One. }
-    split=>/=.
+    split.
     - apply xsum_lft_morphism. eapply TCHForall_impl; [|done]. by move=> >[].
-    - move=> *. f_equiv. by apply EqMsz.
-    - move=> *. f_equiv=> ?. eapply TCHForall_lookup in All. rewrite !hlookup_apply.
+    - move=> * /=. f_equiv. by apply EqMsz.
+    - move=> *. unfold ty_own, xsum_ty. f_equiv=> ?. eapply TCHForall_lookup in All. rewrite !hlookup_apply.
       do 7 f_equiv; [|by apply All]. do 5 f_equiv. by apply EqMsz.
-    - move=> *. f_equiv=> ?. eapply TCHForall_lookup in All.
-      rewrite /is_sum_pad !hlookup_apply. do 4 f_equiv; [|by apply All].
-      do 8 f_equiv; [| |by apply EqMsz]; f_equiv; [f_equiv|]; by apply All.
-  Qed.
-  (* TODO : get rid of this duplication *)
-  Global Instance xsum_type_contractive {𝔄 𝔅l} (T: type 𝔄 → typel 𝔅l) :
-    ListTypeContractive T → TypeContractive (Σ! ∘ T)%T.
-  Proof.
-    move=> [Tl[->All]].
-    have EqMsz: ∀ty ty', max_ty_size (Tl +$ ty) = max_ty_size (Tl +$ ty').
-    { move=> *. elim All; [done|]=>/= ???? One _ ->. f_equal. by apply One. }
-    split=>/=.
-    - apply xsum_lft_morphism. eapply TCHForall_impl; [|done]. by move=> >[].
-    - move=> *. f_equiv. by apply EqMsz.
-    - move=> *. f_equiv=> ?. eapply TCHForall_lookup in All. rewrite !hlookup_apply.
-      do 7 f_equiv; [|by apply All]. do 5 f_equiv. by apply EqMsz.
-    - move=> *. f_equiv=> ?. eapply TCHForall_lookup in All.
+    - move=> *. unfold ty_shr, xsum_ty. f_equiv=> ?. eapply TCHForall_lookup in All.
       rewrite /is_sum_pad !hlookup_apply. do 4 f_equiv; [|by apply All].
       do 8 f_equiv; [| |by apply EqMsz]; f_equiv; [f_equiv|]; by apply All.
   Qed.
 
-  Global Instance xsum_copy {𝔄l} (tyl: typel 𝔄l) : ListCopy tyl → Copy (Σ! tyl).
+  Global Instance xsum_type_contractive {𝔄 𝔅 𝔅l} (Tl: type 𝔄 → typel (𝔅 :: 𝔅l)) :
+    ListTypeContractive Tl → TypeContractive (λ ty, Σ! (Tl ty))%T.
+  Proof.
+    move=> [Tl' [->All]].
+    have EqMsz: ∀ty ty', max_ty_size (Tl' +$ ty) = max_ty_size (Tl' +$ ty').
+    { move=> *. elim All; [done|]=>/= ???? One _ ->. f_equal. by apply One. }
+    split.
+    - apply xsum_lft_morphism. eapply TCHForall_impl; [|done]. by move=> >[].
+    - move=> * /=. f_equiv. apply EqMsz.
+    - move=> *. unfold ty_own, xsum_ty. f_equiv=> ?. eapply TCHForall_lookup in All. rewrite !hlookup_apply.
+      do 7 f_equiv; [|by apply All]. do 5 f_equiv. by apply EqMsz.
+    - move=> *. unfold ty_shr, xsum_ty. f_equiv=> ?. eapply TCHForall_lookup in All.
+      rewrite /is_sum_pad !hlookup_apply. do 4 f_equiv; [|by apply All].
+      do 8 f_equiv; [| |by apply EqMsz]; f_equiv; [f_equiv|]; by apply All.
+  Qed.
+
+  Global Instance xsum_copy {𝔄 𝔄l} (tyl: typel (𝔄 :: 𝔄l)) : ListCopy tyl → Copy (Σ! tyl).
   Proof.
     move=> ?. have Copy: ∀i, Copy (hlookup tyl i).
     { move=> *. by apply TCHForall_lookup. }
-    split; [apply _|]. move=>/= ?????? l ?? SubF.
+    split; [apply _|]. move => ?????? l ?? SubF.
     iIntros "#LFT (%i &%&->& Bor & ty) Na [κ κ₊]".
-    iMod (frac_bor_acc with "LFT Bor κ") as (q) "[>[↦i ↦pad] Toκ]"; [solve_ndisj|]. iDestruct "↦pad" as (vl') "[↦pad %]".
+    iMod (frac_bor_acc with "LFT Bor κ") as (q) "[>[↦i ↦pad] Toκ]"; [solve_ndisj|].
+    iDestruct "↦pad" as (vl') "[↦pad %]".
     iMod (copy_shr_acc with "LFT ty Na κ₊") as (q' vl) "(Na & ↦ & #ty & Toκ₊)"; [done|..].
-    { rewrite <-SubF, <-union_subseteq_r. apply shr_locsE_subseteq. lia. }
+    { simpl in SubF. rewrite <-SubF, <-union_subseteq_r. apply shr_locsE_subseteq. lia. }
     iDestruct (na_own_acc with "Na") as "[$ ToNa]".
     { apply difference_mono_l. trans (shr_locsE (l +ₗ 1) (max_ty_size tyl)).
       { apply shr_locsE_subseteq. lia. } set_solver+. }
@@ -210,12 +201,12 @@ Section typing.
     iFrame "↦i ↦i'". iExists vl'. by iFrame.
   Qed.
 
-  Global Instance xsum_send {𝔄l} (tyl: typel 𝔄l) : ListSend tyl → Send (Σ! tyl).
-  Proof. move=> Send ?*/=. do 9 f_equiv. by eapply TCHForall_lookup in Send. Qed.
-  Global Instance xsum_sync {𝔄l} (tyl: typel 𝔄l) : ListSync tyl → Sync (Σ! tyl).
-  Proof. move=> Sync ?*/=. do 6 f_equiv. by eapply TCHForall_lookup in Sync. Qed.
+  Global Instance xsum_send {𝔄 𝔄l} (tyl: typel (𝔄 :: 𝔄l)) : ListSend tyl → Send (Σ! tyl).
+  Proof. move=> Send ?*. unfold ty_own, xsum_ty. do 9 f_equiv. by eapply TCHForall_lookup in Send. Qed.
+  Global Instance xsum_sync {𝔄 𝔄l} (tyl: typel (𝔄 :: 𝔄l)) : ListSync tyl → Sync (Σ! tyl).
+  Proof. move=> Sync ?*. unfold ty_shr, xsum_ty. do 6 f_equiv. by eapply TCHForall_lookup in Sync. Qed.
 
-  Lemma xsum_resolve {𝔄l} E L (tyl: typel 𝔄l) Φl :
+  Lemma xsum_resolve {𝔄 𝔄l} E L (tyl: typel (𝔄 :: 𝔄l)) Φl :
     resolvel E L tyl Φl →
     resolve E L (Σ! tyl) (λ s, let 'xinj i x := to_xsum s in (Φl -!! i) x).
   Proof.
@@ -223,32 +214,14 @@ Section typing.
     eapply HForall_1_lookup in Rslv.
     iMod (Rslv with "LFT PROPH E L ty") as "ToObs"; [done|].
     iApply (step_fupdN_wand with "ToObs"). iIntros "!> >[Obs $] !>".
-    iApply proph_obs_impl; [|done]=>/= ??. by rewrite to_xsum_pinj.
+    iApply proph_obs_impl; [|done]=> ??. by rewrite to_xsum_pinj.
   Qed.
 
-  Lemma xsum_resolve_just {𝔄l} E L (tyl: typel 𝔄l) :
-    HForall (λ _ ty, resolve E L ty (const True)) tyl → resolve E L (Σ! tyl) (const True).
+  Lemma xsum_resolve_just {𝔄 𝔄l} E L (tyl: typel (𝔄 :: 𝔄l)) :
+    HForall (λ _ ty, resolve E L ty (const (const True))) tyl → resolve E L (Σ! tyl) (const (const True)).
   Proof. move=> ?. apply resolve_just. Qed.
 
-  Lemma xsum_real {𝔄l 𝔅l} E L tyl (fl: plist2 _ 𝔄l 𝔅l) :
-    reall E L tyl fl → real (𝔅:=Σ!_) E L (Σ! tyl) (psum_map fl).
-  Proof.
-    move=> Rl. split.
-    - iIntros "*% LFT E L (%i &%&%&%&[->%]&ty)". eapply HForall_1'_lookup in Rl.
-      iMod (proj1 Rl with "LFT E L ty") as "Upd"; [done|].
-      iApply (step_fupdN_wand with "Upd"). iIntros "!> >(%Eq &$&?) !>".
-      iSplit; last first. { iExists _, _, _, _. by iFrame. }
-      iPureIntro. move: Eq=> [b Eq]. exists (pinj _ b). fun_ext=>/= π.
-      move: (equal_f Eq π)=>/= <-. by rewrite psum_map_pinj.
-    - iIntros "*% LFT E L (%&%&->&?& ty)". eapply HForall_1'_lookup in Rl.
-      iMod (proj2 Rl with "LFT E L ty") as "Upd"; [done|]. iIntros "!>!>".
-      iApply (step_fupdN_wand with "Upd"). iIntros ">(%Eq &$&?) !>".
-      iSplit; last first. { iExists _, _. by iFrame. }
-      iPureIntro. move: Eq=> [b Eq]. exists (pinj _ b). fun_ext=>/= π.
-      move: (equal_f Eq π)=>/= <-. by rewrite psum_map_pinj.
-  Qed.
-
-  Lemma xsum_subtype {𝔄l 𝔅l} E L (tyl: typel 𝔄l) (tyl': typel 𝔅l) fl :
+  Lemma xsum_subtype {𝔄 𝔄l 𝔅 𝔅l} E L (tyl: typel (𝔄 :: 𝔄l)) (tyl': typel (𝔅 :: 𝔅l)) fl :
     subtypel E L tyl tyl' fl → subtype E L (Σ! tyl) (Σ! tyl') (psum_map fl).
   Proof.
     move=> Subs ?. iIntros "L".
@@ -267,21 +240,21 @@ Section typing.
     move/subtypel_llctx_lookup in Subs. iDestruct (Subs with "L") as "#InTyl".
     iIntros "!> #E". iDestruct ("EqSz" with "E") as %EqSz.
     iSpecialize ("InLft" with "E"). iSpecialize ("InTyl" with "E").
-    iSplit; simpl; [iPureIntro; by f_equal|]. iSplit; [done|].
+    iSplit; [iPureIntro; simpl; by f_equal|]. iSplit; [done|].
     iSplit; iModIntro; iIntros "*".
-    - iDestruct 1 as (i vπ' vl' vl'' (->&->&->)) "?".
-      iExists (fin_renew_by_plist2 fl i), (_ ∘ vπ'), vl', vl''. rewrite EqSz. iSplit.
-      { iPureIntro. split; [|by rewrite fin_to_nat_fin_renew]. fun_ext=>/= ?.
-        by rewrite psum_map_pinj. }
+    - unfold ty_own, xsum_ty.
+      iDestruct 1 as (i v' vl' vl'' (->&->&->)) "?".
+      iExists (fin_renew_by_plist2 fl i), (_ v'), vl', vl''. rewrite EqSz. iSplit.
+      { iPureIntro. split; [|by rewrite fin_to_nat_fin_renew]. by rewrite psum_map_pinj. }
       iDestruct ("InTyl" $! i) as (_) "[_[InOwn _]]". by iApply "InOwn".
-    - iDestruct 1 as (i vπ' ->) "[??]".
-      iExists (fin_renew_by_plist2 fl i), (fl -2!! i ∘ vπ').
+    - iDestruct 1 as (i v' ->) "[??]".
+      iExists (fin_renew_by_plist2 fl i), _.
       rewrite /is_sum_pad EqSz. iDestruct ("InTyl" $! i) as (->) "[_[_ InShr]]".
-      iSplit. { iPureIntro. fun_ext=>/= ?. by rewrite psum_map_pinj. }
+      iSplit. { iPureIntro. by rewrite psum_map_pinj. }
       iSplit; [by rewrite fin_to_nat_fin_renew|by iApply "InShr"].
   Qed.
 
-  Lemma xsum_eqtype {𝔄l 𝔅l} E L (tyl: typel 𝔄l) (tyl': typel 𝔅l) fl gl :
+  Lemma xsum_eqtype {𝔄 𝔄l 𝔅 𝔅l} E L (tyl: typel (𝔄 :: 𝔄l)) (tyl': typel (𝔅 :: 𝔅l)) fl gl :
     eqtypel E L tyl tyl' fl gl →
     eqtype E L (Σ! tyl) (Σ! tyl') (psum_map fl) (psum_map gl).
   Proof.
@@ -289,8 +262,5 @@ Section typing.
   Qed.
 End typing.
 
-Global Instance empty_ty_empty `{!typeG Σ} : Empty (type ∅) := empty_ty.
-
 Global Hint Resolve xsum_resolve | 5 : lrust_typing.
-Global Hint Resolve xsum_resolve_just xsum_real xsum_subtype xsum_eqtype
-  : lrust_typing.
+Global Hint Resolve xsum_resolve_just xsum_subtype xsum_eqtype: lrust_typing.

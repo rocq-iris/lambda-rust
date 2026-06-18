@@ -42,6 +42,10 @@ Fixpoint hcmap {Y} (f: ∀X, F X → Y) {Xl} (xl: hlist F Xl)
   : list Y :=
   match xl with +[] => [] | x +:: xl' => f _ x :: hcmap f xl' end.
 
+Fixpoint htrans {A B} {F: A → B} {G Xl}
+    (xl: hlist (λ X, G (F X)) Xl): hlist G (map F Xl) :=
+  match xl with +[] => +[] | x +:: xl' => x +:: htrans xl' end.
+
 Fixpoint hlookup {Xl} : ∀(xl: hlist F Xl) i, F (Xl !!ₗ i) :=
   match Xl with
   | [] => λ _, fin_0_inv _
@@ -58,8 +62,8 @@ Fixpoint max_hlist_with {Xl} (f: ∀X, F X → nat) (xl: hlist F Xl) : nat :=
 Lemma max_hlist_with_ge {Xl} (f: ∀X, F X → _) (xl: hlist F Xl) i :
   f _ (hlookup xl i) ≤ max_hlist_with f xl.
 Proof.
-  induction xl as [|X Xl x xl IH]; inv_fin i=>/=. { rewrite /llookup /=. lia. }
-  move=> i. etrans; [by apply IH|lia].
+  induction xl as [| ???? IHxl ]; inv_fin i=>/=. { rewrite /llookup /=. lia. }
+  move=> i. etrans; [by apply IHxl|lia].
 Qed.
 
 Fixpoint happly {Y Xl} (fl: hlist (λ X, Y → F X) Xl) (x: Y)
@@ -89,7 +93,7 @@ Notation "( fl +$.)" := (happly fl) (only parsing).
 Lemma hlookup_apply {A} {F: A → Type} {Xl Y}
     (fl: hlist (λ X, Y → F X) Xl) (x: Y) i :
   (fl +$ x) +!! i = (fl +!! i) x.
-Proof. induction Xl as [|X Xl IH]; inv_fin i; inv_hlist fl; [done|]=>/= *. apply IH. Qed.
+Proof. induction Xl as [| ?? IHXl ]; inv_fin i; inv_hlist fl; [done|]=>/= *. apply IHXl. Qed.
 
 (** * Passive Heterogeneous List *)
 
@@ -194,6 +198,14 @@ Lemma pmap_app {A} {F G: A → Type} {Xl Yl} (f: ∀X, F X → G X)
   f -<$> (xl -++ yl) = (f -<$> xl) -++ (f -<$> yl).
 Proof. move: xl. elim Xl; [done|]=>/= ?? IH [??]. by rewrite IH. Qed.
 
+Lemma pmap_proper {A} {F G: A → Type} {Xl} (μ μ': ∀X, F X → G X) (l: plist F Xl) :
+  (∀ X (x: F X), μ X x = μ' X x) →
+  pmap μ l = pmap μ' l.
+Proof.
+  intros Eq. induction Xl as [| ?? IHXl ]; destruct l; [ done |].
+  by rewrite /= IHXl Eq.
+Qed.
+
 Fixpoint papply {A} {F: A → Type} {B Xl}
          (fl: plist (λ X, B → F X) Xl) (x: B) : plist F Xl :=
   match Xl, fl with
@@ -216,6 +228,17 @@ Fixpoint hzip_with {A} {F G H: A → Type} {Xl} (f: ∀X, F X → G X → H X)
   end.
 Notation hzip := (hzip_with (λ _, pair)).
 
+Lemma hzip_with_pmap {A} {F G H I: A → Type} {Xl} (f: ∀X, F X → G X → H X) (g: ∀ X, I X → G X)
+  (l1: hlist F Xl) (l2: plist I Xl) :
+  hzip_with f l1 (pmap g l2) = hzip_with (λ X x y, f X x (g X y)) l1 l2.
+Proof. induction l1 as [|???? IH]=>//=. destruct l2. by rewrite IH. Qed.
+
+Lemma hzip_with_proper {A} {F G H: A → Type} {Xl} (f1 f2: ∀X, F X → G X → H X)
+  (l1: hlist F Xl) (l2: plist G Xl) :
+  (∀ X x y, f1 X x y = f2 X x y) →
+  hzip_with f1 l1 l2 = hzip_with f2 l1 l2.
+Proof. intros Ext. induction l1 as [|???? IH]=>//=. destruct l2. by rewrite IH Ext. Qed.
+
 Fixpoint pzip_with {A} {F G H: A → Type} {Xl} (f: ∀X, F X → G X → H X)
   (xl: plist F Xl) (yl: plist G Xl) : plist H Xl :=
   match Xl, xl, yl with
@@ -226,9 +249,20 @@ Notation pzip := (pzip_with (λ _, pair)).
 
 (* We don't use [∘] here because [∘] is universe-monomorphic
   and thus causes universe inconsistency *)
-Fixpoint ptrans {A B} {F: A → B} {G Xl} (xl: plist (λ X, G (F X)) Xl)
-    : plist G (map F Xl) :=
+Fixpoint ptrans {A B} {F: A → B} {G Xl}
+    (xl: plist (λ X, G (F X)) Xl): plist G (map F Xl) :=
   match Xl, xl with [], _ => -[] | _::_, x -:: xl' => x -:: ptrans xl' end.
+
+Fixpoint ptrans' {A B} {F: A → B} {G Xl}
+    (xl: plist G (map F Xl)): plist (λ X, G (F X)) Xl :=
+  match Xl, xl with [], _ => -[] | _::_, x -:: xl' => x -:: ptrans' xl' end.
+
+Lemma ptrans_ptrans'_id {A B} {F: A → B} {G Xl} (xl: plist (λ X, G (F X)) Xl):
+  ptrans' (ptrans xl) = xl.
+Proof.
+  induction Xl as [| ?? IHXl ], xl => /=; [ done |].
+  f_equal. apply IHXl.
+Qed.
 
 Fixpoint pbyidx {A} {F: A → Type} {Xl} : (∀i, F (Xl !!ₗ i)) → plist F Xl :=
   match Xl with
@@ -240,14 +274,18 @@ Global Instance pbyidx_plookup_iso {A} {F: A → Type} {Xl} :
   Iso (pbyidx (F:=F) (Xl:=Xl)) plookup.
 Proof.
   split; fun_ext.
-  - move=>/= f. fun_ext_dep=> i. induction Xl as [|X Xl IH]; inv_fin i; [done|]=>/= ?.
-    by rewrite IH.
-  - move=>/= xl. induction Xl as [|X Xl IH]; case xl; [done|]=>/= ??. by rewrite IH.
+  - move=>/= f. fun_ext_dep=> i. induction Xl as [| ?? IHXl ]; inv_fin i; [done|]=>/= ?.
+    by rewrite IHXl.
+  - move=>/= xl. induction Xl as [| ?? IHXl ]; case xl; [done|]=>/= ??. by rewrite IHXl.
 Qed.
 
 Lemma pbyidx_plookup {A} {F: A → Type} {Xl} (f: ∀i, F (Xl !!ₗ i)) i :
   pbyidx f -!! i = f i.
 Proof. by rewrite semi_iso'. Qed.
+
+Global Instance pbyidx_proper {A} {F: A → Type} {Xl} :
+  Proper ((forall_relation (λ _, (=))) ==> (=)) (pbyidx (F:=F) (Xl:=Xl)).
+Proof. induction Xl as [| ?? IHXl ]=>//= ?? EQ. f_equal; [done|]. apply IHXl=>?. apply (EQ (FS _)). Qed.
 
 (** * Passive Heterogeneous List over Two Lists *)
 
@@ -324,7 +362,7 @@ Coercion plistc_to_vec: plistc >-> vec.
 
 Lemma plistc_to_vec_lookup {A B} {Xl: list A} (xl: plistc B Xl) i :
   plistc_to_vec xl !!! i = xl -!! i.
-Proof. induction Xl as [|X Xl IH]; inv_fin i; case xl; [done|]=>/= _. apply IH. Qed.
+Proof. induction Xl as [| ?? IHXl ]; inv_fin i; case xl; [done|]=>/= _. apply IHXl. Qed.
 
 Fixpoint plistc_renew {A} {Xl: list A} {A'} {Yl: list A'} {B}
   : eq_nat (length Xl) (length Yl) → plistc B Xl → plistc B Yl :=
@@ -507,20 +545,20 @@ Proof. move=> Imp. elim; constructor; by [apply Imp|]. Qed.
 
 Lemma TCHForall_lookup {Xl} i (Φ: ∀X, F X → Prop) (xl: hlist F Xl) :
   TCHForall Φ xl → Φ _ (xl +!! i).
-Proof. move=> All. induction All as [|X Xl x xl Hx ALL IH]; inv_fin i; [done|]. apply IH. Qed.
+Proof. move=> All. induction All as [| ?????? IHAll ]; inv_fin i; [done|]. apply IHAll. Qed.
 
 Lemma HForall_1_lookup {Xl} i (Φ: ∀X, F X → G X → Prop) (xl: _ Xl) yl :
   HForall_1 Φ xl yl → Φ _ (xl +!! i) (yl -!! i).
-Proof. move=> All. induction All as [|X Xl x y xl yl Hx ALL IH]; inv_fin i; [done|]. apply IH. Qed.
+Proof. move=> All. induction All as [| ???????? IHAll ]; inv_fin i; [done|]. apply IHAll. Qed.
 
 Lemma HForall_1'_lookup {H: A → A → Type} {Xl Yl} i
     (Φ: ∀X Y, F X → H X Y → Prop) xl (yl: plist2 _ Xl Yl) :
   HForall_1' Φ xl yl → Φ _ _ (xl +!! i) (yl -2!! i).
-Proof. move=> All. induction All as [|X Y Xl Yl x y xl yl Hxy ALL IH]; inv_fin i; [done|]. apply IH. Qed.
+Proof. move=> All. induction All as [| ?????????? IHAll ]; inv_fin i; [done|]. apply IHAll. Qed.
 
 Lemma HForallTwo_lookup {Xl} i (Φ: ∀X, F X → G X → Prop) (xl: _ Xl) yl :
   HForallTwo Φ xl yl → Φ _ (xl +!! i) (yl +!! i).
-Proof. move=> All. induction All as [|X Xl x y xl yl Hxy ALL IH]; inv_fin i; [done|]. apply IH. Qed.
+Proof. move=> All. induction All as [| ???????? IHAll ]; inv_fin i; [done|]. apply IHAll. Qed.
 
 Lemma HForallTwo_forall `{!Inhabited Y} {Xl}
   (Φ: ∀X, Y → F X → G X → Prop) (xl yl: _ Xl) :
@@ -573,7 +611,7 @@ Proof.
   - rewrite /equiv /hlist_equiv HForallTwo_forall.
     split=> H; induction H; constructor=>//; by apply equiv_dist.
   - apply _.
-  - rewrite /dist /hlist_dist=>??. eapply HForallTwo_impl; [|done]=>/= ????. by eapply dist_lt.
+  - rewrite /dist /hlist_dist=>??. eapply HForallTwo_impl; [|done]=>/= ????. by eapply dist_le.
 Qed.
 
 Canonical Structure hlistO := Ofe (hlist F Xl) hlist_ofe_mixin.
@@ -609,26 +647,26 @@ Section big_sep.
 Context {PROP: bi} {A: Type}.
 
 Fixpoint big_sepHL {F: A → Type} {Xl} (Φ: ∀X, F X → PROP) (xl: hlist F Xl) : PROP :=
-  match xl with +[] => True | x +:: xl' => Φ _ x ∗ big_sepHL Φ xl' end%I.
+  match xl with +[] => emp | x +:: xl' => Φ _ x ∗ big_sepHL Φ xl' end%I.
 
 Fixpoint big_sepHL_1 {F G: A → Type} {Xl} (Φ: ∀X, F X → G X → PROP)
     (xl: hlist F Xl) (yl: plist G Xl) : PROP :=
   match xl, yl with
-  | +[], _ => True
+  | +[], _ => emp
   | x +:: xl', y -:: yl' => Φ _ x y ∗ big_sepHL_1 Φ xl' yl'
   end%I.
 
 Fixpoint big_sepHL_2 {F G H: A → Type} {Xl} (Φ: ∀X, F X → G X → H X → PROP)
     (xl: hlist F Xl) (yl: plist G Xl) (zl: plist H Xl) : PROP :=
   match xl, yl, zl with
-  | +[], _, _ => True
+  | +[], _, _ => emp
   | x +:: xl', y -:: yl', z -:: zl' => Φ _ x y z ∗ big_sepHL_2 Φ xl' yl' zl'
   end%I.
 
 Fixpoint big_sepHL2_1 {F: A → Type} {G H Xl Yl} (Φ: ∀X Y, F X → G Y → H X Y → PROP)
     (xl: hlist F Xl) (yl: hlist G Yl) (zl: plist2 H Xl Yl) : PROP :=
   match xl, yl, zl with
-  | +[], +[], _ => True
+  | +[], +[], _ => emp
   | x +:: xl', y +:: yl', z -:: zl' => Φ _ _ x y z ∗ big_sepHL2_1 Φ xl' yl' zl'
   | _, _, _ => False
   end%I.
@@ -660,11 +698,20 @@ Lemma big_sepHL_app {F: A → Type} {Xl Yl}
   big_sepHL Φ (xl h++ xl') ⊣⊢ big_sepHL Φ xl ∗ big_sepHL Φ xl'.
 Proof. elim xl; [by rewrite/= left_id|]=>/= > ->. by rewrite assoc. Qed.
 
+Lemma big_sepHL_big_sepN {F: A → Type} {Xl} (Φ: ∀X, F X → PROP) (xl: hlist F Xl) :
+  ([∗ hlist] x ∈ xl, Φ _ x) ⊣⊢ [∗ nat] i < length Xl, Φ _ (xl +!! i).
+Proof. induction xl as [|???? IH]=>//=. rewrite IH //. Qed.
+
+Lemma big_sepHL_1_big_sepN {F G: A → Type} {Xl} (Φ: ∀X, F X → G X → PROP)
+  (xl: hlist F Xl) (yl: plist G Xl):
+  ([∗ hlist] x ;- y ∈ xl ;- yl, Φ _ x y) ⊣⊢ [∗ nat] i < length Xl, Φ _ (xl +!! i) (yl -!! i).
+Proof. induction xl as [|???? IH]=>//=. destruct yl. rewrite IH //. Qed.
+
 Lemma big_sepHL_1_app {F: A → Type} {G Xl Yl}
       (xl: hlist F Xl) (xl': hlist F Yl)
       (yl: plist G Xl) (yl': plist G Yl) (Φ: ∀C, F C → G C → PROP) :
   big_sepHL_1 Φ (xl h++ xl') (yl -++ yl') ⊣⊢ big_sepHL_1 Φ xl yl ∗ big_sepHL_1 Φ xl' yl'.
-Proof. induction xl as [|X Xl x xl IH], yl; by [rewrite/= left_id|rewrite/= IH assoc]. Qed.
+Proof. induction xl as [| ???? IHxl ], yl; by [rewrite/= left_id|rewrite/= IHxl assoc]. Qed.
 
 Global Instance into_sep_big_sepHL_app {F: A → Type} {Xl Yl}
     (xl: hlist F Xl) (xl': hlist F Yl) (Φ: ∀C, F C → PROP) :
@@ -717,8 +764,8 @@ Lemma big_sepHL_2_big_sepN {F G H: A → Type} {Xl}
   big_sepHL_2 Φ xl yl zl ⊣⊢
   [∗ nat] i < length Xl, Φ _ (xl +!! i) (yl -!! i) (zl -!! i).
 Proof.
-  move: Φ. induction Xl as [|X Xl IH]; inv_hlist xl; case yl; case zl; [done|]=>/= *.
-  f_equiv; [done|apply IH].
+  move: Φ. induction Xl as [| ?? IHXl ]; inv_hlist xl; case yl; case zl; [done|]=>/= *.
+  f_equiv; [done|apply IHXl].
 Qed.
 
 Lemma big_sepHL_2_lookup {F G H: A → Type} {Xl}
