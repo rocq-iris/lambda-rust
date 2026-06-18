@@ -284,12 +284,12 @@ Section ofe_lemmas.
   Global Instance tyl_lfts_ne {𝔄l} n : Proper (dist n ==> (=)) (tyl_lfts (𝔄l:=𝔄l)).
   Proof.
     rewrite /tyl_lfts /dist=> tyl tyl' Eq. f_equal.
-    induction Eq; [done|]. by rewrite/= H IHEq.
+    induction Eq as [| ?????? H ? IHEq ]; [done|]. by rewrite/= H IHEq.
   Qed.
   Global Instance tyl_lfts_proper {𝔄l} : Proper ((≡) ==> (=)) (tyl_lfts (𝔄l:=𝔄l)).
   Proof.
     rewrite /tyl_lfts /equiv=> tyl tyl' Eq. f_equal.
-    induction Eq; [done|]. by rewrite/= H IHEq.
+    induction Eq as [| ?????? H ? IHEq ]; [done|]. by rewrite/= H IHEq.
   Qed.
   Global Instance tyl_lft_ne {𝔄l} n : Proper (dist n ==> (=)) (tyl_lft (𝔄l:=𝔄l)).
   Proof. rewrite /tyl_lft. by move=> ??->. Qed.
@@ -298,24 +298,24 @@ Section ofe_lemmas.
   Global Instance tyl_E_ne {𝔄l} n : Proper (dist n ==> (=)) (tyl_E (𝔄l:=𝔄l)).
   Proof.
     rewrite /tyl_E /dist=> tyl tyl' Eq.
-    induction Eq; [done|]. by rewrite/= H IHEq.
+    induction Eq as [| ?????? H ? IHEq ]; [done|]. by rewrite/= H IHEq.
   Qed.
   Global Instance tyl_E_proper {𝔄l} : Proper ((≡) ==> (=)) (tyl_E (𝔄l:=𝔄l)).
   Proof.
     rewrite /tyl_E /equiv=> tyl tyl' Eq.
-    induction Eq; [done|]. by rewrite/= H IHEq.
+    induction Eq as [| ?????? H ? IHEq ]; [done|]. by rewrite/= H IHEq.
   Qed.
   Global Instance tyl_outlives_E_ne {𝔄l} n :
     Proper (dist n ==> (=) ==> (=)) (tyl_outlives_E (𝔄l:=𝔄l)).
   Proof.
     rewrite /tyl_outlives_E /dist=> tyl tyl' Eq ??->.
-    induction Eq; [done|]. by rewrite/= H IHEq.
+    induction Eq as [| ?????? H ? IHEq ]; [done|]. by rewrite/= H IHEq.
   Qed.
   Global Instance tyl_outlives_E_proper {𝔄l} :
     Proper ((≡) ==> (=) ==> (=)) (tyl_outlives_E (𝔄l:=𝔄l)).
   Proof.
     rewrite /tyl_outlives_E /equiv=> tyl tyl' Eq ??->.
-    induction Eq; [done|]. by rewrite/= H IHEq.
+    induction Eq as [| ?????? H ? IHEq ]; [done|]. by rewrite/= H IHEq.
   Qed.
 
   Global Instance ty_own_ne {𝔄} n:
@@ -588,7 +588,7 @@ Section type_contractive.
       + apply type_lft_morphism_elctx_interp_proper=>//; apply _.
       + intros. destruct n as [|[]]=>//. apply HT'=>// *.
         eapply dist_later_dist_lt; [|done]. lia.
-      + intros. destruct n; [apply dist_later_0|]; apply dist_later_S, HT'=>// *.
+      + intros. destruct n as [| n ]; [apply dist_later_0|]; apply dist_later_S, HT'=>// *.
         * destruct n; [apply dist_later_0|]; apply dist_later_S=>//.
         * eapply dist_later_dist_lt; [|done]. lia.
   Qed.
@@ -607,7 +607,7 @@ Section type_contractive.
     - move=> n ????? DIST1 DIST2; apply HT; try (by apply HT').
       + by iApply type_lft_morphism_lft_equiv_proper.
       + apply type_lft_morphism_elctx_interp_proper=>//; apply _.
-      + intros. destruct n; [apply dist_later_0|]. apply dist_later_S, HT'=>// *.
+      + intros. destruct n as [| n ]; [apply dist_later_0|]. apply dist_later_S, HT'=>// *.
         * destruct n; [apply dist_later_0|]; apply dist_later_S=>//.
         * eapply dist_later_dist_lt; [|done]. lia.
   Qed.
@@ -837,14 +837,14 @@ Section subtyping.
       iDestruct (Sub' with "L") as "#Sub'". iIntros "!> #E".
       iDestruct ("Sub" with "E") as "[$[$[InOwn InShr]]]".
       iDestruct ("Sub'" with "E") as "[_[$[InOwn' InShr']]]".
-      iSplit; iIntros "!>*"; iSplit; iIntros "Res";
+      iSplit; iIntros "!> %v *"; iSplit; iIntros "Res";
       [by iApply "InOwn"| |by iApply "InShr"|];
       [iDestruct ("InOwn'" with "Res") as "?"|iDestruct ("InShr'" with "Res") as "?"];
       change (g (f v)) with ((g ∘ f) v); by rewrite semi_iso.
     - move=> Eqt. split; iIntros (?) "L";
       iDestruct (Eqt with "L") as "#Eqt"; iIntros "!> #E";
       iDestruct ("Eqt" with "E") as (?) "[[??][EqOwn EqShr]]";
-      do 2 (iSplit; [done|]); iSplit; iIntros "!>* X";
+      do 2 (iSplit; [done|]); iSplit; iIntros "!> %v * X";
       [by iApply "EqOwn"|by iApply "EqShr"| |]; [iApply "EqOwn"|iApply "EqShr"];
       change (f (g v)) with ((f ∘ g) v); by rewrite semi_iso.
   Qed.

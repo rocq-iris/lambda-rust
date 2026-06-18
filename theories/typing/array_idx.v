@@ -153,10 +153,10 @@ Section array_idx.
   Proof.
     intros Alv. split.
     { intros ??????[[??][]]. set_solver. }
-    iIntros (??[[xl ξ][]]?) "#LFT #PROPH E L [p _] Obs".
+    iIntros (? tid [[xl ξ][]] post) "#LFT #PROPH E L [p _] Obs".
     iMod (Alv with "E L") as (?) "[κ ToL]"; [done|].
-    iDestruct "p" as ([[]|]? Ev) "[_ [#In uniq]]"=>//.
-    iDestruct "uniq" as (??? Htyξ) "[ξVo ξBor]". simpl in Htyξ.
+    iDestruct "p" as ([[| l |]|]? Ev) "[_ [#In uniq]]"=>//.
+    iDestruct "uniq" as (d' ? γ Htyξ) "[ξVo ξBor]". simpl in Htyξ.
     iMod (bor_acc_cons with "LFT ξBor κ") as "[(%&% & >#⧖ & ξPc & ↦ty) ToBor]"; [done|].
     iMod (uniq_strip_later with "ξVo ξPc") as (<-<-) "[ξVo ξPc]".
     iMod (uniq_split n with "PROPH ξVo ξPc") as "[[%γl VoPc] ToξPc]"; [done|].
@@ -213,7 +213,7 @@ Section array_idx.
       rewrite shift_loc_0 /=. iFrame "tyl". iApply "ToξPc". subst i0.
       rewrite /read_proph /=. generalize (get ξ). rewrite -Htyξ /proj_syn_type=>read.
       rewrite decide_True_pi /=. iClear "In ⧖". clear. iInduction n as [|n] "IH".
-      { inv_vec yl. iApply proph_obs_true. intros ?. by inv_vec (read π). }
+      { inv_vec yl. iApply proph_obs_true. intros π. by inv_vec (read π). }
       inv_vec yl=>y yl. simpl. iDestruct "Eqz" as "[>Eqz1 Eqz2]".
       iMod ("IH" $! yl (vtl ∘ read) with "[Eqz2]") as ">Eqz2"; iClear "IH".
       { iApply (big_sepN_impl with "Eqz2"). iIntros "!>!>" (i). iApply proph_obs_impl=>π.
@@ -250,7 +250,7 @@ Section array_idx.
     iIntros (Alv ?? ([xl ξ] & ? &[])) "#LFT #TIME #PROPH E $ L (p & q &_) #Obs".
     wp_apply (wp_hasty with "p"). iIntros ([[]|]?) "_ _ [#In uniq] //".
     wp_apply (wp_hasty with "q"). iIntros "%% _ _" ([= ->]) =>/=.
-    iDestruct "uniq" as (??? Htyξ) "[Vo Bor]".
+    iDestruct "uniq" as (d' ? γ Htyξ) "[Vo Bor]".
     iMod (Alv with "E L") as (?) "[κ ToL]"; [done|].
     iApply wp_fupd. setoid_rewrite split_mt_array.
     iMod (bor_acc_cons with "LFT Bor κ") as "[big ToBor]"; [done|]. wp_op. wp_op.

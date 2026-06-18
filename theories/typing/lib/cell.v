@@ -141,7 +141,7 @@ Section cell.
     split. { move=>/= ??????[??]/=. by do 2 (apply forall_proper=> ?). }
     iIntros (??[??]?) "_ _ _ $ /=[p T] Obs".
     iDestruct "p" as ([[]|][|]?) "[_ own]"=>//.
-    iDestruct "own" as "[(%& ↦ &%& %v' & >%Obs' &>?&?) †]".
+    iDestruct "own" as "[(%& ↦ & %v & % & >%Obs' &>?&?) †]".
     iModIntro. iExists (v -:: _). iFrame "T".
     iSplit; last first.
     { iApply (proph_obs_impl with "Obs"). auto. }
@@ -268,7 +268,7 @@ Section cell.
     case x as [[|x|]|]=>//=. rewrite split_mt_uniq_bor.
     iDestruct "box" as "[[#In ↦uniq] †]". wp_bind Skip.
     iApply (wp_cumulative_time_receipt with "TIME"); [done|]. wp_seq.
-    iIntros "⧗". iDestruct "↦uniq" as (???) "(↦ & %&%& Vo & Bor)".
+    iIntros "⧗". iDestruct "↦uniq" as (???) "(↦ & %γ & % & Vo & Bor)".
     iMod (lctx_lft_alive_tok α with "E L") as (?) "(α & L & ToL)"; [solve_typing..|].
     iMod (bor_acc_cons with "LFT Bor α") as
       "[(%&%&_& Pc &%& >↦' & big) ToBor]"; [done|]. wp_seq.
@@ -320,13 +320,13 @@ Section cell.
     iIntros (?[]?[[v ξ][Φ[]]]?) "LFT _ #PROPH E Na L C /=[x _] #Obs".
     iMod (proph_obs_sat with "PROPH Obs") as (?) "%Imp"; [ done |].
     rewrite tctx_hasty_val. iDestruct "x" as ([|]) "[_ box]"=>//.
-    case x as [[|x|]|]=>//. iDestruct "box" as "[(%& ↦x & [_ uniq]) †x]". simpl_subst.
+    case x as [[|x|]|]=>//. iDestruct "box" as "[(%vl & ↦x & [_ uniq]) †x]". simpl_subst.
     wp_apply wp_new; [done..|]. iIntros (?) "[†r ↦r]". wp_seq. case vl as [|[[]|][]]=>//.
-    iDestruct "uniq" as (? i ??) "[Vo Bor]".
+    iDestruct "uniq" as (? i γ ?) "[Vo Bor]".
     iMod (lctx_lft_alive_tok α with "E L") as (?) "(α & L & ToL)"; [solve_typing..|].
     iMod (bor_acc with "LFT Bor α") as "[big Toα]"; [done|]. rewrite freeable_sz_full.
     wp_apply (wp_delete with "[$↦x $†x]"); [done|]. iIntros "_". do 3 wp_seq.
-    iDestruct "big" as (??) "(_& Pc &%& ↦ &%&%& % & #⧖ & ty)".
+    iDestruct "big" as (??) "(_& Pc &%& ↦ & % & %d & % & #⧖ & ty)".
     iDestruct (uniq_agree with "Vo Pc") as %[<-<-].
     iMod (uniq_update γ ξ Φ 1 with "Vo Pc") as "[Vo Pc]".
     iMod (uniq_resolve with "PROPH Vo Pc") as "(Obs' & Pc)"; [done..|].

@@ -65,7 +65,7 @@ Section snapshot.
     wp_bind (new _).
     iMod persistent_time_receipt_0 as "⧖".
     iApply (wp_persistent_time_receipt with "TIME ⧖"); [done|].
-    iApply wp_new; [ done.. |]. iIntros "!>" (?) "(H† & Hown) H⧖". wp_let.
+    iApply wp_new; [ done.. |]. iIntros "!>" (l) "(H† & Hown) H⧖". wp_let.
     iApply ("e" $! #l _ (_ -:: _) _ with "LFT TIME PROPH E Na L C [-Obs] [Obs]").
     { iFrame. iExists #l. by iFrame. }
     iApply "Obs".

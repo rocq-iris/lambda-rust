@@ -111,9 +111,9 @@ Section borrow.
   Proof.
     intros κκ'. split.
     { intros ?????? [[??][]]. apply forall_proper. set_solver. }
-    iIntros (??[[v ξ][]]?) "#LFT #PROPH E L [p _] Obs".
+    iIntros (? tid [[v ξ][]]?) "#LFT #PROPH E L [p _] Obs".
     iDestruct (κκ' with "L E") as "#κ⊑κ'". iFrame "L".
-    iDestruct "p" as ([[]|]??) "[⧖ [#In uniq]]"=>//.
+    iDestruct "p" as ([[| l |]|]??) "[⧖ [#In uniq]]"=>//.
 
     iDestruct "uniq" as (? Le γ ?) "[ξVo ξBor]".
     move: Le=> /succ_le[?[->?]].
@@ -258,7 +258,7 @@ Section borrow.
     iIntros (Hκ tid ? [[v ζ] []]) "/= #LFT #TIME #PROPH #HE $ HL [Hp _] #Obs".
     iMod (Hκ with "HE HL") as (q) "[κ ToL]"; first solve_ndisj.
     wp_apply (wp_hasty with "Hp").
-    iIntros ([[]|] [|depth1]) "% #Hdepth1 [#Hκκ' H] //=";
+    iIntros ([[| l |]|] [|depth1]) "% #Hdepth1 [#Hκκ' H] //=";
       iDestruct "H" as (d' ? γ) "(%vEqζ & ζVo & Huniq)"; first lia.
     iMod (bor_acc_cons with "LFT Huniq κ") as "[big ToBor]"; [done|].
     iDestruct "big" as ([? ξ] depth2) "(>#Hdepth2' & ζPc & ↦uniq)".

@@ -55,7 +55,7 @@ Section typing.
   Lemma mod_ty_own' {𝔄 𝔅} g f `{!@SemiIso 𝔄 𝔅 f g} ty v d tid vl :
     (<{f}> ty).(ty_own) v d tid vl ⊢ ty.(ty_own) (g v) d tid vl.
   Proof.
-    iIntros "[%[->?]]".
+    iIntros "[%v' [->?]]".
     change (g (f v')) with ((g ∘ f) v').
     by rewrite compose_assoc semi_iso.
   Qed.
@@ -71,7 +71,7 @@ Section typing.
   Lemma mod_ty_shr' {𝔄 𝔅} g f `{!@SemiIso 𝔄 𝔅 f g} ty v d κ tid l :
     (<{f}> ty).(ty_shr) v d κ tid l ⊢ ty.(ty_shr) (g v) d κ tid l.
   Proof.
-    iIntros "[%[->?]]".
+    iIntros "[%v' [->?]]".
     change (g (f v')) with ((g ∘ f) v').
     by rewrite compose_assoc semi_iso.
   Qed.
@@ -144,7 +144,7 @@ Section typing.
     subtype E L (<{f}> ty) ty g.
   Proof.
     iIntros "*_!>_". iSplit; [done|]. iSplit; [by iApply lft_incl_refl|].
-    iSplit; iIntros "!>*/=[%[->?]]";
+    iSplit; iIntros "!>*/=[%v' [->?]]";
       change (g (f v')) with ((g ∘ f) v');
       by rewrite compose_assoc semi_iso.
   Qed.

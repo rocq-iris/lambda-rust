@@ -62,7 +62,7 @@ Fixpoint max_hlist_with {Xl} (f: ∀X, F X → nat) (xl: hlist F Xl) : nat :=
 Lemma max_hlist_with_ge {Xl} (f: ∀X, F X → _) (xl: hlist F Xl) i :
   f _ (hlookup xl i) ≤ max_hlist_with f xl.
 Proof.
-  induction xl; inv_fin i=>/=. { rewrite /llookup /=. lia. }
+  induction xl as [| ???? IHxl ]; inv_fin i=>/=. { rewrite /llookup /=. lia. }
   move=> i. etrans; [by apply IHxl|lia].
 Qed.
 
@@ -93,7 +93,7 @@ Notation "( fl +$.)" := (happly fl) (only parsing).
 Lemma hlookup_apply {A} {F: A → Type} {Xl Y}
     (fl: hlist (λ X, Y → F X) Xl) (x: Y) i :
   (fl +$ x) +!! i = (fl +!! i) x.
-Proof. induction Xl; inv_fin i; inv_hlist fl; [done|]=>/= *. apply IHXl. Qed.
+Proof. induction Xl as [| ?? IHXl ]; inv_fin i; inv_hlist fl; [done|]=>/= *. apply IHXl. Qed.
 
 (** * Passive Heterogeneous List *)
 
@@ -202,7 +202,7 @@ Lemma pmap_proper {A} {F G: A → Type} {Xl} (μ μ': ∀X, F X → G X) (l: pli
   (∀ X (x: F X), μ X x = μ' X x) →
   pmap μ l = pmap μ' l.
 Proof.
-  intros Eq. induction Xl; destruct l; [ done |].
+  intros Eq. induction Xl as [| ?? IHXl ]; destruct l; [ done |].
   by rewrite /= IHXl Eq.
 Qed.
 
@@ -260,7 +260,7 @@ Fixpoint ptrans' {A B} {F: A → B} {G Xl}
 Lemma ptrans_ptrans'_id {A B} {F: A → B} {G Xl} (xl: plist (λ X, G (F X)) Xl):
   ptrans' (ptrans xl) = xl.
 Proof.
-  induction Xl, xl => /=; [ done |].
+  induction Xl as [| ?? IHXl ], xl => /=; [ done |].
   f_equal. apply IHXl.
 Qed.
 
@@ -274,9 +274,9 @@ Global Instance pbyidx_plookup_iso {A} {F: A → Type} {Xl} :
   Iso (pbyidx (F:=F) (Xl:=Xl)) plookup.
 Proof.
   split; fun_ext.
-  - move=>/= f. fun_ext_dep=> i. induction Xl; inv_fin i; [done|]=>/= ?.
+  - move=>/= f. fun_ext_dep=> i. induction Xl as [| ?? IHXl ]; inv_fin i; [done|]=>/= ?.
     by rewrite IHXl.
-  - move=>/= xl. induction Xl; case xl; [done|]=>/= ??. by rewrite IHXl.
+  - move=>/= xl. induction Xl as [| ?? IHXl ]; case xl; [done|]=>/= ??. by rewrite IHXl.
 Qed.
 
 Lemma pbyidx_plookup {A} {F: A → Type} {Xl} (f: ∀i, F (Xl !!ₗ i)) i :
@@ -285,7 +285,7 @@ Proof. by rewrite semi_iso'. Qed.
 
 Global Instance pbyidx_proper {A} {F: A → Type} {Xl} :
   Proper ((forall_relation (λ _, (=))) ==> (=)) (pbyidx (F:=F) (Xl:=Xl)).
-Proof. induction Xl=>//= ?? EQ. f_equal; [done|]. apply IHXl=>?. apply (EQ (FS _)). Qed.
+Proof. induction Xl as [| ?? IHXl ]=>//= ?? EQ. f_equal; [done|]. apply IHXl=>?. apply (EQ (FS _)). Qed.
 
 (** * Passive Heterogeneous List over Two Lists *)
 
@@ -362,7 +362,7 @@ Coercion plistc_to_vec: plistc >-> vec.
 
 Lemma plistc_to_vec_lookup {A B} {Xl: list A} (xl: plistc B Xl) i :
   plistc_to_vec xl !!! i = xl -!! i.
-Proof. induction Xl; inv_fin i; case xl; [done|]=>/= _. apply IHXl. Qed.
+Proof. induction Xl as [| ?? IHXl ]; inv_fin i; case xl; [done|]=>/= _. apply IHXl. Qed.
 
 Fixpoint plistc_renew {A} {Xl: list A} {A'} {Yl: list A'} {B}
   : eq_nat (length Xl) (length Yl) → plistc B Xl → plistc B Yl :=
@@ -545,31 +545,33 @@ Proof. move=> Imp. elim; constructor; by [apply Imp|]. Qed.
 
 Lemma TCHForall_lookup {Xl} i (Φ: ∀X, F X → Prop) (xl: hlist F Xl) :
   TCHForall Φ xl → Φ _ (xl +!! i).
-Proof. move=> All. induction All; inv_fin i; [done|]. apply IHAll. Qed.
+Proof. move=> All. induction All as [| ?????? IHAll ]; inv_fin i; [done|]. apply IHAll. Qed.
 
 Lemma HForall_1_lookup {Xl} i (Φ: ∀X, F X → G X → Prop) (xl: _ Xl) yl :
   HForall_1 Φ xl yl → Φ _ (xl +!! i) (yl -!! i).
-Proof. move=> All. induction All; inv_fin i; [done|]. apply IHAll. Qed.
+Proof. move=> All. induction All as [| ???????? IHAll ]; inv_fin i; [done|]. apply IHAll. Qed.
 
 Lemma HForall_1'_lookup {H: A → A → Type} {Xl Yl} i
     (Φ: ∀X Y, F X → H X Y → Prop) xl (yl: plist2 _ Xl Yl) :
   HForall_1' Φ xl yl → Φ _ _ (xl +!! i) (yl -2!! i).
-Proof. move=> All. induction All; inv_fin i; [done|]. apply IHAll. Qed.
+Proof. move=> All. induction All as [| ?????????? IHAll ]; inv_fin i; [done|]. apply IHAll. Qed.
 
 Lemma HForallTwo_lookup {Xl} i (Φ: ∀X, F X → G X → Prop) (xl: _ Xl) yl :
   HForallTwo Φ xl yl → Φ _ (xl +!! i) (yl +!! i).
-Proof. move=> All. induction All; inv_fin i; [done|]. apply IHAll. Qed.
+Proof. move=> All. induction All as [| ???????? IHAll ]; inv_fin i; [done|]. apply IHAll. Qed.
 
 Lemma HForallTwo_forall `{!Inhabited Y} {Xl}
   (Φ: ∀X, Y → F X → G X → Prop) (xl yl: _ Xl) :
   (∀z, HForallTwo (λ X, Φ X z) xl yl) ↔ HForallTwo (λ X x y, ∀z, Φ _ z x y) xl yl.
 Proof.
-  split; [|elim; by constructor]. move=> All. set One := All inhabitant.
-  induction One; [by constructor|]. constructor.
-  { move=> z. move/(.$ z) in All. by dependent destruction All. }
-  have All': ∀z, HForallTwo (λ X, Φ X z) xl yl.
-  { move=> z. move/(.$ z) in All. by dependent destruction All. }
-  auto.
+  split; [|elim; by constructor]. move=> All.
+  induction (All inhabitant) as [|X Xl x y xl yl _ _ IH]; [by constructor|]. constructor.
+  - intros z. specialize (All z). inversion All.
+    repeat match goal with H: existT _ _ = existT _ _ |- _ => apply Eqdep.EqdepTheory.inj_pair2 in H end.
+    by subst.
+  - apply IH. intros z. specialize (All z). inversion All.
+    repeat match goal with H: existT _ _ = existT _ _ |- _ => apply Eqdep.EqdepTheory.inj_pair2 in H end.
+    by subst.
 Qed.
 End Forall.
 
@@ -585,8 +587,9 @@ Proof. move=> >. elim; by constructor. Qed.
 Global Instance HForallTwo_transitive :
   (∀X, Transitive (R X)) → Transitive (HForallTwo R (Xl:=Xl)).
 Proof.
-  move=> ??? zl All. move: zl. elim: All; [done|]=> > ?? IH ? All.
-  dependent destruction All. constructor; by [etrans|apply IH].
+  move=> ??? zl All. move: zl. elim: All; [done|]=> > ?? IH ? All. inversion All.
+  repeat match goal with H: existT _ _ = existT _ _ |- _ => apply Eqdep.EqdepTheory.inj_pair2 in H end.
+  subst. constructor; by [etrans|apply IH].
 Qed.
 
 Global Instance HForallTwo_equivalence :
@@ -708,7 +711,7 @@ Lemma big_sepHL_1_app {F: A → Type} {G Xl Yl}
       (xl: hlist F Xl) (xl': hlist F Yl)
       (yl: plist G Xl) (yl': plist G Yl) (Φ: ∀C, F C → G C → PROP) :
   big_sepHL_1 Φ (xl h++ xl') (yl -++ yl') ⊣⊢ big_sepHL_1 Φ xl yl ∗ big_sepHL_1 Φ xl' yl'.
-Proof. induction xl, yl; by [rewrite/= left_id|rewrite/= IHxl assoc]. Qed.
+Proof. induction xl as [| ???? IHxl ], yl; by [rewrite/= left_id|rewrite/= IHxl assoc]. Qed.
 
 Global Instance into_sep_big_sepHL_app {F: A → Type} {Xl Yl}
     (xl: hlist F Xl) (xl': hlist F Yl) (Φ: ∀C, F C → PROP) :
@@ -761,7 +764,7 @@ Lemma big_sepHL_2_big_sepN {F G H: A → Type} {Xl}
   big_sepHL_2 Φ xl yl zl ⊣⊢
   [∗ nat] i < length Xl, Φ _ (xl +!! i) (yl -!! i) (zl -!! i).
 Proof.
-  move: Φ. induction Xl; inv_hlist xl; case yl; case zl; [done|]=>/= *.
+  move: Φ. induction Xl as [| ?? IHXl ]; inv_hlist xl; case yl; case zl; [done|]=>/= *.
   f_equiv; [done|apply IHXl].
 Qed.
 

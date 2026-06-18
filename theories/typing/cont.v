@@ -24,7 +24,7 @@ Section typing.
     ⊢ typed_body E L C T (jump: k el) (λ π, (trx π) ∘
       (λ post bcl, let '(bl, cl) := psep bcl in Φ cl (λ _, tr π post bl) π))%type.
   Proof.
-    move=> -> ? TT' Rslv. iApply typed_body_tctx_incl; [done|]. iIntros (? bcπl ?).
+    move=> -> ? TT' Rslv. iApply typed_body_tctx_incl; [done|]. iIntros (? bcπl post).
     move: (papp_ex bcπl)=> [?[?->]]. iIntros "LFT TIME PROPH E Na L C /=[T' Tx] Obs".
     iMod (Rslv with "LFT PROPH E L Tx") as (?) "[⧖ ToObs]"; [done|]. wp_bind Skip.
     iApply (wp_step_fupdN_persistent_time_receipt _ _ ∅ with "TIME ⧖ [ToObs]")=>//.

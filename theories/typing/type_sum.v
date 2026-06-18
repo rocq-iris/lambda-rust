@@ -232,13 +232,13 @@ Section type_sum.
     { move=>/= ??????[[??]?]. do 3 f_equiv. (apply forall_proper => ?). set_solver. }
     iIntros (??[[v ξ] ?]?) "LFT #PROPH E L /=[p T] #Obs".
     iDestruct "p" as ([[]|]? Ev) "(_&#?& uniq)"=>//.
-    iDestruct "uniq" as (??? Hty) "[Vo Bor]". simpl in Hty.
+    iDestruct "uniq" as (?? γ Hty) "[Vo Bor]". simpl in Hty.
     iMod (Alv with "E L") as (?) "[κ ToL]"; [done|].
     iMod (bor_acc_cons with "LFT Bor κ") as "[(%&%&>#⧖ & Pc & big) ToBor]" ; [done|].
     rewrite split_mt_sum. iMod (bi.later_exist_except_0 with "big") as (i w) "(>->& ↦ip &%& >↦ & ty)".
     change (v, ξ).1 with v.
     iMod (uniq_strip_later with "Vo Pc") as (-><-) "[Vo Pc]".
-    iMod (proph_obs_sat with "PROPH Obs") as %[?[?[Eq _]]]; [done|].
+    iMod (proph_obs_sat with "PROPH Obs") as %[?[ x0 [Eq _]]]; [done|].
     apply (pinj_inj i k w x0) in Eq. move: Eq=> [? _]. subst.
     iMod (uniq_intro w with "PROPH") as (ζ γ' ?) "[Vo' Pc']"; [done|].
     iDestruct (uniq_proph_tok with "Vo' Pc'") as "(Vo' & ζ & Pc')".
@@ -254,7 +254,7 @@ Section type_sum.
       iApply proph_obs_impl; [|done]=>/= ?[Eq[?[Eq' All]]]. apply (pinj_Inj k) in Eq'.
       subst. apply All. done.
     - iNext. iExists _, _. iFrame "⧖ Pc'". iExists _. iFrame.
-    - iIntros "!> big". iDestruct "big" as (??) "(⧖' & Pc' &%& ↦ & ty)".
+    - iIntros "!> big". iDestruct "big" as (v' ?) "(⧖' & Pc' &%& ↦ & ty)".
       iExists (pinj k v'), _. iFrame "⧖'". iSplitL "Pc' ToPc".
       { iApply "ToPc". iMod (proph_ctrl_eqz with "PROPH Pc'") as "Eqz"; [done|apply nclose_subseteq|].
         iApply (proph_obs_impl with "Eqz"). simpl snd. intros ?. congruence. }

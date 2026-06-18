@@ -95,9 +95,10 @@ Section slice.
     iIntros (???). iApply ty_shr_lft_mono; [done|]. by iApply "All".
   Qed.
   Next Obligation.
-    iIntros (????[vl ξ] d) "*% #LFT #In Bor κ'". simpl. rewrite split_mt_uniq_slice.
+    iIntros (????[vl ξ] d ??? q ?) " #LFT #In Bor κ'". simpl. rewrite split_mt_uniq_slice.
     iMod (bor_sep with "LFT Bor") as "[_ Bor]"; [done|].
-    do 3 (iMod (bor_exists with "LFT Bor") as (?) "Bor"; [done|]).
+    do 2 (iMod (bor_exists with "LFT Bor") as (?) "Bor"; [done|]).
+    iMod (bor_exists with "LFT Bor") as (x) "Bor"; [done|].
     iMod (bor_exists_tok with "LFT Bor κ'") as (al) "[Bor κ']"; [done|].
     iMod (bor_sep_persistent with "LFT Bor κ'") as "(>[->%] & Bor & κ')"; [done|].
     rewrite assoc. iMod (bor_sep with "LFT Bor") as "[Bor↦ Bor]"; [done|].
@@ -113,7 +114,7 @@ Section slice.
     { iApply lft_incl_trans; [done|]. iApply lft_intersect_incl_r. }
     iMod ("IH" $! (S _) with "κ'₊ Bors") as ">Upd'".
     iIntros "!>!>!>". iMod "Upd". iMod "Upd'". iCombine "Upd Upd'" as "Upd". iModIntro.
-    replace (x1 `max` d)%nat with d by lia. iApply (step_fupdN_wand with "Upd").
+    replace (x `max` d)%nat with d by lia. iApply (step_fupdN_wand with "Upd").
     iIntros "[>[ξ $] >[(% & <- & ξl) $]]". iExists (_:::_). iSplitR; [done|]. iFrame.
     iApply (ty_shr_depth_mono with "ξ"). lia.
   Qed.

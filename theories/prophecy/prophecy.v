@@ -101,7 +101,7 @@ Qed.
 Local Lemma get_upd_proj_ne {𝔄} n n' x (y:𝔄):
   n ≠ n' → get_proj n (upd_proj n' x y) = get_proj n y.
 Proof.
-  destruct 𝔄; try by destruct x.
+  destruct 𝔄 as [ | | | | | | | ? n0 | | | | l | ]; try by destruct x.
   - revert x. simpl. destruct (decide (n < _))=>//. destruct decide=>// ? Hnn'. apply vlookup_insert_ne.
     contradict Hnn'. rewrite -(fin_to_nat_to_fin n n0) -Hnn' fin_to_nat_to_fin //.
   - destruct n as [|[|]], n' as [|[|]]=>//.
@@ -356,7 +356,7 @@ Local Notation ":<[ ξ := vπ ]>" := (proph_upd ξ vπ)
 Local Lemma get_proph_upd π ξ vπ : get ξ (:<[ξ := vπ]> π) = vπ π.
 Proof.
   induction ξ as [s i|ξ IH n].
-  - rewrite /= decide_True_pi; first done. intros [??].
+  - rewrite /= decide_True_pi; first done. intros [e ?].
     by rewrite (proof_irrel e (eq_refl s)).
   - simpl. by rewrite IH get_upd_proj.
 Qed.
@@ -716,7 +716,7 @@ Proof.
   - exists L. split; [ done |]. intros ξ' vπ. rewrite -Sim /S'.
     destruct (decide (ξ = ξ')) as [<- |].
     { rewrite HSξ. split; inversion 1 as [?? Eq|]. inversion Eq. }
-    destruct ξ'; [done|]. destruct (decide (ξ' = ξ)) as [->|]; [|done].
+    destruct ξ' as [| ξ' ]; [done|]. destruct (decide (ξ' = ξ)) as [->|]; [|done].
     rewrite HSProjξ. split; inversion 1 as [?? Eq|]. inversion Eq.
 
   - intros ξ' ζ'. unfold S'.

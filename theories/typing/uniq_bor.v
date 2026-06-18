@@ -139,7 +139,7 @@ Section typing.
     Copy ty → lctx_lft_alive E L κ →
     typed_read E L (&uniq{κ} ty) ty (&uniq{κ} ty) fst id.
   Proof.
-    iIntros (? Alv ??[[]|]??) "#LFT E Na L [In uniq] //".
+    iIntros (? Alv ? d [[]|]??) "#LFT E Na L [In uniq] //".
     iDestruct "uniq" as (????) "[Vo Bor]". case d as [|]; [lia|].
     iMod (Alv with "E L") as (?) "[κ ToL]"; [done|].
     iMod (bor_acc with "LFT Bor κ") as
@@ -164,9 +164,9 @@ Section typing.
 
     iIntros (??[[v ξ] ?]?) "LFT #PROPH E L /=[p T] Obs".
     iMod (Alv with "E L") as (?) "[κ ToL]"; [done|].
-    iDestruct "p" as ([[]|]? Ev) "[_ [In uniq]]"=>//.
-    iDestruct "uniq" as (????) "[ξVo Bor]".
-    iMod (bor_acc_cons with "LFT Bor κ") as "[(%&%& >#⧖ & ξPc &%& ↦ & %a & >%Eq & ty) ToBor]"; [done|].
+    iDestruct "p" as ([[| l |]|] ? Ev) "[_ [In uniq]]"=>//.
+    iDestruct "uniq" as (d' ? γ ?) "[ξVo Bor]".
+    iMod (bor_acc_cons with "LFT Bor κ") as "[(%&%& >#⧖ & ξPc & % & ↦ & %a & >%Eq & ty) ToBor]"; [done|].
     iMod (uniq_strip_later with "ξVo ξPc") as (<-<-) "[ξVo ξPc]".
     iMod (uniq_intro a with "PROPH") as (ζ γ' ?) "[ζVo ζPc]"; [done|].
     iDestruct (uniq_proph_tok with "ζVo ζPc") as "(ζVo & ζ & ζPc)". simpl in *. subst.
@@ -200,7 +200,7 @@ Section typing.
     iDestruct ("Sub'" with "E") as "#(_& ? & #InOwn' &_)".
     iMod (Alv with "E L") as (?) "[κ ToL]"; [done|].
     iDestruct "p" as ([[]|]? Ev) "[_ [#In uniq]]"=>//.
-    iDestruct "uniq" as (????) "[ξVo Bor]".
+    iDestruct "uniq" as (?? γ ?) "[ξVo Bor]".
     iMod (bor_acc_cons with "LFT Bor κ") as "[(%&%& >#⧖ & ξPc &%& ↦ & ty) ToBor]"; [done|].
     iMod (uniq_strip_later with "ξVo ξPc") as (<-<-) "[ξVo ξPc]".
     iMod (uniq_intro (f v) with "PROPH") as (ζ γ' <-) "[ζVo ζPc]"; [done|].

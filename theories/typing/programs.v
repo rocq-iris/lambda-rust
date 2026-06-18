@@ -281,7 +281,7 @@ Section typing.
       (λ _ post '-[a], post -[gt a; st a]).
   Proof.
     move=> Sz Rd. iIntros (??[v[]]) "LFT _ _ E Na L [p _] ?".
-    wp_bind p. iApply (wp_hasty with "p"). iIntros (???) "#? ty".
+    wp_bind p. iApply (wp_hasty with "p"). iIntros (? d ?) "#? ty".
     iMod (Rd with "LFT E Na L ty") as (l vl q ->) "(↦ & tyb & Toty')".
     iDestruct (ty_size_eq with "tyb") as "#>%Len". rewrite Sz in Len.
     case vl as [|?[|]]=>//. rewrite heap_mapsto_vec_singleton. iApply wp_fupd.

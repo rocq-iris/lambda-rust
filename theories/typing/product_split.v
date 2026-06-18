@@ -56,7 +56,7 @@ Section product_split.
                       (λ _ post al, post -[ptrans' al]).
   Proof.
     move=> HSub Merge ? p. eapply (tctx_incl_trans _ (const id)); [|apply (tctx_of_shift_loc_0 _)].
-    change (#0)%E with (#0%nat)%E. generalize 0%nat. induction tyl as [|???? IH]=>//= off. destruct tyl.
+    change (#0)%E with (#0%nat)%E. generalize 0%nat. induction tyl as [| ??? tyl IH]=>//= off. destruct tyl.
     { eapply tctx_incl_ext.
       { eapply subtype_tctx_incl, HSub, subtype_trans, mod_ty_in.
         eapply subtype_trans; [apply prod_ty_right_id|].
@@ -241,10 +241,10 @@ Section product_split.
     intros Alv. unfold uniq_split_xprod_tctx. split.
     { intros ?? Eq1 ?? Eq2 [[??][]]. apply Morphisms_Prop.iff_iff_iff_impl_morphism; [|apply Eq2].
       apply forall_proper=>i. rewrite !(read_proph_proper _ _ _ Eq1). done. }
-    iIntros (??[[xl ξ][]]?) "#LFT #PROPH E L [p _] Obs".
+    iIntros (? tid [[xl ξ][]] post) "#LFT #PROPH E L [p _] Obs".
     iMod (Alv with "E L") as (?) "[κ ToL]"; [done|].
-    iDestruct "p" as ([[]|]? Ev) "[_ [#In uniq]]"=>//.
-    iDestruct "uniq" as (??? Htyξ) "[ξVo ξBor]". simpl in Htyξ.
+    iDestruct "p" as ([[| l |]|]? Ev) "[_ [#In uniq]]"=>//.
+    iDestruct "uniq" as (d' ? γ Htyξ) "[ξVo ξBor]". simpl in Htyξ.
     iMod (bor_acc_cons with "LFT ξBor κ") as "[(%&% & >#⧖ & ξPc & ↦ty) ToBor]"; [done|].
     iMod (uniq_strip_later with "ξVo ξPc") as (<-<-) "[ξVo ξPc]".
     iMod (uniq_split (length 𝔄l) with "PROPH ξVo ξPc") as "[[%γl VoPc] ToξPc]"; [done|].

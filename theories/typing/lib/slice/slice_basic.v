@@ -68,7 +68,7 @@ Section slice_basic.
     resolve E L (uniq_slice κ ty)
         (λ '(al, ξ) π, ∀ i x, al !! i = Some x → read_proph (Proj ξ i) π = x).
   Proof.
-    iIntros (??? [al' ξ] ????) "#LFT #PROPH #E L /= (#In &%&%&%& %al &(->&%&%)& uniqs)". subst.
+    iIntros (?? qL [al' ξ] ????) "#LFT #PROPH #E L /= (#In & %l &%&%& %al &(->&%&%)& uniqs)". subst.
     pose (i0:=0%nat). change (Proj ξ) with (Proj ξ ∘ Nat.tail_add i0). clearbody i0.
     iInduction al as [|] "IH" forall (qL l i0).
     { iApply step_fupdN_full_intro. iFrame "L". iApply proph_obs_true.

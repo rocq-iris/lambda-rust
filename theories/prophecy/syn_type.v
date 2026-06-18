@@ -111,8 +111,8 @@ Proof.
 
   refine (inj_countable' enc dec _).
 
-  fix IH 1.
-  destruct x; simpl; f_equal; try done.
+  fix IH 1; intros l.
+  destruct l as [| | | | | | | | | | | l | ? l ]; simpl; f_equal; try done.
   - induction l as [| ?? IHl ]; [ done |].
     simpl; f_equal; [ apply IH | apply IHl ].
   - induction l as [| ?? IHl ]; [ done |].
@@ -151,12 +151,13 @@ Coercion of_syn_type: syn_type >-> Sortclass.
 
 Global Instance of_syn_type_inhabited 𝔄 : Inhabited 𝔄.
 Proof.
-  generalize dependent 𝔄; fix FIX 1.
-  induction 𝔄; simpl.
+  generalize dependent 𝔄.
+  fix FIX 1; intros 𝔄.
+  induction 𝔄 as [| | | | | | | | | | | l |]; simpl.
 
   all: apply populate; try exact inhabitant.
 
-  induction l; [ done |].
+  induction l as [| ?? IHl ]; [ done |].
   apply cons_pair.
   + exact inhabitant.
   + apply IHl.
@@ -179,7 +180,7 @@ Proof.
   ).
 
   refine (inj_countable' enc dec _).
-  induction x; [ done |].
+  intros 𝔄; induction 𝔄; [ done |].
   simpl. by f_equal.
 Qed.
 

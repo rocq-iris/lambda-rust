@@ -56,7 +56,8 @@ Section slice_split.
       setoid_rewrite shift_loc_assoc_nat. setoid_rewrite <-Nat.mul_add_distr_r. iFrame.
     - iApply proph_obs_impl; [|done]=>/= ? [?[/Nat2Z.inj<-[_ +]]].
       rewrite Eqi. clear. move: ifin=> ifin ?. eapply eq_ind; [done|]. clear.
-      induction al; inv_fin ifin; [done|]=>/= ifin. by move: (IHal ifin)=> [=->->].
+      induction al as [| ??? IHal ]; inv_fin ifin; [done|]=>/= ifin.
+      by move: (IHal ifin)=> [=->->].
   Qed.
 
   (* Rust's split_at_mut *)
@@ -70,12 +71,12 @@ Section slice_split.
           post ((take i al, ξ), (drop i al, ζ))))) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[s[bi[]]]. simpl_subst.
-    iIntros (?([v ξ] &?&[])?) "#LFT #TIME #PROPH #E Na L C /=(s & bi & _) #Obs".
+    iIntros (tid ([v ξ] &?&[])?) "#LFT #TIME #PROPH #E Na L C /=(s & bi & _) #Obs".
     rewrite !tctx_hasty_val.
     iDestruct "s" as ([|d]) "[#⧖ box]"=>//. case s as [[|s|]|]=>//=.
     iDestruct "bi" as ([|d']) "[_ boxi]"=>//=. case bi as [[|bi|]|]=>//.
     rewrite split_mt_uniq_slice.
-    iDestruct "box" as "[(#In &%& %n & %d'' & %al & >[->%] & >↦s & ↦s' & uniqs) †s]".
+    iDestruct "box" as "[(#In & %l & %n & %d'' & %al & >[->%] & >↦s & ↦s' & uniqs) †s]".
     wp_read. wp_let. wp_op. wp_read. wp_let. rewrite !freeable_sz_full.
     wp_apply (wp_delete [_;_] with "[↦s ↦s' $†s]"); [done|..].
     { rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton. iFrame. }

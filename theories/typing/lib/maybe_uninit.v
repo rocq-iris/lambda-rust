@@ -219,7 +219,7 @@ Section typing.
     { move=> ??????[[[]?]?]; set_solver. }
     iIntros (??[[v ξ]?]?) "LFT #PROPH E L /=[p T] #Obs".
     iDestruct "p" as ([[]|]??) "(_ &#?& uniq)"=>//.
-    iDestruct "uniq" as (????) "[Vo Bor]".
+    iDestruct "uniq" as (?? γ ?) "[Vo Bor]".
     iMod (lctx_lft_alive_tok with "E L") as (?) "(κ & L & ToL)"; [done..|].
     iMod (bor_acc_cons with "LFT Bor κ") as "[(%&% & >#⧖ & Pc &%& >↦ & ty) ToBor]"; [done|].
     iMod (uniq_strip_later with "Vo Pc") as (<-<-) "[Vo Pc]". simpl.
@@ -235,7 +235,7 @@ Section typing.
       { iApply proph_obs_impl; [|done]=>/= ?[? Imp]. by apply Imp. }
       iExists _, _. iSplit; [done|]. iFrame "⧖". iSplit; [done|]. by iFrame.
     - iNext. iExists _, _. iFrame "⧖ Pc'". iExists _. iFrame.
-    - iIntros "!> big". iDestruct "big" as (??) "(⧖' & Pc' &%& ↦ & ty)".
+    - iIntros "!> big". iDestruct "big" as (v' ?) "(⧖' & Pc' &%& ↦ & ty)".
       iExists (Some v'), _. iFrame "⧖' ∗".
       iMod (proph_ctrl_eqz with "PROPH Pc'") as "Eqz"; [done|apply nclose_subseteq|].
       iApply "ToPc". iApply (proph_obs_impl with "Eqz"). by intros ? <-.
@@ -258,7 +258,7 @@ Section typing.
     rewrite tctx_hasty_val. iDestruct "x" as ([|]) "[⧖ box]"=>//.
     case x as [[|x|]|]=>//=. rewrite split_mt_uniq_bor.
     iDestruct "box" as "[[#In ↦uniq] †]". wp_seq.
-    iDestruct "↦uniq" as (???) "(↦ & %&%& Vo & Bor)".
+    iDestruct "↦uniq" as (???) "(↦ & %γ & % & Vo & Bor)".
     iMod (lctx_lft_alive_tok α with "E L") as (?) "(α & L & ToL)"; [solve_typing..|].
     iMod (bor_acc_cons with "LFT Bor α") as
       "[(%&%& ⧖' & Pc &%& >↦' & ty) ToBor]"; [done|]. wp_seq.

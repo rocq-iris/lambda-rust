@@ -38,7 +38,7 @@ Section sum.
   Lemma ty_lfts_lookup_incl {𝔄l} (tyl: typel 𝔄l) i :
     ⊢ tyl_lft tyl ⊑ ty_lft (tyl +!! i).
   Proof.
-    induction tyl; inv_fin i; rewrite /tyl_lft /tyl_lfts /= lft_intersect_list_app;
+    induction tyl as [| ???? IHtyl ]; inv_fin i; rewrite /tyl_lft /tyl_lfts /= lft_intersect_list_app;
     [by iApply lft_intersect_incl_l|]=> ?.
     iApply lft_incl_trans; by [iApply lft_intersect_incl_r|iApply IHtyl].
   Qed.

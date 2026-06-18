@@ -65,7 +65,7 @@ Section mutexguard.
     iSplit; [|by iApply frac_bor_shorten]. by iApply lft_incl_trans.
   Qed.
   Next Obligation.
-    iIntros (????? d κ') "*% #LFT #In Bor κ' //". rewrite split_mt_mutexguard.
+    iIntros (?? ty ?? d κ') "*% #LFT #In Bor κ' //". rewrite split_mt_mutexguard.
     iMod (bor_sep_persistent with "LFT Bor κ'") as "(>% & Bor & κ')"; [done|].
     do 2 (iMod (bor_exists with "LFT Bor") as (?) "Bor"; [done|]).
     iMod (bor_sep with "LFT Bor") as "[Bor↦ Bor]"; [done|].
@@ -216,7 +216,7 @@ Section mutexguard.
     iIntros (?[[v ξ][]]?) "#LFT TIME #PROPH E Na L C /=[g _] Obs".
     rewrite tctx_hasty_val. iDestruct "g" as ([|d]) "[_ box]"=>//.
     case g as [[|g|]|]=>//=. rewrite split_mt_uniq_bor.
-    iDestruct "box" as "[(#In & %&%&>%& >↦g &%&>%& >Vo & Bor) †g]". wp_read.
+    iDestruct "box" as "[(#In & % & % & >% & >↦g & %γ & >% & >Vo & Bor) †g]". wp_read.
     iMod (lctx_lft_alive_tok α with "E L") as (?) "([α α₊] & L & ToL)"; [solve_typing..|].
     iMod (bor_exists_tok with "LFT Bor α") as (Φ) "[Bor α]"; [done|].
     iMod (bor_exists_tok with "LFT Bor α") as (?) "[Bor α]"; [done|].
