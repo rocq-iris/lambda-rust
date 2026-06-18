@@ -56,7 +56,7 @@ Section slice_split.
       setoid_rewrite shift_loc_assoc_nat. setoid_rewrite <-Nat.mul_add_distr_r. iFrame.
     - iApply proph_obs_impl; [|done]=>/= π [?[/Nat2Z.inj<-[_ +]]].
       rewrite Eqi. clear. move: ifin=> ifin ?. eapply eq_ind; [done|]. clear.
-      induction aπl as [|??? IH]; inv_fin ifin; [done|]=>/= ifin. by move: (IH ifin)=> [=->->].
+      induction aπl; inv_fin ifin; [done|]=>/= ifin. by move: (IHaπl ifin)=> [=->->].
   Qed.
 
   (* Rust's split_at_mut *)
@@ -98,7 +98,7 @@ Section slice_split.
       setoid_rewrite <-Nat.mul_add_distr_r. iFrame.
     - iApply proph_obs_impl; [|done]=>/= π [?[/Nat2Z.inj<-[_ +]]].
       rewrite Eqi. clear. move: ifin=> ifin ?. eapply eq_ind; [done|]. clear.
-      induction aπξil as [|??? IH]; inv_fin ifin; [done|]=>/= ifin.
-      by move: (IH ifin)=> [=->->].
+      induction aπξil; inv_fin ifin; [done|]=>/= ifin.
+      by move: (IHaπξil ifin)=> [=->->].
   Qed.
 End slice_split.
