@@ -15,7 +15,7 @@ Serves as a formal justification of the Creusot tool.
 
 depends: [
   "coq" { (= "9.1.1") }
-  "rocq-iris" { (= "dev.2026-06-14.0.134929b0") | (= "dev") }
+  "coq-gpfsl" { (= "dev.2026-06-14.0.238bed2e") | (= "dev") }
 ]
 
 build: [make "-j%{jobs}%"]
