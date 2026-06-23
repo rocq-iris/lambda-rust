@@ -41,6 +41,7 @@ Section type_soundness.
       - destruct toval as [v ?%nopro_lang.to_base_val]. eauto.
       - eauto. }
     apply: (noprol_adequacy' _ _ (λ x, True))=>? tid1.
+    iIntros "#TimeCtx".
     iMod (lft_init _ lft_userE) as (?) "#LFT";
       [done|apply disjoint_union_r; solve_ndisj|].
     iMod na_alloc as (tid2) "Htl". set (Htype := TypeG _ _ _ _ _).
