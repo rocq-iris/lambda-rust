@@ -5,6 +5,19 @@
 # (https://github.com/coq/coq/issues/6294).
 -arg -w -arg -redundant-canonical-projection
 
+# Needs Rocq 9.2.
+-arg "-w -notation-for-abbreviation"
+
+
+# The ltac_expr case of this is very annoying to deal with so we are hoping for
+# better alternatives (https://github.com/rocq-prover/rocq/issues/21896).
+-arg -w -arg -level-tolerance
+
+# This warning has many false positives
+# (https://github.com/rocq-prover/rocq/issues/21916).
+-arg -w -arg -postfix-notation-not-level-1
+# -arg -w -arg -closed-notation-not-level-0
+
 theories/lifetime/lifetime_sig.v
 theories/lifetime/model/boxes.v
 theories/lifetime/model/definitions.v
