@@ -2,6 +2,7 @@ image: ralfjung/opam-ci:opam2
 
 stages:
   - build
+  - notify
 
 variables:
   CPU_CORES: "10"
@@ -67,3 +68,18 @@ trigger-iris.dev:
     - api
     variables:
     - $TIMING_AD_HOC_ID == null
+
+notify_on_schedule_failure:
+  stage: notify
+  needs: [ trigger-iris.dev ]
+  tags:
+  - fp
+  variables:
+    MATTERMOST_NOTIFICATION_USERS: "@jung"
+    NOTIFICATION_MESSAGE: "❌ **Nightly CI failed**"
+  script:
+    - git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.mpi-sws.org/iris/ci.git ci -b opam2 --depth 1
+    - ci/send-notification.sh
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: on_failure
