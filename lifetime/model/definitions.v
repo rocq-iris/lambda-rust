@@ -84,10 +84,10 @@ Section defs.
   Context `{!invGS Σ, !lftGS Σ userE}.
 
   Definition lft_tok (q : Qp) (κ : lft) : iProp Σ :=
-    ([∗ mset] Λ ∈ κ, own alft_name (◯ {[ Λ := Cinl q ]}))%I.
+    [∗ mset] Λ ∈ κ, own alft_name (◯ {[ Λ := Cinl q ]}).
 
   Definition lft_dead (κ : lft) : iProp Σ :=
-    (∃ Λ, ⌜Λ ∈ κ⌝ ∗ own alft_name (◯ {[ Λ := Cinr () ]}))%I.
+    ∃ Λ, ⌜Λ ∈ κ⌝ ∗ own alft_name (◯ {[ Λ := Cinr () ]}).
 
   Definition own_alft_auth (A : gmap atomic_lft bool) : iProp Σ :=
     own alft_name (● to_alftUR A).
@@ -96,63 +96,63 @@ Section defs.
 
   Definition own_bor (κ : lft)
       (x : authR borUR) : iProp Σ :=
-    (∃ γs,
+    ∃ γs,
       own ilft_name (◯ {[ κ := to_agree γs ]}) ∗
-      own (bor_name γs) x)%I.
+      own (bor_name γs) x.
 
   Definition own_cnt (κ : lft) (x : authR natUR) : iProp Σ :=
-    (∃ γs,
+    ∃ γs,
       own ilft_name (◯ {[ κ := to_agree γs ]}) ∗
-      own (cnt_name γs) x)%I.
+      own (cnt_name γs) x.
 
   Definition own_inh (κ : lft) (x : authR inhUR) : iProp Σ :=
-    (∃ γs,
+    ∃ γs,
       own ilft_name (◯ {[ κ := to_agree γs ]}) ∗
-      own (inh_name γs) x)%I.
+      own (inh_name γs) x.
 
   Definition bor_cnt (κ : lft) (s : bor_state) : iProp Σ :=
     match s with
     | Bor_in => True
     | Bor_open q => lft_tok q κ
     | Bor_rebor κ' => ⌜κ ⊂ κ'⌝ ∗ own_cnt κ' (◯ 1)
-    end%I.
+    end.
 
   Definition lft_bor_alive (κ : lft) (Pi : iProp Σ) : iProp Σ :=
-    (∃ B : gmap slice_name bor_state,
+    ∃ B : gmap slice_name bor_state,
       box borN (bor_filled <$> B) Pi ∗
       own_bor κ (● to_borUR B) ∗
-      [∗ map] s ∈ B, bor_cnt κ s)%I.
+      [∗ map] s ∈ B, bor_cnt κ s.
 
   Definition lft_bor_dead (κ : lft) : iProp Σ :=
-     (∃ (B: gset slice_name) (Pb : iProp Σ),
+     ∃ (B: gset slice_name) (Pb : iProp Σ),
        own_bor κ (● gset_to_gmap (1%Qp, to_agree Bor_in) B) ∗
-       box borN (gset_to_gmap false B) Pb)%I.
+       box borN (gset_to_gmap false B) Pb.
 
    Definition lft_inh (κ : lft) (s : bool) (Pi : iProp Σ) : iProp Σ :=
-     (∃ E : gset slice_name,
+     ∃ E : gset slice_name,
        own_inh κ (● GSet E) ∗
-       box inhN (gset_to_gmap s E) Pi)%I.
+       box inhN (gset_to_gmap s E) Pi.
 
    Definition lft_vs_inv_go (κ : lft) (lft_inv_alive : ∀ κ', κ' ⊂ κ → iProp Σ)
        (I : gmap lft lft_names) : iProp Σ :=
-     (own_ilft_auth I ∗
-       [∗ set] κ' ∈ dom I, ∀ Hκ : κ' ⊂ κ, lft_inv_alive κ' Hκ)%I.
+     own_ilft_auth I ∗
+       [∗ set] κ' ∈ dom I, ∀ Hκ : κ' ⊂ κ, lft_inv_alive κ' Hκ.
 
    Definition lft_vs_go (κ : lft) (lft_inv_alive : ∀ κ', κ' ⊂ κ → iProp Σ)
        (Pb Pi : iProp Σ) : iProp Σ :=
-     (∃ n : nat,
+     ∃ n : nat,
        own_cnt κ (● n) ∗
        ∀ I : gmap lft lft_names,
          lft_vs_inv_go κ lft_inv_alive I -∗ ▷ Pb -∗ lft_dead κ
            ={userE ∪ ↑borN}=∗
-         lft_vs_inv_go κ lft_inv_alive I ∗ ▷ Pi ∗ own_cnt κ (◯ n))%I.
+         lft_vs_inv_go κ lft_inv_alive I ∗ ▷ Pi ∗ own_cnt κ (◯ n).
 
   Definition lft_inv_alive_go (κ : lft)
       (lft_inv_alive : ∀ κ', κ' ⊂ κ → iProp Σ) : iProp Σ :=
-    (∃ Pb Pi,
+    ∃ Pb Pi,
       lft_bor_alive κ Pb ∗
       lft_vs_go κ lft_inv_alive Pb Pi ∗
-      lft_inh κ false Pi)%I.
+      lft_inh κ false Pi.
 
   Definition lft_inv_alive (κ : lft) : iProp Σ :=
     Fix_F _ lft_inv_alive_go (gmultiset_wf κ).
@@ -162,10 +162,10 @@ Section defs.
     lft_vs_go κ (λ κ' _, lft_inv_alive κ') Pb Pi.
 
   Definition lft_inv_dead (κ : lft) : iProp Σ :=
-    (∃ Pi,
+    ∃ Pi,
       lft_bor_dead κ ∗
       own_cnt κ (● 0) ∗
-      lft_inh κ true Pi)%I.
+      lft_inh κ true Pi.
 
   Definition lft_alive_in (A : gmap atomic_lft bool) (κ : lft) : Prop :=
     ∀ Λ : atomic_lft, Λ ∈ κ → A !! Λ = Some true.
@@ -173,32 +173,32 @@ Section defs.
     ∃ Λ : atomic_lft, Λ ∈ κ ∧ A !! Λ = Some false.
 
   Definition lft_inv (A : gmap atomic_lft bool) (κ : lft) : iProp Σ :=
-    (lft_inv_alive κ ∗ ⌜lft_alive_in A κ⌝ ∨
-     lft_inv_dead κ ∗ ⌜lft_dead_in A κ⌝)%I.
+    lft_inv_alive κ ∗ ⌜lft_alive_in A κ⌝ ∨
+    lft_inv_dead κ ∗ ⌜lft_dead_in A κ⌝.
 
   Definition lfts_inv : iProp Σ :=
-    (∃ (A : gmap atomic_lft bool) (I : gmap lft lft_names),
+    ∃ (A : gmap atomic_lft bool) (I : gmap lft lft_names),
       own_alft_auth A ∗
       own_ilft_auth I ∗
-      [∗ set] κ ∈ dom I, lft_inv A κ)%I.
+      [∗ set] κ ∈ dom I, lft_inv A κ.
 
   Definition lft_ctx : iProp Σ := inv mgmtN lfts_inv.
 
   Definition lft_incl (κ κ' : lft) : iProp Σ :=
-    (□ ((∀ q, lft_tok q κ ={↑lftN}=∗ ∃ q',
-                 lft_tok q' κ' ∗ (lft_tok q' κ' ={↑lftN}=∗ lft_tok q κ)) ∗
-        (lft_dead κ' ={↑lftN}=∗ lft_dead κ)))%I.
+    □ ((∀ q, lft_tok q κ ={↑lftN}=∗ ∃ q',
+               lft_tok q' κ' ∗ (lft_tok q' κ' ={↑lftN}=∗ lft_tok q κ)) ∗
+       (lft_dead κ' ={↑lftN}=∗ lft_dead κ)).
 
   Definition bor_idx := (lft * slice_name)%type.
 
   Definition idx_bor_own (q : frac) (i : bor_idx) : iProp Σ :=
     own_bor (i.1) (◯ {[ i.2 := (q, to_agree Bor_in) ]}).
   Definition idx_bor (κ : lft) (i : bor_idx) (P : iProp Σ) : iProp Σ :=
-    (lft_incl κ (i.1) ∗ ∃ P', ▷ □ (P' ↔ P) ∗ slice borN (i.2) P')%I.
+    lft_incl κ (i.1) ∗ ∃ P', ▷ □ (P' ↔ P) ∗ slice borN (i.2) P'.
   Definition raw_bor (κ : lft) (P : iProp Σ) : iProp Σ :=
-    (∃ s : slice_name, idx_bor_own 1 (κ, s) ∗ ∃ P', ▷ □ (P' ↔ P) ∗ slice borN s P')%I.
+    ∃ s : slice_name, idx_bor_own 1 (κ, s) ∗ ∃ P', ▷ □ (P' ↔ P) ∗ slice borN s P'.
   Definition bor (κ : lft) (P : iProp Σ) : iProp Σ :=
-    (∃ κ', lft_incl κ κ' ∗ raw_bor κ' P)%I.
+    ∃ κ', lft_incl κ κ' ∗ raw_bor κ' P.
 End defs.
 
 Global Instance: Params (@lft_bor_alive) 4 := {}.
