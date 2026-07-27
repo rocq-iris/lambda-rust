@@ -40,7 +40,7 @@ build-rocq.9.1.1:
   tags:
   - fp-timing
 
-trigger-iris.timing:
+trigger-timing:
   <<: *template
   variables:
     OPAM_PINS: "rocq-core version 9.1.1   git+https://gitlab.mpi-sws.org/$IRIS_REPO#$IRIS_REV"
@@ -54,7 +54,7 @@ trigger-iris.timing:
     variables:
     - $TIMING_AD_HOC_ID == null
 
-trigger-iris.dev:
+trigger-nightly:
   <<: *template
   variables:
     STDPP_REPO: "iris/stdpp"
@@ -71,7 +71,7 @@ trigger-iris.dev:
 
 notify_on_schedule_failure:
   stage: notify
-  needs: [ trigger-iris.dev ]
+  needs: [ trigger-nightly ]
   tags:
   - fp
   variables:
