@@ -38,7 +38,7 @@ build-rocq.9.0.1:
   tags:
   - fp-timing
 
-trigger-iris.dev:
+trigger-nightly:
   <<: *template
   variables:
     STDPP_REPO: "iris/stdpp"
@@ -54,7 +54,7 @@ trigger-iris.dev:
 
 notify_on_schedule_failure:
   stage: notify
-  needs: [ trigger-iris.dev ]
+  needs: [ trigger-nightly ]
   tags:
   - fp
   variables:
