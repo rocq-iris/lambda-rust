@@ -39,13 +39,17 @@ Proof.
   iMod (box_empty with "Hbox") as "[HP Hbox]"=>//; first set_solver+.
   { intros i s. by rewrite lookup_fmap fmap_Some=>-[? [/HB [?[-> ?]] ->]] /=. }
   rewrite lft_vs_unfold; iDestruct "Hvs" as (Vκ n) "(% & Hcnt & Hvs)".
-  iDestruct (big_sepS_filter_acc (.⊂ κ) _ _ (dom I) with "Halive")
-    as "[Halive Halive']"; [by eauto|].
+  iDestruct (big_sepS_filter_acc (λ κ', is_Some (I !! κ') ∧ κ' ⊂ κ)
+    with "Halive") as "[Halive Halive']".
   iApply fupd_trans. iApply (fupd_mask_mono (userE ∪ ↑borN)); [set_solver+|].
   iMod ("Hvs" $! I Vs with "[//] [//] [HI Halive] HP Hκ") as "(Hinv & HQ & Hcnt')".
-  { rewrite lft_vs_inv_unfold. iFrame. }
+  { rewrite lft_vs_inv_unfold. iFrame "HI".
+    rewrite -!big_sepS_filter. iApply (big_sepS_subseteq with "Halive").
+    intros κ'. rewrite !elem_of_filter -elem_of_dom. set_solver. }
   rewrite lft_vs_inv_unfold; iDestruct "Hinv" as "(HI&Halive)".
-  iSpecialize ("Halive'" with "Halive").
+  iSpecialize ("Halive'" with "[Halive]").
+  { rewrite -!big_sepS_filter. iApply (big_sepS_subseteq with "Halive").
+    intros κ'. rewrite !elem_of_filter elem_of_dom. set_solver. }
   iMod (own_cnt_update_2 with "Hcnt Hcnt'") as "?".
   { apply auth_update_dealloc, (nat_local_update _ _ 0 0); lia. }
   rewrite /Iinv. iFrame "Hdead Halive' HI".
