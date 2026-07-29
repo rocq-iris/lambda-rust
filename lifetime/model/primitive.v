@@ -3,7 +3,6 @@ From iris.algebra Require Import csum auth frac gmap agree gset proofmode_classe
 From iris.base_logic.lib Require Import boxes.
 From iris.bi Require Import fractional.
 From iris.proofmode Require Import proofmode.
-From iris.prelude Require Import options.
 Import uPred.
 
 Lemma lft_init `{!invGS Σ, !lftGpreS Σ} E userE :

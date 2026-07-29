@@ -5,7 +5,6 @@ From lrust.lifetime Require Import na_borrow.
 From lrust.typing Require Export type.
 From lrust.typing Require Import typing option.
 From lrust.typing.lib Require Export rc.
-From iris.prelude Require Import options.
 
 Section weak.
   Context `{!typeGS Σ, !rcG Σ}.

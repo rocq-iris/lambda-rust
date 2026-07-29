@@ -2,7 +2,6 @@ From lrust.lifetime Require Import borrow accessors.
 From iris.algebra Require Import csum auth frac gmap agree gset numbers.
 From iris.base_logic.lib Require Import boxes.
 From iris.proofmode Require Import proofmode.
-From iris.prelude Require Import options.
 
 Section reborrow.
 Context `{!invGS Σ, !lftGS Σ userE}.

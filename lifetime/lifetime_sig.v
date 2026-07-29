@@ -4,7 +4,6 @@ From iris.base_logic.lib Require Export invariants.
 From iris.base_logic.lib Require Import boxes.
 From iris.bi Require Import fractional.
 From iris.proofmode Require Import proofmode.
-From iris.prelude Require Import options.
 
 Definition lftN : namespace := nroot .@ "lft".
 

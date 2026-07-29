@@ -1,7 +1,6 @@
 From iris.algebra Require Import gmap auth frac.
 From iris.proofmode Require Import proofmode.
 From lrust.lifetime Require Export lifetime.
-From iris.prelude Require Import options.
 
 (** Atomic persistent bors  *)
 (* TODO : update the TEX with the fact that we can choose the namespace. *)

@@ -1,5 +1,4 @@
 From lrust.lang Require Export lang.
-From iris.prelude Require Import options.
 
 Coercion LitInt : Z >-> base_lit.
 Coercion LitLoc : loc >-> base_lit.

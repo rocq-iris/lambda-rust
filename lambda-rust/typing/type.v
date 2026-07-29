@@ -4,7 +4,6 @@ From lrust.lang Require Export proofmode notation.
 From lrust.lifetime Require Export frac_borrow.
 From lrust.typing Require Export base.
 From lrust.typing Require Import lft_contexts.
-From iris.prelude Require Import options.
 
 Class typeGS Σ := TypeG {
   type_lrustGS :: lrustGS Σ;

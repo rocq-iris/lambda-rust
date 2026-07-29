@@ -1,7 +1,6 @@
 From iris.proofmode Require Import proofmode.
 From lrust.typing Require Export type.
 From lrust.typing Require Import lft_contexts type_context programs.
-From iris.prelude Require Import options.
 
 Section shr_bor.
   Context `{!typeGS Σ}.

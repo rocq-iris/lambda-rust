@@ -1,6 +1,5 @@
 From lrust.lang Require Import proofmode memcpy.
 From lrust.typing Require Export type lft_contexts type_context cont_context.
-From iris.prelude Require Import options.
 
 Section typing.
   Context `{!typeGS Σ}.

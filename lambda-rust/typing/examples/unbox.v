@@ -1,6 +1,5 @@
 From iris.proofmode Require Import proofmode.
 From lrust.typing Require Import typing.
-From iris.prelude Require Import options.
 
 Section unbox.
   Context `{!typeGS Σ}.

@@ -18,6 +18,11 @@
 # Need Rocq 9.3 for the rw tactic.
 -arg "-w -rewrite-rw"
 
+# Overwrite some default Rocq options
+-arg "-set 'Default Goal Selector=!'"
+-arg "-set 'Default Proof Using=Type'"
+-arg "-set 'Suggest Proof Using'"
+
 lifetime/model/definitions.v
 lifetime/model/faking.v
 lifetime/model/creation.v

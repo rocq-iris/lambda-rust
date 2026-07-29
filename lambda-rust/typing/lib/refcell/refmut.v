@@ -4,7 +4,6 @@ From iris.bi Require Import fractional.
 From lrust.lifetime Require Import na_borrow.
 From lrust.typing Require Import typing util.
 From lrust.typing.lib.refcell Require Import refcell.
-From iris.prelude Require Import options.
 
 Section refmut.
   Context `{!typeGS Σ, !refcellG Σ}.

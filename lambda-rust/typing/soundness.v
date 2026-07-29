@@ -4,7 +4,6 @@ From iris.proofmode Require Import proofmode.
 From lrust.lang Require Import races adequacy proofmode notation.
 From lrust.lifetime Require Import lifetime frac_borrow.
 From lrust.typing Require Import typing.
-From iris.prelude Require Import options.
 
 
 Class typeGpreS Σ := PreTypeG {

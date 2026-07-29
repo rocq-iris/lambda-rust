@@ -2,7 +2,6 @@ From iris.proofmode Require Import proofmode.
 From iris.algebra Require Import list numbers.
 From lrust.typing Require Import lft_contexts.
 From lrust.typing Require Export type.
-From iris.prelude Require Import options.
 
 Section product.
   Context `{!typeGS Σ}.

@@ -2,7 +2,6 @@ From lrust.lifetime Require Export lifetime_sig.
 From lrust.lifetime.model Require definitions primitive accessors faking borrow
      borrow_sep reborrow creation.
 From iris.proofmode Require Import proofmode.
-From iris.prelude Require Import options.
 
 Module Export lifetime : lifetime_sig.
   Definition lft := gmultiset positive.

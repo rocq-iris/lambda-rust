@@ -3,7 +3,6 @@ From iris.algebra Require Import list.
 From iris.bi Require Import fractional.
 From lrust.typing Require Import lft_contexts.
 From lrust.typing Require Export type.
-From iris.prelude Require Import options.
 
 Section sum.
   Context `{!typeGS Σ}.

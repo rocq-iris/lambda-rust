@@ -2,7 +2,6 @@ From iris.proofmode Require Import proofmode.
 From iris.bi Require Import fractional.
 From iris.algebra Require Import frac.
 From lrust.lifetime Require Export at_borrow.
-From iris.prelude Require Import options.
 
 Class frac_borG Σ := frac_borG_inG :: inG Σ fracR.
 

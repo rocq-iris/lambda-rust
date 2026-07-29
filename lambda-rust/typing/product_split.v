@@ -3,7 +3,6 @@ From iris.proofmode Require Import proofmode.
 From lrust.typing Require Export type.
 From lrust.typing Require Import type_context lft_contexts product own uniq_bor.
 From lrust.typing Require Import shr_bor.
-From iris.prelude Require Import options.
 
 Section product_split.
   Context `{!typeGS Σ}.

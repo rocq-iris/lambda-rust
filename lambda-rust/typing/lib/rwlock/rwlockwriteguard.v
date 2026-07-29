@@ -4,7 +4,6 @@ From iris.bi Require Import fractional.
 From lrust.lifetime Require Import na_borrow.
 From lrust.typing Require Import util typing.
 From lrust.typing.lib.rwlock Require Import rwlock.
-From iris.prelude Require Import options.
 
 Section rwlockwriteguard.
   Context `{!typeGS Σ, !rwlockG Σ}.

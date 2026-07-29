@@ -2,7 +2,6 @@ From lrust.lifetime Require Export primitive.
 From iris.proofmode Require Import proofmode.
 From iris.algebra Require Import csum auth frac gmap agree gset.
 From iris.base_logic.lib Require Import boxes.
-From iris.prelude Require Import options.
 
 Section accessors.
 Context `{!invGS Σ, !lftGS Σ userE}.

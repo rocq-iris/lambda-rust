@@ -1,7 +1,6 @@
 From iris.proofmode Require Import proofmode.
 From lrust.typing Require Export type.
 From lrust.typing Require Import programs.
-From iris.prelude Require Import options.
 
 Section bool.
   Context `{!typeGS Σ}.

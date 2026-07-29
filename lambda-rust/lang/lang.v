@@ -1,7 +1,6 @@
 From iris.program_logic Require Export language ectx_language ectxi_language.
 From stdpp Require Export strings binders.
 From stdpp Require Import gmap.
-From iris.prelude Require Import options.
 
 Global Open Scope Z_scope.
 

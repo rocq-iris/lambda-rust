@@ -2,7 +2,6 @@ From iris.proofmode Require Import proofmode.
 From lrust.lang.lib Require Import memcpy.
 From lrust.typing Require Export type.
 From lrust.typing Require Import util uninit type_context programs.
-From iris.prelude Require Import options.
 
 Section own.
   Context `{!typeGS Σ}.

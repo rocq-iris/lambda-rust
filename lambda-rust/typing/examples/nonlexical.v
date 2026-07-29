@@ -1,6 +1,5 @@
 From iris.proofmode Require Import proofmode.
 From lrust.typing Require Import typing lib.option.
-From iris.prelude Require Import options.
 
 (* Typing "problem case #3" from:
      http://smallcultfollowing.com/babysteps/blog/2016/04/27/non-lexical-lifetimes-introduction/

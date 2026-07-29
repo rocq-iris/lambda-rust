@@ -1,6 +1,5 @@
 From lrust.lang Require Import proofmode.
 From lrust.typing Require Export lft_contexts type bool.
-From iris.prelude Require Import options.
 Import uPred.
 
 Section fixpoint_def.

@@ -1,7 +1,6 @@
 From stdpp Require Import gmap.
 From iris.program_logic Require Import adequacy.
 From lrust.lang Require Import tactics.
-From iris.prelude Require Import options.
 
 Inductive access_kind : Type := ReadAcc | WriteAcc | FreeAcc.
 

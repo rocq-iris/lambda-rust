@@ -1,6 +1,5 @@
 From lrust.lang Require Export notation.
 From lrust.lang Require Import heap proofmode memcpy.
-From iris.prelude Require Import options.
 
 Definition new : val :=
   λ: ["n"],

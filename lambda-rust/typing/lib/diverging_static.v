@@ -1,7 +1,6 @@
 From iris.proofmode Require Import proofmode.
 From lrust.typing Require Export type.
 From lrust.typing Require Import typing.
-From iris.prelude Require Import options.
 
 Section diverging_static.
   Context `{!typeGS Σ}.

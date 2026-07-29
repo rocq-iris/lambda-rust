@@ -2,7 +2,6 @@ From iris.proofmode Require Import proofmode.
 From iris.algebra Require Import vector list.
 From lrust.typing Require Export type.
 From lrust.typing Require Import own programs cont.
-From iris.prelude Require Import options.
 
 Section fn.
   Context `{!typeGS Σ} {A : Type} {n : nat}.

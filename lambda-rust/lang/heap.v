@@ -5,7 +5,6 @@ From iris.bi Require Import fractional.
 From iris.base_logic Require Export lib.own.
 From iris.proofmode Require Export proofmode.
 From lrust.lang Require Export lang.
-From iris.prelude Require Import options.
 Import uPred.
 
 Definition lock_stateR : cmra :=

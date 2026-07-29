@@ -1,6 +1,5 @@
 From iris.proofmode Require Import proofmode.
 From lrust.typing Require Import typing lib.panic.
-From iris.prelude Require Import options.
 
 Section option.
   Context `{!typeGS Σ}.

@@ -5,7 +5,6 @@ From lrust.lang.lib Require Import memcpy.
 From lrust.lifetime Require Import na_borrow.
 From lrust.typing Require Import typing option.
 From lrust.typing.lib.refcell Require Import refcell ref refmut.
-From iris.prelude Require Import options.
 
 Section refcell_functions.
   Context `{!typeGS Σ, !refcellG Σ}.
