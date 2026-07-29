@@ -3,7 +3,6 @@
 *.v.d
 *.vos
 *.vok
-.coqdeps.d
 .Makefile.rocq.d
 *.glob
 *.cache
@@ -12,7 +11,6 @@
 .\#*
 *~
 *.bak
-.coq-native/
 builddep/
 Makefile.rocq
 Makefile.rocq.conf
