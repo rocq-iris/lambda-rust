@@ -134,7 +134,7 @@ Section heap.
   Global Instance heap_pointsto_vec_fractional l vl: Fractional (λ q, l ↦∗{q} vl)%I.
   Proof.
     intros p q. rewrite /heap_pointsto_vec -big_sepL_sep.
-    by setoid_rewrite (fractional (Φ := λ q, _ ↦{q} _)%I).
+    by setoid_rewrite (fractional (Φ := (λ q, _ ↦{q} _)%I)).
   Qed.
   Global Instance heap_pointsto_vec_as_fractional l q vl:
     AsFractional (l ↦∗{q} vl) (λ q, l ↦∗{q} vl)%I q.

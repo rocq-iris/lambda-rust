@@ -117,7 +117,7 @@ Section refcell_functions.
     withcont: "k":
       let: "x'" := !"x" in
       let: "n" := !"x'" in
-      if: "n" ≤ #-1 then
+      if: "n" ≤ #(-1) then
         "r" <-{Σ none} ();;
         "k" []
       else

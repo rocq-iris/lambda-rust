@@ -12,9 +12,9 @@ Inductive tctx_elt `{!typeGS Σ} : Type :=
 
 Notation tctx := (list tctx_elt).
 
-Notation "p ◁ ty" := (TCtx_hasty p ty%list%T) (at level 70).
+Notation "p ◁ ty" := (TCtx_hasty p ty%list%T) (at level 69).
 Notation "p ◁{ κ } ty" := (TCtx_blocked p κ ty)
-   (at level 70, format "p  ◁{ κ }  ty").
+   (at level 69, format "p  ◁{ κ }  ty").
 
 Section type_context.
   Context `{!typeGS Σ}.

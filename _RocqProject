@@ -17,6 +17,9 @@
 -arg "-w -missing-scheme"
 # Need Rocq 9.3 for the rw tactic.
 -arg "-w -rewrite-rw"
+# The ltac_expr case of this is very annoying to deal with so we are hoping for
+# better alternatives (https://github.com/rocq-prover/rocq/issues/21896).
+-arg "-w -level-tolerance"
 
 # Overwrite some default Rocq options.
 # (Needs separate arg flags to avoid ProofGeneral bugs.)

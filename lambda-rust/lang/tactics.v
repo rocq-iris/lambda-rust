@@ -6,6 +6,7 @@ embedding of values and closed expressions is explicit. By reification of
 expressions into this type we can implement substitution, closedness
 checking, atomic checking, and conversion into values, by computation. *)
 Module W.
+#[warnings="-register-all"] (* yeah we know there's a list in here *)
 Inductive expr :=
 | Val (v : val) (e : lang.expr) (H : to_val e = Some v)
 | ClosedExpr (e : lang.expr) `{!Closed [] e}

@@ -120,7 +120,7 @@ Section rwlock_functions.
       "loop" []
     cont: "loop" [] :=
       let: "n" := !ˢᶜ"x'" in
-        if: "n" ≤ #-1 then
+        if: "n" ≤ #(-1) then
           "r" <-{Σ none} ();;
           "k" []
         else

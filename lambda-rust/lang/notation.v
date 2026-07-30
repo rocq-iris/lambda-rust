@@ -87,7 +87,7 @@ Notation "'letcont:' k xl := e1 'in' e2" :=
   (at level 102, k, xl at level 1, e1, e2 at level 150) : expr_scope.
 Notation "'withcont:' k1 ':' e1 'cont:' k2 xl := e2" :=
   ((Lam (@cons binder k1%binder nil) e1%E) [Rec k2%binder ((fun _ : eq k1%binder k2%binder => xl%binder) eq_refl) e2%E])
-  (only parsing, at level 151, k1, k2, xl at level 1, e2 at level 150) : expr_scope.
+  (only parsing, at level 150, k1, k2, xl at level 1, e2 at level 150) : expr_scope.
 
 Notation "'call:' f args → k" := (f (@cons expr (λ: ["_r"], k ["_r"]) args))%E
   (only parsing, at level 102, f, args, k at level 1) : expr_scope.
@@ -98,6 +98,7 @@ Notation "'letcall:' x := f args 'in' e" :=
 (* These notations unfortunately do not print.  Also, I don't think
    we would even want them to print in general.
    TODO: Introduce a Definition. *)
+#[warning="-postfix-notation-not-level-1"] (* we want the two notations at the same level *)
 Notation "e1 '<-{Σ' i } '()'" := (e1 <- #i)%E
   (only parsing, at level 80) : expr_scope.
 Notation "e1 '<-{Σ' i } e2" := (e1 <-{Σ i} () ;; e1+ₗ#1 <- e2)%E

@@ -201,7 +201,7 @@ Section sum.
         - set_solver+. }
       destruct (Qp.lower_bound q'1 q'2) as (q' & q'01 & q'02 & -> & ->).
       rewrite -(heap_pointsto_pred_op _ q' q'02); last (by intros; iApply ty_size_eq).
-      rewrite (fractional (Φ := λ q, _ ↦{q} _ ∗ _ ↦∗{q}: _)%I).
+      rewrite (fractional (Φ := (λ q, _ ↦{q} _ ∗ _ ↦∗{q}: _)%I)).
       iDestruct "HownC" as "[HownC1 HownC2]". iDestruct "Hown" as "[Hown1 Hown2]".
       iExists q'. iModIntro. iSplitL "Hown1 HownC1".
       + iNext. iExists i. iFrame.

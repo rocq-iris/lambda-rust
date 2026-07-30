@@ -14,12 +14,12 @@ Delimit Scope lrust_elctx_scope with EL.
    notations, so we have to use [Arguments] everywhere. *)
 Bind Scope lrust_elctx_scope with elctx_elt.
 
-Notation "κ1 ⊑ₑ κ2" := (@pair lft lft κ1 κ2) (at level 70).
+Notation "κ1 ⊑ₑ κ2" := (@pair lft lft κ1 κ2) (at level 69).
 
 Definition llctx_elt : Type := lft * list lft.
 Notation llctx := (list llctx_elt).
 
-Notation "κ ⊑ₗ κl" := (@pair lft (list lft) κ κl) (at level 70).
+Notation "κ ⊑ₗ κl" := (@pair lft (list lft) κ κl) (at level 69).
 
 Section lft_contexts.
   Context `{!invGS Σ, !lftGS Σ lft_userE}.

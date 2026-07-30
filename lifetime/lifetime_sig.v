@@ -48,9 +48,9 @@ Module Type lifetime_sig.
 
   (** * Notation *)
   Notation "q .[ κ ]" := (lft_tok q κ)
-      (format "q .[ κ ]", at level 2, left associativity) : bi_scope.
+      (format "q .[ κ ]", at level 1, left associativity) : bi_scope.
   Notation "q .[@ Λ ]" := (lft_tok q (atomic_lft_to_lft Λ))
-      (format "q .[@ Λ ]", at level 2, left associativity) : bi_scope.
+      (format "q .[@ Λ ]", at level 1, left associativity) : bi_scope.
   Notation "[† κ ]" := (lft_dead κ) (format "[† κ ]"): bi_scope.
   Notation "[†@ Λ ]" := (lft_dead (atomic_lft_to_lft Λ)) (format "[†@ Λ ]"): bi_scope.
 

@@ -29,10 +29,10 @@ variables:
 
 ## Build jobs
 
-build-rocq.9.1.1:
+build-rocq.9.2.0:
   <<: *template
   variables:
-    OPAM_PINS: "rocq-core version 9.1.1"
+    OPAM_PINS: "rocq-core version 9.2.0"
     DENY_WARNINGS: "1"
     MANGLE_NAMES: "1"
     # Mostly to make the lifetime logic available
@@ -43,7 +43,7 @@ build-rocq.9.1.1:
 trigger-timing:
   <<: *template
   variables:
-    OPAM_PINS: "rocq-core version 9.1.1   git+https://gitlab.mpi-sws.org/$IRIS_REPO#$IRIS_REV"
+    OPAM_PINS: "rocq-core version 9.2.0   git+https://gitlab.mpi-sws.org/$IRIS_REPO#$IRIS_REV"
   tags:
   - fp-timing
   only:

@@ -28,6 +28,7 @@ Notation "[ x1 ; x2 ; .. ; xn ]" :=
         (..(@cons binder xn%binder (@nil binder))..))) : binder_scope.
 Notation "[ x ]" := (@cons binder x%binder (@nil binder)) : binder_scope.
 
+#[warnings="-register-all"] (* yeah we know there's a list in here *)
 Inductive expr :=
 | Var (x : string)
 | Lit (l : base_lit)

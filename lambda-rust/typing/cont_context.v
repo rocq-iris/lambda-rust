@@ -16,7 +16,7 @@ Add Printing Constructor cctx_elt.
 Notation cctx := (list cctx_elt).
 
 Notation "k ◁cont( L , T )" := (CCtx_iscont k L _ T)
-  (at level 70, format "k  ◁cont( L ,  T )").
+  (at level 1, format "k  ◁cont( L ,  T )").
 
 Section cont_context.
   Context `{!typeGS Σ}.
