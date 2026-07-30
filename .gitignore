@@ -3,8 +3,6 @@
 *.v.d
 *.vos
 *.vok
-.coqdeps.d
-.Makefile.coq.d
 *.glob
 *.cache
 *.aux
@@ -12,13 +10,10 @@
 .\#*
 *~
 *.bak
-.coq-native/
 builddep/
-Makefile.coq
-Makefile.coq.conf
-.Makefile.coq.d
-.coqdeps.d
+Makefile.rocq
+Makefile.rocq.conf
+.Makefile.rocq.d
 _opam
-*.crashcoqide
 *.vok
 *.vos
