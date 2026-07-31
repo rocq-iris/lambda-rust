@@ -318,8 +318,8 @@ Proof.
         iFrame "Hinh". iSplitL "Halive"; [iDestruct "Halive" as (?) "?"; by iExists _|].
         iApply (add_vs with "EQ Hvs"). iFrame.
       + eauto using ame_lft_alive_in.
-    - iApply (@big_sepS_impl (uPredI _) with "[$Hclose'']"). iIntros "!> % % ?".
-        by iApply ame_lft_inv. }
+    - iApply (big_sepS_impl with "[$Hclose'']"). iIntros "!> % % ?".
+      by iApply ame_lft_inv. }
   iDestruct (monPred_in_elim with "HV' Htok") as "Htok".
   iMod ("Hclose" with "Htok") as "$". iExists κ''. iModIntro.
   iSplit; first by iApply lft_incl_refl.
