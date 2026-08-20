@@ -356,4 +356,7 @@ Global Definition atomic_lft_inhabited : Inhabited atomic_lft := _.
 Global Definition atomic_lft_eq_dec : EqDecision atomic_lft := _.
 Global Definition atomic_lft_countable : Countable atomic_lft := _.
 
+Global Lemma atomic_lft_non_static : ∀ Λ, atomic_lft_to_lft Λ ≠ static.
+Proof. discriminate.  Qed.
+
 End basic_properties.

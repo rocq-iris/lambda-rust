@@ -127,6 +127,7 @@ Module Type lifetime_sig.
   Parameter lft_tok_valid : ∀ q κ, q.[κ] -∗ ⌜(q ≤ 1)%Qp⌝ ∨ ⌜κ = static⌝.
   Parameter lft_dead_static : [† static] -∗ False.
   Parameter lft_intersect_static_cancel_l : ∀ κ κ', κ ⊓ κ' = static → κ = static.
+  Parameter atomic_lft_non_static : ∀ Λ, atomic_lft_to_lft Λ ≠ static.
 
   (** Create a lifetime in some given set of names [P]. This lemma statement
      requires exposing [atomic_lft], because [P] restricted to the image of
@@ -140,8 +141,8 @@ Module Type lifetime_sig.
      fresh lifetimes when using lifetimes as keys to index into a map. *)
   Parameter lft_fresh : ∀ κ κ', ∃ i : positive,
     ∀ m : positive, (i < m)%positive → (positive_to_lft m) ⊓ κ' ≠ κ.
-  Parameter lft_kill_atomics : ∀ Λs,
-    lft_ctx -∗ □ (([∗ set] Λ ∈ Λs, (1).[@Λ]) ={↑lftN ∪ userE}[userE]▷=∗ [∗ set] Λ∈Λs, [†@Λ]).
+  Parameter lft_kill_many : ∀ κs,
+    lft_ctx -∗ □ (([∗ set] κ ∈ κs, ⌜κ ≠ static⌝ ∗ (1).[κ]) ={↑lftN ∪ userE}[userE]▷=∗ [∗ set] κ∈κs, [†κ]).
 
   Parameter bor_create : ∀ E κ P,
     ↑lftN ⊆ E → lft_ctx -∗ ▷ P ={E}=∗ &{κ} P ∗ ([†κ] ={E}=∗ ▷ P).
