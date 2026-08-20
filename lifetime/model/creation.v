@@ -200,6 +200,60 @@ Proof.
     + iRight. iFrame. iPureIntro. by apply lft_dead_in_union_false.
 Qed.
 
+Lemma lft_kill_many (κs : gset lft) :
+  lft_ctx -∗
+  □ (([∗ set] κ ∈ κs, ⌜κ ≠ static⌝ ∗ (1).[κ]) ={↑lftN ∪ userE}[userE]▷=∗
+      [∗ set] κ∈κs, [†κ]).
+Proof.
+  iIntros "#LFT !> Htoks".
+  iAssert (⌜∀ κ κ', κ ≠ κ' → κ ∈ κs → κ' ∈ κs → κ ## κ'⌝)%I as %Hdisj.
+  { iIntros (κ κ' ???).
+    rewrite [κs](union_difference_singleton_L κ) //.
+    iDestruct (big_sepS_union with "Htoks") as "[Hκ Htoks]"; [set_solver|].
+    iDestruct (big_sepS_elem_of _ _ κ' with "Htoks") as "[_ Hκ']"; [set_solver|].
+    rewrite big_sepS_singleton. iDestruct "Hκ" as "[_ Hκ]".
+    rewrite elem_of_disjoint. iIntros (???).
+    iDestruct (big_sepMS_elem_of with "Hκ") as "H1"; [done|].
+    iDestruct (big_sepMS_elem_of with "Hκ'") as "H2"; [done|].
+    iCombine "H1 H2" gives %Hvalid%auth_frag_op_valid_1.
+    rewrite singleton_op singleton_valid // in Hvalid. }
+  iAssert (∃ (Λs : gset atomic_lft),
+    ⌜∀ Λ, Λ ∈ Λs → ∃ κ, κ ∈ κs ∧ Λ ∈ κ⌝ ∗
+    ⌜∀ κ, κ ∈ κs → ∃ Λ, Λ ∈ Λs ∧ Λ ∈ κ⌝ ∗
+    [∗ set] Λ ∈ Λs, 1.[@Λ])%I with "[Htoks]" as "(%Λs & _ & %Hlookupdead & Hatomics)".
+  { iInduction κs as [|κ κs' ? IH] using set_ind_L forall (Hdisj).
+    { iExists ∅. eauto. }
+    iDestruct (big_sepS_union with "Htoks") as "[Htok Hrest]"; [set_solver|].
+    iDestruct ("IH" with "[] Hrest") as "(%Λs' & %HΛsincl & %Hκsincl & Hatomics)".
+    { iIntros (?????). iPureIntro. apply Hdisj; set_solver. }
+    setoid_rewrite big_sepS_singleton.
+    iDestruct "Htok" as "[% Htok]".
+    destruct (gmultiset_choose κ) as [Λ ?]; [done|].
+    iExists ({[ Λ ]} ∪ Λs'). iSplitL ""; [|iSplitL ""]; last first.
+    { iDestruct (big_sepMS_elem_of with "Htok") as "Hatomic"; [done|].
+      iApply (big_sepS_insert with "[$Hatomics Hatomic]").
+      { intros (κ'&?&?)%HΛsincl.
+        ospecialize (Hdisj κ κ' _ _ _); [|set_solver..].
+        intros ?. subst. set_solver. }
+      by iApply big_sepMS_singleton. }
+    - iIntros (? [?%elem_of_singleton|?]%elem_of_union).
+      + iExists Λ. eauto with set_solver.
+      + opose proof (Hκsincl _) as (Λ'&?&?); [done|].
+        iExists Λ'.  eauto with set_solver.
+    - iIntros (? [?%elem_of_singleton|?]%elem_of_union).
+      + iExists κ. eauto with set_solver.
+      + opose proof (HΛsincl _) as (κ'&?&?); [done|].
+        iExists κ'.  eauto with set_solver. }
+  iMod (lft_kill_atomics with "LFT Hatomics") as "Hupd".
+  iIntros "!>!>". iMod "Hupd" as "#Hdead".
+  iApply big_sepS_intro.
+  iIntros "!>!>" (? (?&?&?)%Hlookupdead).
+  iDestruct (big_sepS_elem_of with "Hdead") as "HΛdead"; [done|].
+  rewrite /atomic_lft_to_lft /lft_dead.
+  iDestruct ("HΛdead") as "(%&%Helem&$)".
+  by apply gmultiset_elem_of_singleton in Helem as ->.
+Qed.
+
 Lemma lft_create_strong P E :
   pred_infinite P → ↑lftN ⊆ E →
   lft_ctx ={E}=∗

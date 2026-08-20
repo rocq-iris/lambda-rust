@@ -28,13 +28,27 @@ Section derived.
 Context `{!invGS Σ, !lftGS Σ userE}.
 Implicit Types κ : lft.
 
+Lemma lft_kill_atomics (Λs : gset atomic_lft) :
+  lft_ctx -∗ □(([∗ set] Λ ∈ Λs, 1.[@Λ]) ={↑lftN ∪ userE}[userE]▷=∗ [∗ set] Λ ∈ Λs, [†@Λ]).
+Proof.
+  iIntros "#LFT".
+  iIntros "!> Htoks".
+  rewrite -big_opS_set_map.
+  iMod (lft_kill_many with "LFT [Htoks]") as "Hdead".
+  { iApply (big_sepS_impl with "Htoks").
+    iIntros "!>" (? (?&->&?)%elem_of_map_1) "$ !%".
+    apply atomic_lft_non_static. }
+  rewrite big_opS_set_map //.
+Qed.
+
 Lemma lft_kill_atomic (Λ : atomic_lft) :
   lft_ctx -∗ □(1.[@Λ] ={↑lftN ∪ userE}[userE]▷=∗ [†@Λ]).
 Proof.
   iIntros "#LFT".
+  iIntros "!> Htoks".
   rewrite -(big_sepS_singleton (λ x, 1.[@x])%I)
           -(big_sepS_singleton (λ x, [†@x])%I).
-  by iApply (lft_kill_atomics with "LFT").
+  by iApply lft_kill_atomics.
 Qed.
 
 Lemma lft_create_atomic E :
