@@ -609,6 +609,7 @@ Section ghostcell.
       by iFrame "Hshr Hl Hfree". }
     wp_let.
     iApply lifting.wp_pure_step_fupd; first done.
+    rewrite step_fupdN_succ_l step_fupdN_0.
     iMod "Hc".
     iIntros "!> !>".
     iMod "Hc".
@@ -712,6 +713,7 @@ Section ghostcell.
       by iFrame "Hl Hfree Hbor". }
     wp_let.
     iApply lifting.wp_pure_step_fupd; first done.
+    rewrite step_fupdN_succ_l step_fupdN_0.
     iMod "Hc".
     iIntros "!> !>".
     iMod "Hc".
