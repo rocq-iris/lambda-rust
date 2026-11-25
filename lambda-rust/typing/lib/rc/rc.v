@@ -305,8 +305,7 @@ Section code.
              by iApply "Hinclo".
           -- iRight. iSplit; first by auto with lia. iSplit.
              ++ iIntros "Hl1 Hl2".
-                iMod ("Hclose" with "[-Htok Hν1]") as "$"; last by auto 10 with iFrame.
-                iFrame. iExists _. auto with iFrame.
+                iMod ("Hclose" with "[-Htok Hν1]") as "$"; auto 10 with iFrame.
              ++ iIntros "Hl1 Hl2".
                 rewrite -[in (1).[ν]%I]Hqq' -[(|={lft_userE,⊤}=>_)%I]fupd_trans.
                 iApply step_fupd_mask_mono;
@@ -369,8 +368,7 @@ Section code.
         iDestruct "Hproto" as (q'') "(Hl1 & Hl2 & Hl† & >Hqq' & Hν & Hν†)".
         iDestruct "Hqq'" as %Hqq'. wp_read. iApply "HΦ". iFrame "Hl1". iRight.
         iSplit; first by rewrite !pos_op_add; auto with lia. iSplit; iIntros "H↦".
-        * iMod ("Hclose" with "[- Htok Hν1]") as "$"; last by auto 10 with iFrame.
-          iFrame. iExists _. iFrame. auto with iFrame.
+        * iMod ("Hclose" with "[- Htok Hν1]") as "$"; auto 10 with iFrame.
         * iMod (own_update_2 with "Hst Htok") as "Hst".
           { apply auth_update_dealloc.
             rewrite pair_op Cinl_op Some_op -{1}(left_id (0%nat : natUR) _ weak) pair_op.
