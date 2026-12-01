@@ -56,7 +56,8 @@ Proof.
   iMod (own_cnt_update with "Hn●") as "[Hn● H◯]".
   { apply auth_update_alloc, (nat_local_update _ 0 (S n) 1); lia. }
   iAssert (idx_bor_own (κ, i) V ∧ ▷ Q V')%I with "[>HQV']" as "Hi".
-  { iApply fupd_except_0. iModIntro. iSplit; [|done]. iApply timeless.
+  { iApply fupd_except_0. iModIntro. iSplit; [|done].
+    rewrite -(bi.timeless_except_0 (idx_bor_own (κ, i) V)). iNext.
     iApply "HQ"; auto. }
   rewrite {2}/idx_bor_own monPred_at_exist /= bi.and_exist_r.
   iDestruct "Hi" as (V0) "Hi". rewrite monPred_at_sep monPred_at_embed monPred_at_in.

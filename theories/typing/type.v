@@ -302,8 +302,9 @@ Section type_dist2.
   Lemma type_dist2_dist_later n ty1 ty2 : type_dist2 n ty1 ty2 → dist_later n ty1 ty2.
   Proof.
     intros EQ. dist_later_fin_intro.
-    split; intros; try apply EQ; eauto using SIdx.lt_succ_diag_r.
-    apply dist_S, EQ.
+    split; intros; try apply EQ.
+    - exact: SIdx.lt_succ_diag_r.
+    - apply dist_S, EQ.
   Qed.
   Lemma type_later_dist2_later n ty1 ty2 : dist_later n ty1 ty2 → type_dist2_later n ty1 ty2.
   Proof. destruct n; first done. rewrite dist_later_fin_iff. exact: type_dist_dist2.  Qed.
@@ -316,7 +317,7 @@ Section type_dist2.
   Proof. intros ?? EQ. apply EQ. Qed.
   Lemma ty_own_type_dist n:
     Proper (type_dist2 (S n) ==> eq ==> eq ==> dist n) ty_own.
-  Proof. intros ?? EQ ??-> ??->. apply EQ, SIdx.lt_succ_diag_r. Qed.
+  Proof. intros ?? EQ ??-> ??->. apply dist_later_S, EQ. Qed.
   Lemma ty_shr_type_dist n :
     Proper (type_dist2 n ==> eq ==> eq ==> eq ==> dist n) ty_shr.
   Proof. intros ?? EQ ??-> ??-> ??->. apply EQ. Qed.
