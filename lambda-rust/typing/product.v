@@ -189,7 +189,7 @@ Section product.
     product [] = unit0 := eq_refl _.
 End product.
 
-Notation Π := product.
+Abbreviation Π := product.
 
 Section typing.
   Context `{!typeGS Σ}.

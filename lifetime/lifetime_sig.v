@@ -14,10 +14,10 @@ Module Type lifetime_sig.
   (** userE is a (disjoint) mask that is available in the "consequence" view
       shift of borrow accessors. *)
   Parameter lftGS' : ∀ (Σ : gFunctors) (userE : coPset), Set.
-  Global Notation lftGS := lftGS'.
+  Global Abbreviation lftGS := lftGS'.
   Existing Class lftGS'.
   Parameter lftGpreS' : gFunctors → Set.
-  Global Notation lftGpreS := lftGpreS'.
+  Global Abbreviation lftGpreS := lftGpreS'.
   Existing Class lftGpreS'.
 
   (** * Definitions *)
@@ -44,7 +44,7 @@ Module Type lifetime_sig.
   by a [positive] in some given infinite set. This operation converts the
   [positive] to an atomic lifetime. *)
   Parameter positive_to_atomic_lft : positive → atomic_lft.
-  Notation positive_to_lft p := (atomic_lft_to_lft (positive_to_atomic_lft p)).
+  Abbreviation positive_to_lft p := (atomic_lft_to_lft (positive_to_atomic_lft p)).
 
   (** * Notation *)
   Notation "q .[ κ ]" := (lft_tok q κ)

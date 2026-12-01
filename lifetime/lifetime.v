@@ -15,7 +15,7 @@ Module Export lifetime : lifetime_sig.
   Include creation.
 End lifetime.
 
-Notation lft_intersect_list l := (foldr (⊓) static l).
+Abbreviation lft_intersect_list l := (foldr (⊓) static l).
 
 Global Instance lft_inhabited : Inhabited lft := populate static.
 

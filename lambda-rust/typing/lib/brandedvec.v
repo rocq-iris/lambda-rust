@@ -22,7 +22,7 @@ Definition brandvecN := lrustN .@ "brandvec".
 Section brandedvec.
   Context `{!typeGS Σ, !brandidxG Σ}.
   Implicit Types (q : Qp) (α : lft) (γ : gname) (n m : nat).
-  Local Notation iProp := (iProp Σ).
+  Local Abbreviation iProp := (iProp Σ).
 
   Definition brandvec_inv α n : iProp :=
     (∃ γ, lft_meta α γ ∗ own γ (● MaxNat n))%I.
@@ -158,7 +158,7 @@ End brandedvec.
 Section typing.
   Context `{!typeGS Σ, !brandidxG Σ}.
   Implicit Types (q : Qp) (α : lft) (γ : gname) (n m : nat).
-  Local Notation iProp := (iProp Σ).
+  Local Abbreviation iProp := (iProp Σ).
 
   Definition brandvec_new (call_once : val) (R_F : type) : val :=
     fn: ["f"] :=

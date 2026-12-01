@@ -12,7 +12,7 @@ Definition atomic_lft := positive.
    so that it does not conflict with the *definition* of [lft] that we
    use in lifetime.v. *)
 Module Export lft_notation.
-  Notation lft := (gmultiset atomic_lft).
+  Abbreviation lft := (gmultiset atomic_lft).
 End lft_notation.
 
 Definition static : lft := (∅ : gmultiset _).

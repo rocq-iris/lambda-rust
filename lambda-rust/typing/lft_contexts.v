@@ -5,7 +5,7 @@ From lrust.typing Require Export base.
 From lrust.lifetime Require Import frac_borrow.
 
 Definition elctx_elt : Type := lft * lft.
-Notation elctx := (list elctx_elt).
+Abbreviation elctx := (list elctx_elt).
 
 Declare Scope lrust_elctx_scope.
 Delimit Scope lrust_elctx_scope with EL.
@@ -17,7 +17,7 @@ Bind Scope lrust_elctx_scope with elctx_elt.
 Notation "κ1 ⊑ₑ κ2" := (@pair lft lft κ1 κ2) (at level 69).
 
 Definition llctx_elt : Type := lft * list lft.
-Notation llctx := (list llctx_elt).
+Abbreviation llctx := (list llctx_elt).
 
 Notation "κ ⊑ₗ κl" := (@pair lft (list lft) κ κl) (at level 69).
 

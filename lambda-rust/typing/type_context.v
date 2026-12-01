@@ -10,7 +10,7 @@ Inductive tctx_elt `{!typeGS Σ} : Type :=
 | TCtx_hasty (p : path) (ty : type)
 | TCtx_blocked (p : path) (κ : lft) (ty : type).
 
-Notation tctx := (list tctx_elt).
+Abbreviation tctx := (list tctx_elt).
 
 Notation "p ◁ ty" := (TCtx_hasty p ty%list%T) (at level 69).
 Notation "p ◁{ κ } ty" := (TCtx_blocked p κ ty)

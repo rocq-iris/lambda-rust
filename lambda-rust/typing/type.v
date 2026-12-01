@@ -327,8 +327,8 @@ End type_dist2.
    Proper, which makes it significantly more annoying to use.
    For similar reasons, TypeNonExpansive is incomparable to NonExpansive.
 *)
-Notation TypeNonExpansive T := (∀ n, Proper (type_dist2 n ==> type_dist2 n) T).
-Notation TypeContractive T := (∀ n, Proper (type_dist2_later n ==> type_dist2 n) T).
+Abbreviation TypeNonExpansive T := (∀ n, Proper (type_dist2 n ==> type_dist2 n) T).
+Abbreviation TypeContractive T := (∀ n, Proper (type_dist2_later n ==> type_dist2 n) T).
 
 Section type_contractive.
   Context `{!typeGS Σ}.

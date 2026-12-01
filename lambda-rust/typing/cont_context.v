@@ -13,7 +13,7 @@ Section cont_context_def.
 End cont_context_def.
 Add Printing Constructor cctx_elt.
 
-Notation cctx := (list cctx_elt).
+Abbreviation cctx := (list cctx_elt).
 
 Notation "k ◁cont( L , T )" := (CCtx_iscont k L _ T)
   (at level 1, format "k  ◁cont( L ,  T )").
