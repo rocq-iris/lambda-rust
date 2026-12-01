@@ -128,7 +128,7 @@ Section def.
       match st with
       | (Some (Cinl (q, strong, wlock)), weak) =>
          ∃ q', ⌜(q + q')%Qp = 1%Qp⌝ ∗ P1 q' ∗ l ↦ #(Zpos strong) ∗
-           if wlock then (l +ₗ 1) ↦ #(-1) ∗ ⌜weak = 0%nat⌝
+           if wlock is Some _ then (l +ₗ 1) ↦ #(-1) ∗ ⌜weak = 0%nat⌝
            else (l +ₗ 1) ↦ #(S weak)
       | (Some (Cinr _), weak) =>
         l ↦ #0 ∗ (l +ₗ 1) ↦ #(S weak)
